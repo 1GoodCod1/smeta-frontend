@@ -1,0 +1,217 @@
+export type Locale = 'ru' | 'ro';
+
+export type Category = {
+  slug: string;
+  name: string;
+  image: string;
+  moduleCount: number;
+  fieldCount: number;
+};
+
+export type WorkModule = {
+  key: string;
+  label: string;
+  defaultEnabled?: boolean;
+  stageCodes: string[];
+  fieldKeys: string[];
+  helpText?: string;
+  section?: string;
+};
+
+export type CustomField = {
+  key: string;
+  label: string;
+  type: 'number' | 'boolean' | 'select' | 'text';
+  unit?: string;
+  required: boolean;
+  defaultValue?: unknown;
+  options?: string[];
+  validation?: { min?: number; max?: number };
+  helpText?: string;
+  section?: string;
+  placeholder?: string;
+  dependentOnKey?: string;
+  dependentOnValues?: string[];
+  professional?: boolean;
+};
+
+export type ProfessionalProfile = {
+  usesRoomPlan: boolean;
+  summary: string;
+  criticalFieldKeys: string[];
+  supplierCostKeys: string[];
+};
+
+export type DiagnosticQuestion = {
+  key: string;
+  label: string;
+  type: 'boolean' | 'number' | 'select';
+  options?: string[];
+};
+
+export type BlueprintConfig = {
+  workModules?: WorkModule[];
+  customFields?: CustomField[];
+  diagnosticQuestions: DiagnosticQuestion[];
+  defaultMarginPct: number;
+  estimatorOnlyPricing?: boolean;
+  siteFloorApplicable?: boolean;
+  accessDifficultyImpact?: {
+    easy: number;
+    medium: number;
+    difficult: number;
+    appliesToMaterial?: boolean;
+  };
+  urgencyImpact?: {
+    urgent: number;
+    emergency: number;
+    appliesToMaterial?: boolean;
+  };
+  professionalProfile?: ProfessionalProfile;
+  pricingRules: PricingRule[];
+};
+
+export type PricingRule = {
+  priceKey: string;
+  stageCode: string;
+  description: string;
+  unit: string;
+  qtyKey: string;
+  kind?: 'labor' | 'material';
+  moduleKey?: string;
+  enabledWhen?: { moduleEnabled?: string };
+};
+
+export type CategoryDetail = {
+  slug: string;
+  name: string;
+  image: string;
+  config: BlueprintConfig;
+  defaults: Record<string, unknown>;
+  priceBook: { version: string; currency: string; status: string; region?: string; pricedAt?: string | null };
+};
+
+export type EstimateLine = {
+  stageCode: string;
+  ruleKey: string;
+  description: string;
+  qty: number;
+  unit: string;
+  unitPrice: number;
+  lineTotal: number;
+  source: string;
+  kind: 'labor' | 'material';
+};
+
+export type EstimateStage = {
+  code: string;
+  name: string;
+  durationDays: number | null;
+  laborTotal: number;
+  materialTotal: number;
+  total: number;
+  lines: EstimateLine[];
+};
+
+export type EstimateResult = {
+  category: { slug: string; name: string };
+  priceBook: { version: string; currency: string; status: string; region?: string; pricedAt?: string | null };
+  pricing: {
+    source: 'estimator';
+    requiredRuleKeys: string[];
+    missingRuleKeys: string[];
+    requiredCount: number;
+    filledCount: number;
+    complete: boolean;
+  };
+  assumptions: {
+    accessDifficulty: string;
+    urgency: string;
+    laborMultiplier: number;
+    materialMultiplier: number;
+    includeMaterials: boolean;
+    marginPct: number;
+    riskReservePct: number;
+    vatRate: number;
+  };
+  stages: EstimateStage[];
+  totals: {
+    laborTotal: number;
+    materialTotal: number;
+    subtotal: number;
+    riskReserveAmount: number;
+    marginAmount: number;
+    grandTotal: number;
+    vatAmount: number;
+    grandTotalWithVat: number;
+    currency: string;
+  };
+  warnings: Array<{ key: string; severity: 'info' | 'warning'; message: string }>;
+  quality: {
+    score: number;
+    status: 'ready' | 'review' | 'draft';
+    missingFields: string[];
+    supplierQuotesMissing: boolean;
+  };
+  disclaimer: string;
+};
+
+export type Room = { id: string; name: string; width: number; height: number };
+
+export type CalculationSettings = {
+  marginPct: number;
+  riskReservePct: number;
+  vatRate: number;
+  accessDifficulty: 'easy' | 'medium' | 'difficult';
+  urgency: 'normal' | 'urgent' | 'emergency';
+  siteFloor: number;
+};
+
+export type CompanyBranding = {
+  companyName: string;
+  logoDataUrl?: string;
+};
+
+export type PdfExportOffer = {
+  mode: 'mock' | 'placeholder';
+  status: 'payment_required' | 'coming_soon';
+  canExport: boolean;
+  pdfPriceMinor: number;
+  brandingPriceMinor: number;
+  currency: 'MDL';
+  fractionDigits: 2;
+};
+
+export type LaunchPromotion = {
+  code: string;
+  discountPercent: number;
+  limit: number;
+  used: number;
+  remaining: number;
+  active: boolean;
+};
+
+export type CheckoutPricing = {
+  subtotalMinor: number;
+  discountMinor: number;
+  totalMinor: number;
+  discountPercent: number;
+  promoCode: string | null;
+  currency: 'MDL';
+  fractionDigits: 2;
+};
+
+export type PdfCheckout = {
+  status: 'pending';
+  checkoutId: string;
+  checkoutToken: string;
+  pricing: CheckoutPricing;
+  expiresAt: number;
+};
+
+export type ConfirmedPdfCheckout = {
+  status: 'paid';
+  paymentToken: string;
+  pricing: CheckoutPricing;
+  expiresAt: number;
+};

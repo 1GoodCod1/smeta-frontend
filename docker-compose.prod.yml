@@ -1,0 +1,30 @@
+name: smeta-frontend-prod-stack
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+      args:
+        VITE_API_URL: /api/v1
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
+    container_name: smeta-frontend-prod
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    networks:
+      - smeta-prod
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  smeta-prod:
+    name: smeta-prod-shared
+    external: true
