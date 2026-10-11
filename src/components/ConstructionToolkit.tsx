@@ -174,65 +174,71 @@ export function ConstructionToolkit({ locale, diagnostic, workModules, onApplyDi
       {activeTab === 'quantities' && (
         <div className="toolkit-body">
           <div className="construction-calculators-grid">
-            <article className="construction-calculator-card">
-              <div className="construction-card-heading"><Ruler size={18} /><div><h4>{isRu ? 'Выемка грунта' : 'Volum excavație'}</h4><p>{isRu ? 'Площадь котлована × средняя глубина' : 'Suprafață × adâncime medie'}</p></div></div>
-              <div className="toolkit-field-row-double">
-                <NumberInput label={isRu ? 'Площадь, м²' : 'Suprafață, m²'} value={excavationArea} onChange={setExcavationArea} />
-                <NumberInput label={isRu ? 'Глубина, м' : 'Adâncime, m'} value={excavationDepth} onChange={setExcavationDepth} />
+            <article className="construction-calculator-card professional-calculator-card">
+              <div className="construction-card-heading"><span className="professional-card-icon"><Ruler size={18} /></span><div><h4>{isRu ? 'Выемка грунта' : 'Volum excavație'}</h4><p>{isRu ? 'Площадь котлована × средняя глубина' : 'Suprafață × adâncime medie'}</p></div></div>
+              <div className="calculator-inputs">
+                <div className="toolkit-field-row-double">
+                  <NumberInput label={isRu ? 'Площадь, м²' : 'Suprafață, m²'} value={excavationArea} onChange={setExcavationArea} />
+                  <NumberInput label={isRu ? 'Глубина, м' : 'Adâncime, m'} value={excavationDepth} onChange={setExcavationDepth} />
+                </div>
+                <SelectField
+                  className="toolkit-input-label"
+                  label={isRu ? 'Способ разработки' : 'Tip excavație'}
+                  value={excavationTarget}
+                  options={[
+                    { value: 'mechanicalExcavationM3', label: isRu ? 'Механизированная' : 'Mecanizată' },
+                    { value: 'manualExcavationM3', label: isRu ? 'Ручная' : 'Manuală' },
+                  ]}
+                  onChange={(value) => setExcavationTarget(value as ExcavationTarget)}
+                />
               </div>
-              <SelectField
-                className="toolkit-input-label"
-                label={isRu ? 'Способ разработки' : 'Tip excavație'}
-                value={excavationTarget}
-                options={[
-                  { value: 'mechanicalExcavationM3', label: isRu ? 'Механизированная' : 'Mecanizată' },
-                  { value: 'manualExcavationM3', label: isRu ? 'Ручная' : 'Manuală' },
-                ]}
-                onChange={(value) => setExcavationTarget(value as ExcavationTarget)}
-              />
               <Result value={`${excavationVolume} м³`} note={isRu ? 'Без автоматического увеличения на вывоз' : 'Fără majorare automată pentru transport'} />
               <ApplyButton disabled={excavationVolume <= 0} onClick={applyExcavation} label={isRu ? 'Добавить объём' : 'Adaugă cantitatea'} />
             </article>
 
-            <article className="construction-calculator-card">
-              <div className="construction-card-heading"><Layers3 size={18} /><div><h4>{isRu ? 'Монолитный бетон' : 'Volum beton monolit'}</h4><p>{isRu ? 'Площадь элемента × толщина' : 'Suprafață element × grosime'}</p></div></div>
-              <SelectField
-                className="toolkit-input-label"
-                label={isRu ? 'Конструкция' : 'Element'}
-                value={concreteTarget}
-                options={[
-                  { value: 'foundations', label: isRu ? 'Фундаменты' : 'Fundații' },
-                  { value: 'ground_floor', label: isRu ? 'Плита по грунту' : 'Placă pe sol' },
-                  { value: 'slabs', label: isRu ? 'Монолитное перекрытие' : 'Planșeu monolit' },
-                  { value: 'retaining_walls', label: isRu ? 'Подпорная стена' : 'Zid de sprijin' },
-                ]}
-                onChange={(value) => setConcreteTarget(value as ConcreteTarget)}
-              />
-              <div className="toolkit-field-row-double">
-                <NumberInput label={isRu ? 'Площадь, м²' : 'Suprafață, m²'} value={concreteArea} onChange={setConcreteArea} />
-                <NumberInput label={isRu ? 'Толщина, см' : 'Grosime, cm'} value={concreteThicknessCm} onChange={setConcreteThicknessCm} />
+            <article className="construction-calculator-card professional-calculator-card">
+              <div className="construction-card-heading"><span className="professional-card-icon"><Layers3 size={18} /></span><div><h4>{isRu ? 'Монолитный бетон' : 'Volum beton monolit'}</h4><p>{isRu ? 'Площадь элемента × толщина' : 'Suprafață element × grosime'}</p></div></div>
+              <div className="calculator-inputs">
+                <SelectField
+                  className="toolkit-input-label"
+                  label={isRu ? 'Конструкция' : 'Element'}
+                  value={concreteTarget}
+                  options={[
+                    { value: 'foundations', label: isRu ? 'Фундаменты' : 'Fundații' },
+                    { value: 'ground_floor', label: isRu ? 'Плита по грунту' : 'Placă pe sol' },
+                    { value: 'slabs', label: isRu ? 'Монолитное перекрытие' : 'Planșeu monolit' },
+                    { value: 'retaining_walls', label: isRu ? 'Подпорная стена' : 'Zid de sprijin' },
+                  ]}
+                  onChange={(value) => setConcreteTarget(value as ConcreteTarget)}
+                />
+                <div className="toolkit-field-row-double">
+                  <NumberInput label={isRu ? 'Площадь, м²' : 'Suprafață, m²'} value={concreteArea} onChange={setConcreteArea} />
+                  <NumberInput label={isRu ? 'Толщина, см' : 'Grosime, cm'} value={concreteThicknessCm} onChange={setConcreteThicknessCm} />
+                </div>
               </div>
               <Result value={`${concreteVolume} м³`} note={isRu ? 'Арматура и опалубка вводятся по проекту' : 'Armătura și cofrajul se introduc din proiect'} />
               <ApplyButton disabled={concreteVolume <= 0} onClick={applyConcrete} label={isRu ? 'Добавить бетон' : 'Adaugă betonul'} />
             </article>
 
-            <article className="construction-calculator-card">
-              <div className="construction-card-heading"><Building2 size={18} /><div><h4>{isRu ? 'Объём кладки' : 'Volum zidărie'}</h4><p>{isRu ? 'Чистая площадь стен × толщина' : 'Suprafață netă × grosime'}</p></div></div>
-              <SelectField
-                className="toolkit-input-label"
-                label={isRu ? 'Тип стен' : 'Tip pereți'}
-                value={masonryTarget}
-                options={[
-                  { value: 'exteriorMasonryM3', label: isRu ? 'Наружные стены' : 'Pereți exteriori' },
-                  { value: 'interiorMasonryM3', label: isRu ? 'Внутренние стены' : 'Pereți interiori' },
-                ]}
-                onChange={(value) => setMasonryTarget(value as MasonryTarget)}
-              />
-              <div className="construction-four-fields">
-                <NumberInput label={isRu ? 'Длина, м' : 'Lungime, m'} value={wallLength} onChange={setWallLength} />
-                <NumberInput label={isRu ? 'Высота, м' : 'Înălțime, m'} value={wallHeight} onChange={setWallHeight} />
-                <NumberInput label={isRu ? 'Толщина, см' : 'Grosime, cm'} value={wallThicknessCm} onChange={setWallThicknessCm} />
-                <NumberInput label={isRu ? 'Проёмы к вычету, м²' : 'Goluri deductibile, m²'} value={openingArea} onChange={setOpeningArea} />
+            <article className="construction-calculator-card professional-calculator-card">
+              <div className="construction-card-heading"><span className="professional-card-icon"><Building2 size={18} /></span><div><h4>{isRu ? 'Объём кладки' : 'Volum zidărie'}</h4><p>{isRu ? 'Чистая площадь стен × толщина' : 'Suprafață netă × grosime'}</p></div></div>
+              <div className="calculator-inputs">
+                <SelectField
+                  className="toolkit-input-label"
+                  label={isRu ? 'Тип стен' : 'Tip pereți'}
+                  value={masonryTarget}
+                  options={[
+                    { value: 'exteriorMasonryM3', label: isRu ? 'Наружные стены' : 'Pereți exteriori' },
+                    { value: 'interiorMasonryM3', label: isRu ? 'Внутренние стены' : 'Pereți interiori' },
+                  ]}
+                  onChange={(value) => setMasonryTarget(value as MasonryTarget)}
+                />
+                <div className="construction-four-fields">
+                  <NumberInput label={isRu ? 'Длина, м' : 'Lungime, m'} value={wallLength} onChange={setWallLength} />
+                  <NumberInput label={isRu ? 'Высота, м' : 'Înălțime, m'} value={wallHeight} onChange={setWallHeight} />
+                  <NumberInput label={isRu ? 'Толщина, см' : 'Grosime, cm'} value={wallThicknessCm} onChange={setWallThicknessCm} />
+                  <NumberInput label={isRu ? 'Проёмы к вычету, м²' : 'Goluri deductibile, m²'} value={openingArea} onChange={setOpeningArea} />
+                </div>
               </div>
               <Result value={`${masonryVolume} м³`} note={isRu ? `Чистая площадь: ${netWallArea} м². Вычеты задаёт сметчик по применяемой норме.` : `Suprafață netă: ${netWallArea} m². Devizierul stabilește deducerile conform normei aplicate.`} />
               <ApplyButton disabled={masonryVolume <= 0} onClick={applyMasonry} label={isRu ? 'Добавить кладку' : 'Adaugă zidăria'} />

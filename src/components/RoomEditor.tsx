@@ -9,8 +9,9 @@ type Props = {
 
 export function RoomEditor({ rooms, labels, onChange }: Props) {
   const update = (id: string, key: 'name' | 'width' | 'height', value: string) => {
+    const parsed = Number(value);
     onChange(rooms.map((room) => room.id === id
-      ? { ...room, [key]: key === 'name' ? value : Math.max(0, Number(value)) }
+      ? { ...room, [key]: key === 'name' ? value : Math.min(1_000, Math.max(0, Number.isFinite(parsed) ? parsed : 0)) }
       : room));
   };
 

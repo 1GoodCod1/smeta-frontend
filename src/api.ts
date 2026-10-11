@@ -4,6 +4,7 @@ import type {
   CategoryDetail,
   CompanyBranding,
   ConfirmedPdfCheckout,
+  CustomEstimateItem,
   EstimateResult,
   LaunchPromotion,
   Locale,
@@ -28,6 +29,7 @@ export type EstimateInput = {
   usesRoomPlan: boolean;
   settings: CalculationSettings;
   unitPrices: Record<string, number>;
+  customItems: CustomEstimateItem[];
 };
 
 async function request<T>(path: string, init?: RequestInit, retries = 0): Promise<T> {
@@ -87,6 +89,7 @@ function estimatePayload(input: EstimateInput) {
     },
     ...input.settings,
     unitPrices: input.unitPrices,
+    customItems: input.customItems,
   };
 }
 

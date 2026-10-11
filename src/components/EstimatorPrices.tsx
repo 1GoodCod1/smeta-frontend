@@ -1,4 +1,4 @@
-import { BadgeDollarSign, ChevronDown } from 'lucide-react';
+import { BadgeDollarSign, ChevronDown, Minus, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import type { BlueprintConfig, Locale } from '../types';
 import type { MessageKey } from '../i18n';
@@ -32,12 +32,24 @@ export function EstimatorPrices({ config, locale, enabledModules, activeRuleKeys
     if (raw === '') delete next[key];
     else {
       const value = Number(raw);
-      if (Number.isFinite(value) && value > 0) next[key] = Math.min(value, 100_000_000);
+      if (Number.isFinite(value) && value > 0) next[key] = Math.round(Math.min(value, 100_000_000) * 100) / 100;
+      else delete next[key];
     }
     onChange(next);
   };
 
-  if (rules.length === 0) return null;
+  const adjust = (key: string, direction: -1 | 1) => {
+    const current = values[key] ?? 0;
+    update(key, String(Math.max(0.01, Math.round((current + direction) * 100) / 100)));
+  };
+
+  if (rules.length === 0) return (
+    <div className="empty-price-state">
+      <BadgeDollarSign size={24} />
+      <strong>{locale === 'ru' ? 'Сначала выберите работы' : 'Selectați mai întâi lucrările'}</strong>
+      <p>{locale === 'ru' ? 'Вернитесь на предыдущий шаг и отметьте нужные разделы сметы — здесь появятся соответствующие расценки.' : 'Reveniți la pasul anterior și selectați lucrările necesare — aici vor apărea tarifele corespunzătoare.'}</p>
+    </div>
+  );
 
   return (
     <details className="form-section estimator-prices" open>
@@ -46,16 +58,24 @@ export function EstimatorPrices({ config, locale, enabledModules, activeRuleKeys
         <small className={filled === rules.length ? 'complete' : ''}>{filled}/{rules.length}</small>
         <ChevronDown size={17} />
       </summary>
-      <p className="pricing-help">{t.estimatorPricesHelp}</p>
+      <div className="price-table-head" aria-hidden="true">
+        <span>{locale === 'ru' ? 'Позиция сметы' : 'Poziție deviz'}</span>
+        <span>{locale === 'ru' ? 'Цена за единицу' : 'Preț unitar'}</span>
+      </div>
       <div className="price-rule-list">
         {rules.map((rule) => {
           const key = rule.priceKey;
           const unit = displayUnit(rule.unit, locale);
           return (
-            <label className="price-rule" key={key}>
+            <div className="price-rule" key={key}>
               <span><strong>{rule.description}</strong><small>{rule.kind === 'labor' ? t.labor : t.material} · {unit}</small></span>
-              <div><input type="number" min="0.01" max="100000000" step="0.01" inputMode="decimal" placeholder="0.00" value={values[key] ?? ''} onChange={(event) => update(key, event.target.value)} /><b>MDL/{unit}</b></div>
-            </label>
+              <div className="price-stepper">
+                <button type="button" aria-label={locale === 'ru' ? 'Уменьшить цену' : 'Micșorează prețul'} onClick={() => adjust(key, -1)}><Minus size={14} /></button>
+                <input aria-label={`${rule.description}, MDL/${unit}`} type="number" min="0.01" max="100000000" step="0.01" inputMode="decimal" placeholder="0.00" value={values[key] ?? ''} onChange={(event) => update(key, event.target.value)} />
+                <b>MDL/{unit}</b>
+                <button type="button" aria-label={locale === 'ru' ? 'Увеличить цену' : 'Mărește prețul'} onClick={() => adjust(key, 1)}><Plus size={14} /></button>
+              </div>
+            </div>
           );
         })}
       </div>

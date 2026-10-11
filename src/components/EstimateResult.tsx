@@ -1,4 +1,4 @@
-import { AlertCircle, BadgePercent, Check, Clock3, FileDown, FileText, Gauge, LoaderCircle, LockKeyhole, RefreshCw } from 'lucide-react';
+import { AlertCircle, BadgePercent, Check, Clock3, FileDown, FileText, Gauge, LoaderCircle, LockKeyhole, RefreshCw, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { formatMinor } from '../money';
 import type { CompanyBranding, EstimateResult as Result, LaunchPromotion, Locale, PdfCheckout, PdfExportOffer } from '../types';
@@ -22,12 +22,12 @@ type Props = {
   checkout: PdfCheckout | null;
   paid: boolean;
   branding: CompanyBranding;
+  customItemCount: number;
+  onEditCustomItems: () => void;
   onBranding: (branding: CompanyBranding) => void;
 };
 
-const money = (value: number) => new Intl.NumberFormat('ro-MD', { maximumFractionDigits: 2 }).format(value);
-
-export function EstimateResult({ result, loading, error, locale, t, onRetry, onPay, onDownload, onApplyPromo, onResetCheckout, pdfOffer, launchPromotion, checkout, paid, branding, onBranding }: Props) {
+export function EstimateResult({ result, loading, error, locale, t, onRetry, onPay, onDownload, onApplyPromo, onResetCheckout, pdfOffer, launchPromotion, checkout, paid, branding, customItemCount, onEditCustomItems, onBranding }: Props) {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState('');
@@ -40,6 +40,17 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
   const checkoutSubtotalMinor = checkout?.pricing.subtotalMinor ?? baseTotalMinor;
   const visibleWarnings = result?.stages.length === 0 ? result.warnings.slice(1) : result?.warnings ?? [];
   const hasAdjustments = Boolean(result && (result.totals.riskReserveAmount > 0 || result.totals.marginAmount > 0 || result.totals.vatAmount > 0));
+  const previewVisibleCount = result ? Math.ceil(result.stages.length / 2) : 0;
+  const money = (value: number) => new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'ro-MD', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
+  const canPurchase = Boolean(
+    result
+    && result.stages.length > 0
+    && result.pricing.complete
+    && result.totals.grandTotalWithVat > 0,
+  );
   const handleDownload = async () => {
     setDownloading(true);
     setDownloadError(null);
@@ -59,6 +70,10 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
     finally { setDownloading(false); }
   };
   const handleApplyPromo = async () => {
+    if (!canPurchase) {
+      setPromoError(t.fillPricesFirst);
+      return;
+    }
     if (!promoCode.trim()) {
       setPromoError(t.promoRequired);
       return;
@@ -78,23 +93,35 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
           <div className="result-message"><LoaderCircle className="spin" size={24} /><span>{t.load}</span></div>
         ) : (
           <>
-            <section className="grand-total">
-              <div className="total-label-row"><span>{t.total}</span><small>MDL</small></div>
-              <strong>{money(result.totals.grandTotalWithVat)}</strong>
-              <div className="total-breakdown">
-                <div><span>{t.labor}</span><b>{money(result.totals.laborTotal)}</b></div>
-                <div><span>{t.material}</span><b>{money(result.totals.materialTotal)}</b></div>
+            <div className="result-overview">
+              <section className="grand-total">
+                <div className="total-label-row"><span>{t.total}</span><small>MDL</small></div>
+                <strong>{money(result.totals.grandTotalWithVat)}</strong>
+                <div className="total-breakdown">
+                  <div><span>{t.labor}</span><b>{money(result.totals.laborTotal)}</b></div>
+                  <div><span>{t.material}</span><b>{money(result.totals.materialTotal)}</b></div>
+                </div>
+              </section>
+              <div className={`quality-card quality-${result.quality.status}`}>
+                <div className="quality-copy">
+                  <span><Gauge size={15} />{t.completeness}</span>
+                  <strong><i />{t[result.quality.status]}</strong>
+                  {duration > 0 && <small><Clock3 size={13} />{duration} {t.days}</small>}
+                </div>
+                <div className="quality-score" style={{ background: `conic-gradient(var(--forma-coral) ${result.quality.score}%, rgba(26,26,26,.08) 0)` }}><strong>{result.quality.score}</strong><span>%</span></div>
+                {result.quality.missingFields.length > 0 && <p>{t.missingData}: {result.quality.missingFields.join(', ')}</p>}
               </div>
-            </section>
-            <div className={`quality-card quality-${result.quality.status}`}>
-              <div className="quality-heading"><span><Gauge size={15} />{t.completeness}</span><strong>{result.quality.score}%</strong></div>
-              <div className="quality-track"><i style={{ width: `${result.quality.score}%` }} /></div>
-              <div className="quality-meta">
-                <b><i />{t[result.quality.status]}</b>
-                {duration > 0 && <span><Clock3 size={13} />{duration} {t.days}</span>}
-              </div>
-              {result.quality.missingFields.length > 0 && <small>{t.missingData}: {result.quality.missingFields.join(', ')}</small>}
             </div>
+
+            <div className="result-layout">
+              <div className="estimate-review">
+
+            {customItemCount > 0 && (
+              <div className="custom-result-link">
+                <span><Wrench size={16} />{locale === 'ru' ? `Свои позиции: ${customItemCount}` : `Poziții proprii: ${customItemCount}`}</span>
+                <button type="button" onClick={onEditCustomItems}>{locale === 'ru' ? 'Изменить цены' : 'Modifică prețurile'}</button>
+              </div>
+            )}
 
             {paid ? (
               <>
@@ -121,14 +148,17 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
               </>
             ) : result.stages.length > 0 ? (
               <div className="calculation-preview" aria-label={t.calculationLocked}>
-                {result.stages.slice(0, 2).map((stage, index) => (
-                  <div className={`preview-stage ${index > 0 ? 'faded' : ''}`} key={stage.code}>
+                <div className="preview-heading">
+                  <span>{locale === 'ru' ? 'Состав расчёта' : 'Structura calculului'}</span>
+                  <small>50% {locale === 'ru' ? 'открыто' : 'vizibil'}</small>
+                </div>
+                {result.stages.map((stage, index) => (
+                  <div className={`preview-stage ${result.stages.length === 1 ? 'partial' : index >= previewVisibleCount ? 'locked' : ''}`} key={stage.code}>
                     <span>{stage.name}{stage.durationDays && <small><Clock3 size={11} />{stage.durationDays} {t.days}</small>}</span>
                     <strong>{money(stage.total)} MDL</strong>
                   </div>
                 ))}
-                <div className="preview-fade" aria-hidden="true" />
-                <div className="preview-lock" role="status"><LockKeyhole size={16} />{t.calculationLocked}</div>
+                <div className="preview-lock" role="status"><LockKeyhole size={16} /><span><b>{locale === 'ru' ? 'Остальная часть защищена' : 'Restul calculului este protejat'}</b><small>{t.calculationLocked}</small></span></div>
               </div>
             ) : <p className="empty-result">{result.warnings[0] ? formatWarning(result.warnings[0], locale) : t.noResults}</p>}
 
@@ -137,7 +167,9 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
                 {visibleWarnings.map((warning) => <p key={warning.key}><AlertCircle size={14} />{formatWarning(warning, locale)}</p>)}
               </div>
             )}
+              </div>
 
+            <div className="document-purchase">
             <section className={`checkout-card ${paid ? 'paid' : ''}`}>
               <div className="checkout-heading">
                 <span><FileText size={19} /></span>
@@ -166,7 +198,7 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
                         if (checkout && !paid) onResetCheckout();
                       }}
                     />
-                    <button type="button" disabled={promoLoading} onClick={() => void handleApplyPromo()}>
+                    <button type="button" disabled={promoLoading || !canPurchase} onClick={() => void handleApplyPromo()}>
                       {promoLoading ? <LoaderCircle className="spin" size={16} /> : checkout?.pricing.promoCode ? <Check size={16} /> : null}
                       {promoLoading ? t.applyingPromo : t.applyPromo}
                     </button>
@@ -183,18 +215,20 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
               </div>
 
               {pdfOffer.mode === 'mock' && !paid ? (
-                <button type="button" className="print-button" disabled={loading || downloading || checkoutSubtotalMinor <= 0} onClick={() => void handlePay()}>
+                <button type="button" className="print-button" disabled={loading || downloading || checkoutSubtotalMinor <= 0 || !canPurchase} onClick={() => void handlePay()}>
                   {downloading ? <LoaderCircle className="spin" size={18} /> : <FileDown size={18} />}
-                  {downloading ? t.processingPayment : `${t.payTest} · ${formatMinor(checkoutTotalMinor, pdfOffer.currency, locale)}`}
+                  {downloading ? t.processingPayment : !canPurchase ? t.fillPricesFirst : `${t.payTest} · ${formatMinor(checkoutTotalMinor, pdfOffer.currency, locale)}`}
                 </button>
               ) : (
-                <button type="button" className="print-button" disabled={loading || downloading || !paid || !result.pricing.complete} onClick={() => void handleDownload()}>
+                <button type="button" className="print-button" disabled={loading || downloading || !paid || !canPurchase} onClick={() => void handleDownload()}>
                   {downloading ? <LoaderCircle className="spin" size={18} /> : <FileDown size={18} />}
                   {downloading ? t.preparingPdf : paid ? (result.pricing.complete ? t.print : t.fillPricesFirst) : t.paymentSoonShort}
                 </button>
               )}
               {downloadError && <p className="download-error"><AlertCircle size={13} />{t.pdfError}: {downloadError}</p>}
             </section>
+            </div>
+            </div>
           </>
         )}
       </div>

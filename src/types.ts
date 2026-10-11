@@ -158,6 +158,17 @@ export type EstimateResult = {
 
 export type Room = { id: string; name: string; width: number; height: number };
 
+export type CustomEstimateItem = {
+  id: string;
+  title: string;
+  kind: 'labor' | 'material' | 'service';
+  section: string;
+  quantity: number;
+  unit: 'buc' | 'm' | 'm2' | 'm3' | 'kg' | 't' | 'l' | 'ore' | 'zi' | 'set' | 'lot' | 'punct' | 'kW' | 'kWp';
+  unitPriceMinor: number;
+  note?: string;
+};
+
 export type CalculationSettings = {
   marginPct: number;
   riskReservePct: number;

@@ -46,9 +46,25 @@ export function DynamicField({ field, locale, value, yes, no, onChange }: Props)
           value={typeof value === 'number' || typeof value === 'string' ? value : ''}
           min={field.validation?.min}
           max={field.validation?.max}
-          step={field.type === 'number' ? '0.1' : undefined}
+          step={field.type === 'number' ? (field.unit === 'buc' ? '1' : '0.1') : undefined}
+          inputMode={field.type === 'number' ? (field.unit === 'buc' ? 'numeric' : 'decimal') : undefined}
           placeholder={field.placeholder}
-          onChange={(event) => onChange(field.type === 'number' ? Number(event.target.value) : event.target.value)}
+          onChange={(event) => {
+            if (field.type !== 'number') {
+              onChange(event.target.value);
+              return;
+            }
+            if (event.target.value === '') {
+              onChange(undefined);
+              return;
+            }
+            const parsed = Number(event.target.value);
+            if (!Number.isFinite(parsed)) return;
+            const integral = field.unit === 'buc' ? Math.round(parsed) : parsed;
+            const withMin = field.validation?.min === undefined ? integral : Math.max(field.validation.min, integral);
+            const bounded = field.validation?.max === undefined ? withMin : Math.min(field.validation.max, withMin);
+            onChange(bounded);
+          }}
         />
         {field.unit && <b>{displayUnit(field.unit, locale)}</b>}
       </div>

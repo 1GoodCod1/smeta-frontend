@@ -1,6 +1,6 @@
 import { BadgeDollarSign, ChevronDown, ListChecks, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useMemo } from 'react';
-import type { BlueprintConfig, CalculationSettings, CustomField, Locale, Room } from '../types';
+import type { BlueprintConfig, CalculationSettings, CustomEstimateItem, CustomField, Locale, Room } from '../types';
 import type { MessageKey } from '../i18n';
 import { optionLabel } from '../i18n';
 import { DynamicField } from './DynamicField';
@@ -11,8 +11,10 @@ import { ConstructionToolkit } from './ConstructionToolkit';
 import { SolarToolkit } from './SolarToolkit';
 import { FacadeToolkit } from './FacadeToolkit';
 import { SelectField } from './SelectField';
+import { CustomEstimateItems } from './CustomEstimateItems';
 
 type Props = {
+  view?: 'all' | 'estimate' | 'prices' | 'options';
   locale: Locale;
   categorySlug?: string;
   categoryName: string;
@@ -21,17 +23,23 @@ type Props = {
   rooms: Room[];
   settings: CalculationSettings;
   unitPrices: Record<string, number>;
+  customItems: CustomEstimateItem[];
   requiredPriceKeys?: string[];
   t: Record<MessageKey, string>;
   onDiagnostic: (value: Record<string, unknown>) => void;
   onRooms: (rooms: Room[]) => void;
   onSettings: (settings: CalculationSettings) => void;
   onUnitPrices: (prices: Record<string, number>) => void;
+  onCustomItems: (items: CustomEstimateItem[]) => void;
   onClear: () => void;
 };
 
 export function EstimateForm(props: Props) {
   const { config, diagnostic, locale, t } = props;
+  const view = props.view ?? 'all';
+  const showEstimate = view === 'all' || view === 'estimate';
+  const showPrices = view === 'all' || view === 'prices';
+  const showOptions = view === 'all' || view === 'options';
   const showAccessDifficulty = Boolean(config.accessDifficultyImpact);
   const showUrgency = Boolean(config.urgencyImpact);
   const showSiteFloor = config.siteFloorApplicable === true;
@@ -80,7 +88,9 @@ export function EstimateForm(props: Props) {
   };
 
   return (
-    <main className="estimate-form">
+    <main className={`estimate-form estimate-view-${view}`}>
+      {showEstimate && <>
+      {view === 'all' && (
       <div className="category-hero">
         <div className="hero-copy">
           <h1>{props.categoryName}</h1>
@@ -92,6 +102,7 @@ export function EstimateForm(props: Props) {
           <div className="hero-price-basis"><BadgeDollarSign size={16} /><span>{t.priceBasis}</span></div>
         </div>
       </div>
+      )}
 
       {props.categorySlug === 'pavaj' && (
         <PavingToolkit
@@ -177,10 +188,16 @@ export function EstimateForm(props: Props) {
           </div>
         </details>
       );})}
+      <CustomEstimateItems locale={locale} mode="structure" items={props.customItems} onChange={props.onCustomItems} />
+      </>}
 
-      <EstimatorPrices config={config} locale={locale} enabledModules={enabled} activeRuleKeys={props.requiredPriceKeys} values={props.unitPrices} t={t} onChange={props.onUnitPrices} />
+      {showPrices && <>
+        <EstimatorPrices config={config} locale={locale} enabledModules={enabled} activeRuleKeys={props.requiredPriceKeys} values={props.unitPrices} t={t} onChange={props.onUnitPrices} />
+        <CustomEstimateItems locale={locale} mode="pricing" items={props.customItems} onChange={props.onCustomItems} />
+      </>}
 
-      <section className="form-section">
+      {showOptions && <div className="options-configurator">
+      <section className="form-section options-main">
         <div className="section-title"><span><SlidersHorizontal size={16} /></span><h3>{t.conditions}</h3></div>
         <div className="fields-grid compact-fields">
           {showAccessDifficulty && <SelectField label={t.access} value={props.settings.accessDifficulty} options={['easy','medium','difficult'].map((value) => ({ value, label: t[value as MessageKey] ?? optionLabel(value, locale) }))} onChange={(value) => props.onSettings({ ...props.settings, accessDifficulty: value as CalculationSettings['accessDifficulty'] })} />}
@@ -192,7 +209,7 @@ export function EstimateForm(props: Props) {
         </div>
       </section>
 
-      <section className="form-section">
+      <section className="form-section options-extra">
         <div className="section-title"><span><BadgeDollarSign size={16} /></span><h3>{config.estimatorOnlyPricing ? t.additionalSettings : t.customPricing}</h3></div>
         <div className="fields-grid compact-fields">
           {!config.estimatorOnlyPricing && <NumberSetting label={t.customTotal} value={Number(diagnostic.customLaborTotal ?? 0)} max={10000000} suffix="MDL" onChange={(value) => updateField('customLaborTotal', value)} />}
@@ -200,11 +217,15 @@ export function EstimateForm(props: Props) {
           <label className="toggle-field inline-toggle"><span><strong>{t.materials}</strong></span><button type="button" role="switch" aria-checked={diagnostic.materialIncluded !== false} className={`switch ${diagnostic.materialIncluded !== false ? 'on' : ''}`} onClick={() => updateField('materialIncluded', diagnostic.materialIncluded === false)}><span /><b>{diagnostic.materialIncluded !== false ? t.yes : t.no}</b></button></label>
         </div>
       </section>
+      </div>}
 
     </main>
   );
 }
 
 function NumberSetting({ label, value, max, suffix, onChange }: { label: string; value: number; max: number; suffix?: string; onChange: (value: number) => void }) {
-  return <label className="input-field"><span>{label}</span><div className="input-with-unit"><input type="number" min="0" max={max} step="0.1" value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value)))} />{suffix && <b>{suffix}</b>}</div></label>;
+  return <label className="input-field"><span>{label}</span><div className="input-with-unit"><input type="number" min="0" max={max} step="0.1" value={value} onChange={(e) => {
+    const parsed = Number(e.target.value);
+    onChange(Math.min(max, Math.max(0, Number.isFinite(parsed) ? parsed : 0)));
+  }} />{suffix && <b>{suffix}</b>}</div></label>;
 }
