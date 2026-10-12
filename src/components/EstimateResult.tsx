@@ -1,4 +1,4 @@
-import { AlertCircle, BadgePercent, Check, Clock3, FileDown, FileText, Gauge, LoaderCircle, LockKeyhole, RefreshCw, Wrench } from 'lucide-react';
+import { AlertCircle, BadgePercent, Check, Clock3, FileDown, FileText, Gauge, Layers3, LoaderCircle, LockKeyhole, ReceiptText, RefreshCw, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { formatMinor } from '../money';
 import type { CompanyBranding, EstimateResult as Result, LaunchPromotion, Locale, PdfCheckout, PdfExportOffer } from '../types';
@@ -40,6 +40,7 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
   const checkoutSubtotalMinor = checkout?.pricing.subtotalMinor ?? baseTotalMinor;
   const visibleWarnings = result?.stages.length === 0 ? result.warnings.slice(1) : result?.warnings ?? [];
   const hasAdjustments = Boolean(result && (result.totals.riskReserveAmount > 0 || result.totals.marginAmount > 0 || result.totals.vatAmount > 0));
+  const adjustmentTotal = result ? result.totals.grandTotalWithVat - result.totals.subtotal : 0;
   const previewVisibleCount = result ? Math.ceil(result.stages.length / 2) : 0;
   const money = (value: number) => new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'ro-MD', {
     minimumFractionDigits: 0,
@@ -95,26 +96,37 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
           <>
             <div className="result-overview">
               <section className="grand-total">
+                <div className="result-kicker"><span>{locale === 'ru' ? 'Финальная смета' : 'Deviz final'}</span><b>{result.category.name}</b></div>
                 <div className="total-label-row"><span>{t.total}</span><small>MDL</small></div>
                 <strong>{money(result.totals.grandTotalWithVat)}</strong>
                 <div className="total-breakdown">
                   <div><span>{t.labor}</span><b>{money(result.totals.laborTotal)}</b></div>
                   <div><span>{t.material}</span><b>{money(result.totals.materialTotal)}</b></div>
+                  <div><span>{locale === 'ru' ? 'Корректировки' : 'Ajustări'}</span><b>{money(adjustmentTotal)}</b></div>
                 </div>
               </section>
               <div className={`quality-card quality-${result.quality.status}`}>
+                <div className="quality-score"><strong>{result.quality.score}</strong><span>/ 100</span></div>
                 <div className="quality-copy">
                   <span><Gauge size={15} />{t.completeness}</span>
                   <strong><i />{t[result.quality.status]}</strong>
-                  {duration > 0 && <small><Clock3 size={13} />{duration} {t.days}</small>}
+                  <div className="quality-facts">
+                    <small><Layers3 size={13} />{result.stages.length} {locale === 'ru' ? 'разд.' : 'sec.'}</small>
+                    {duration > 0 && <small><Clock3 size={13} />{duration} {t.days}</small>}
+                  </div>
                 </div>
-                <div className="quality-score" style={{ background: `conic-gradient(var(--forma-coral) ${result.quality.score}%, rgba(26,26,26,.08) 0)` }}><strong>{result.quality.score}</strong><span>%</span></div>
+                <div className="quality-progress" aria-label={`${result.quality.score}%`}><i style={{ width: `${result.quality.score}%` }} /></div>
                 {result.quality.missingFields.length > 0 && <p>{t.missingData}: {result.quality.missingFields.join(', ')}</p>}
               </div>
             </div>
 
             <div className="result-layout">
               <div className="estimate-review">
+
+            <div className="result-section-heading">
+              <span><ReceiptText size={19} /></span>
+              <div><h2>{locale === 'ru' ? 'Состав сметы' : 'Conținutul devizului'}</h2><p>{result.stages.length} {locale === 'ru' ? 'разделов расчёта' : 'secțiuni de calcul'}</p></div>
+            </div>
 
             {customItemCount > 0 && (
               <div className="custom-result-link">

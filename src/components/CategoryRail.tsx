@@ -1,6 +1,5 @@
 import { ChevronRight, Layers3 } from 'lucide-react';
-import type { Category } from '../types';
-import type { Locale } from '../types';
+import type { Category, Locale } from '../types';
 import { CategoryIllustration } from './CategoryIllustration';
 
 type Props = {
@@ -13,15 +12,35 @@ type Props = {
   onPreview?: (slug: string | null) => void;
 };
 
-export function CategoryRail({ variant = 'rail', locale = 'ru', title, categories, selected, onSelect, onPreview }: Props) {
+export function CategoryRail({
+  variant = 'rail',
+  locale = 'ru',
+  title,
+  categories,
+  selected,
+  onSelect,
+  onPreview,
+}: Props) {
+  const ru = locale === 'ru';
+
   return (
     <aside className={`category-rail ${variant === 'screen' ? 'category-screen' : ''}`} aria-label={title}>
       <div className="rail-heading">
         <h2><Layers3 size={16} />{title}</h2>
         <span>{categories.length}</span>
       </div>
+
+      {variant === 'screen' && (
+        <div className="category-screen-toolbar">
+          <div className="category-screen-title">
+            <strong>{ru ? 'Выберите категорию' : 'Alegeți categoria'}</strong>
+          </div>
+          <span className="category-screen-count"><b>{categories.length}</b>{ru ? 'направлений' : 'direcții'}</span>
+        </div>
+      )}
+
       <div className="category-list">
-        {categories.map((category, index) => (
+        {categories.map((category) => (
           <button
             key={category.slug}
             type="button"
@@ -33,11 +52,12 @@ export function CategoryRail({ variant = 'rail', locale = 'ru', title, categorie
             onBlur={() => onPreview?.(null)}
             aria-pressed={selected === category.slug}
           >
-            <span className="category-art"><CategoryIllustration slug={category.slug} /></span>
-            {variant === 'screen' && <i className="category-index">{String(index + 1).padStart(2, '0')}</i>}
+            {variant === 'rail' && <span className="category-art"><CategoryIllustration slug={category.slug} /></span>}
             <span className="category-copy">
               <strong>{category.name}</strong>
-              {variant === 'screen' && <small>{category.moduleCount} {locale === 'ru' ? 'разделов' : 'module'} · {category.fieldCount} {locale === 'ru' ? 'параметров' : 'parametri'}</small>}
+              {variant === 'screen' && (
+                <small>{category.moduleCount} {ru ? 'разделов' : 'module'} · {category.fieldCount} {ru ? 'параметров' : 'parametri'}</small>
+              )}
             </span>
             <ChevronRight className="category-arrow" size={15} aria-hidden="true" />
           </button>

@@ -1,10 +1,11 @@
-import { ArrowLeft, ArrowRight, BadgeDollarSign, CircleHelp, ClipboardList, Grid2X2, Mail, ReceiptText, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeDollarSign, ChevronDown, ClipboardList, FileText, Grid2X2, ReceiptText, SlidersHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calculateEstimate, checkoutPdf, confirmPdfCheckout, downloadEstimatePdf, getCategories, getCategory, getLaunchPromotion, getPdfExportOffer } from './api';
 import { CategoryRail } from './components/CategoryRail';
 import { SceneBackground } from './components/SceneBackground';
 import { EstimateForm } from './components/EstimateForm';
 import { EstimateResult } from './components/EstimateResult';
+import { HomePage } from './components/HomePage';
 import { PrivacyModal } from './components/PrivacyModal';
 import { SupportModal } from './components/SupportModal';
 import { getMessages } from './i18n';
@@ -18,8 +19,9 @@ const DEFAULT_ROOMS: Room[] = [{ id: 'room-1', name: 'Помещение 1', wid
 const DEFAULT_BRANDING: CompanyBranding = { companyName: '' };
 const DEFAULT_PDF_OFFER: PdfExportOffer = { mode: 'placeholder', status: 'coming_soon', canExport: false, pdfPriceMinor: 0, brandingPriceMinor: 0, currency: 'MDL', fractionDigits: 2 };
 
-type Draft = { categorySlug: string; diagnostic: Record<string, unknown>; rooms: Room[]; settings: CalculationSettings; branding: CompanyBranding; unitPrices: Record<string, number>; customItems: CustomEstimateItem[] };
+type Draft = { projectTitle: string; categorySlug: string; diagnostic: Record<string, unknown>; rooms: Room[]; settings: CalculationSettings; branding: CompanyBranding; unitPrices: Record<string, number>; customItems: CustomEstimateItem[] };
 type WizardStep = 0 | 1 | 2 | 3 | 4;
+type AppPage = 'home' | 'estimate';
 
 function loadDraft(): Partial<Draft> {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? localStorage.getItem(LEGACY_DRAFT_KEY) ?? '{}') as Partial<Draft>; }
@@ -28,9 +30,12 @@ function loadDraft(): Partial<Draft> {
 
 export function App() {
   const initial = useMemo(loadDraft, []);
+  const routeCategory = useMemo(() => new URLSearchParams(window.location.search).get('category'), []);
+  const [page, setPage] = useState<AppPage>(() => window.location.pathname.startsWith('/estimate') ? 'estimate' : 'home');
   const [locale, setLocale] = useState<Locale>('ru');
   const [categories, setCategories] = useState<Category[]>([]);
-  const [categorySlug, setCategorySlug] = useState(initial.categorySlug ?? 'constructii');
+  const [projectTitle, setProjectTitle] = useState(initial.projectTitle ?? '');
+  const [categorySlug, setCategorySlug] = useState(routeCategory ?? initial.categorySlug ?? 'constructii');
   const [detail, setDetail] = useState<CategoryDetail | null>(null);
   const [diagnostic, setDiagnostic] = useState<Record<string, unknown>>(initial.diagnostic ?? {});
   const [rooms, setRooms] = useState<Room[]>(initial.rooms?.length ? initial.rooms : DEFAULT_ROOMS);
@@ -46,7 +51,7 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<'faq' | 'contacts' | 'privacy' | null>(null);
-  const [wizardStep, setWizardStep] = useState<WizardStep>(0);
+  const [wizardStep, setWizardStep] = useState<WizardStep>(() => routeCategory ? 1 : 0);
   const [previewCategory, setPreviewCategory] = useState<string | null>(null);
   const calculateAbort = useRef<AbortController | null>(null);
   const t = getMessages(locale);
@@ -61,6 +66,21 @@ export function App() {
   // Ready-made work modules are optional: the estimator may continue to pricing
   // and build the estimate entirely from custom positions there.
   const maxAllowedStep: WizardStep = !detail ? 0 : !pricesComplete ? 2 : 4;
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPage(window.location.pathname.startsWith('/estimate') ? 'estimate' : 'home');
+      const slug = new URLSearchParams(window.location.search).get('category');
+      if (slug) {
+        setCategorySlug(slug);
+        setWizardStep(1);
+      } else if (window.location.pathname.startsWith('/estimate')) {
+        setWizardStep(0);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -79,7 +99,7 @@ export function App() {
   useEffect(() => {
     // Force already-open tabs to refresh the brand icon.
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (favicon) favicon.href = '/favicon.svg?v=9';
+    if (favicon) favicon.href = '/favicon.svg?v=11';
   }, []);
 
   useEffect(() => {
@@ -195,12 +215,12 @@ export function App() {
     setLoading(true);
     const timer = window.setTimeout(runCalculation, 320);
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ categorySlug, diagnostic, rooms, settings, branding, unitPrices, customItems } satisfies Draft));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ projectTitle, categorySlug, diagnostic, rooms, settings, branding, unitPrices, customItems } satisfies Draft));
     } catch {
       // The calculator remains usable if browser storage is unavailable or full.
     }
     return () => window.clearTimeout(timer);
-  }, [runCalculation, categorySlug, customItems, diagnostic, rooms, settings, branding, unitPrices]);
+  }, [runCalculation, projectTitle, categorySlug, customItems, diagnostic, rooms, settings, branding, unitPrices]);
 
   const selectCategory = (slug: string) => {
     if (slug !== categorySlug) {
@@ -213,7 +233,24 @@ export function App() {
       setCheckout(null);
       setResult(null);
     }
+    if (!window.location.pathname.startsWith('/estimate') || new URLSearchParams(window.location.search).get('category') !== slug) {
+      window.history.pushState({}, '', `/estimate?category=${encodeURIComponent(slug)}`);
+    }
+    setPage('estimate');
     setWizardStep(1);
+  };
+
+  const openEstimate = () => {
+    if (!window.location.pathname.startsWith('/estimate')) window.history.pushState({}, '', '/estimate');
+    setPage('estimate');
+    setWizardStep(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openHome = () => {
+    if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
+    setPage('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const downloadPdf = useCallback(() => {
@@ -228,8 +265,8 @@ export function App() {
       unitPrices,
       customItems,
       usesRoomPlan: detail.config.professionalProfile?.usesRoomPlan === true,
-    }, branding, paymentToken);
-  }, [branding, categorySlug, customItems, detail, diagnostic, locale, paymentToken, rooms, settings, unitPrices]);
+    }, branding, paymentToken, projectTitle);
+  }, [branding, categorySlug, customItems, detail, diagnostic, locale, paymentToken, projectTitle, rooms, settings, unitPrices]);
 
   const applyPromo = useCallback(async (promoCode: string) => {
     const branded = Boolean(branding.companyName.trim() || branding.logoDataUrl);
@@ -266,6 +303,7 @@ export function App() {
     localStorage.removeItem(LEGACY_DRAFT_KEY);
     setRooms(DEFAULT_ROOMS.map((room) => ({ ...room, name: locale === 'ru' ? 'Помещение 1' : 'Încăpere 1' })));
     setSettings({ ...DEFAULT_SETTINGS, marginPct: detail?.config.defaultMarginPct ?? 12 });
+    setProjectTitle('');
     setBranding(DEFAULT_BRANDING);
     setUnitPrices({});
     setCustomItems([]);
@@ -275,92 +313,121 @@ export function App() {
   };
 
   return (
-    <div className={`app-shell app-step-${wizardStep}`}>
-      <SceneBackground step={wizardStep} slug={wizardStep === 0 ? (previewCategory ?? categorySlug) : categorySlug} />
+    <div className={`app-shell app-page-${page} app-step-${wizardStep}`}>
+      {page === 'estimate' && <SceneBackground step={wizardStep} slug={wizardStep === 0 ? (previewCategory ?? categorySlug) : categorySlug} />}
       <header className="topbar">
         <div className="topbar-inner">
-          <a className="brand" href="#top" aria-label="Forma">
+          <a className="brand" href="/" aria-label="Forma" onClick={(event) => { event.preventDefault(); openHome(); }}>
             <span className="brand-mark"><FormaMark /></span>
             <span className="brand-copy">
               <b>FORMA</b>
               <small>{locale === 'ru' ? 'Смета без лишнего' : 'Devize fără complicații'}</small>
             </span>
           </a>
-          <div className="product-label" aria-hidden="true">
-            <i />
-            <span>{locale === 'ru' ? 'Калькулятор смет' : 'Calculator de devize'}</span>
-          </div>
-          <div className="header-actions">
-            <nav>
-              <button type="button" onClick={() => setActiveModal('faq')}><CircleHelp size={16} />{t.faq}</button>
-              <button type="button" onClick={() => setActiveModal('contacts')}><Mail size={16} />{t.contacts}</button>
-              <button type="button" onClick={() => setActiveModal('privacy')}><ShieldCheck size={16} />{t.privacy}</button>
+          {page === 'home' && (
+            <nav className="home-nav" aria-label={locale === 'ru' ? 'Основная навигация' : 'Navigare principală'}>
+              <div className="nav-dropdown">
+                <button type="button" className="nav-dropdown-trigger" aria-haspopup="menu">{locale === 'ru' ? 'Категории' : 'Categorii'}<ChevronDown size={15} /></button>
+                <div className="nav-dropdown-menu" role="menu">
+                  {categories.slice(0, 5).map((category) => <button type="button" key={category.slug} onClick={() => selectCategory(category.slug)}><span>{category.name}</span></button>)}
+                  <a href="#categories">{locale === 'ru' ? 'Все категории' : 'Toate categoriile'}<ArrowRight size={14} /></a>
+                </div>
+              </div>
+              <a href="#pricing">{locale === 'ru' ? 'Цены' : 'Prețuri'}</a>
+              <a href="#process">{locale === 'ru' ? 'Как работает' : 'Cum funcționează'}</a>
+              <button type="button" onClick={() => setActiveModal('faq')}>{locale === 'ru' ? 'Помощь' : 'Ajutor'}</button>
             </nav>
+          )}
+          <div className="header-actions">
             <div className="locale-switch" aria-label="Language"><button className={locale === 'ru' ? 'active' : ''} onClick={() => setLocale('ru')}>RU</button><button className={locale === 'ro' ? 'active' : ''} onClick={() => setLocale('ro')}>RO</button></div>
           </div>
         </div>
       </header>
 
-      <div className="workspace wizard-workspace" id="top">
-        <nav className={`wizard-progress wizard-step-${wizardStep}`} aria-label={locale === 'ru' ? 'Этапы создания сметы' : 'Etapele devizului'}>
-          {wizard.steps.map((label, index) => {
-            const Icon = [Grid2X2, ClipboardList, BadgeDollarSign, SlidersHorizontal, ReceiptText][index];
-            return (
-              <button
-                key={label}
-                type="button"
-                className={`${wizardStep === index ? 'active' : ''} ${wizardStep > index ? 'complete' : ''}`}
-                onClick={() => setWizardStep(index as WizardStep)}
-                disabled={index > maxAllowedStep}
-                aria-current={wizardStep === index ? 'step' : undefined}
-              >
-                <span><Icon size={17} /></span>
-                <small>0{index + 1}</small>
-                <b>{label}</b>
-              </button>
-            );
-          })}
-        </nav>
+      {page === 'home' ? (
+        <HomePage categories={categories} locale={locale} onStart={openEstimate} onCategory={selectCategory} pdfOffer={pdfOffer} launchPromotion={launchPromotion} />
+      ) : <div className="workspace wizard-workspace" id="top">
+        <aside className="wizard-sidebar">
+          <nav className={`wizard-progress wizard-step-${wizardStep}`} aria-label={locale === 'ru' ? 'Этапы создания сметы' : 'Etapele devizului'}>
+            {wizard.steps.map((label, index) => {
+              const Icon = [Grid2X2, ClipboardList, BadgeDollarSign, SlidersHorizontal, ReceiptText][index];
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className={`${wizardStep === index ? 'active' : ''} ${wizardStep > index ? 'complete' : ''}`}
+                  onClick={() => setWizardStep(index as WizardStep)}
+                  disabled={index > maxAllowedStep}
+                  aria-current={wizardStep === index ? 'step' : undefined}
+                >
+                  <span><Icon size={17} /></span>
+                  <b>{label}</b>
+                </button>
+              );
+            })}
+          </nav>
+          <div className="wizard-sidebar-progress">
+            <div><span>{locale === 'ru' ? 'Готовность' : 'Progres'}</span><strong>{wizardStep * 25}%</strong></div>
+            <i><b style={{ width: `${wizardStep * 25}%` }} /></i>
+          </div>
+        </aside>
 
-        {wizardStep === 0 ? (
-          <section className="category-step">
-            <CategoryRail variant="screen" locale={locale} title={t.categories} categories={categories} selected={categorySlug} onSelect={selectCategory} onPreview={setPreviewCategory} />
-          </section>
-        ) : (
-          <section className={`wizard-stage-shell ${wizardStep === 2 ? 'wizard-prices' : ''} ${wizardStep === 4 ? 'wizard-result' : ''}`}>
-            {wizardStep < 4 ? (
-              detail ? (
-                <EstimateForm view={wizardStep === 1 ? 'estimate' : wizardStep === 2 ? 'prices' : 'options'} categorySlug={categorySlug} locale={locale} categoryName={detail.name} config={detail.config} diagnostic={diagnostic} rooms={rooms} settings={settings} unitPrices={unitPrices} customItems={customItems} requiredPriceKeys={result?.pricing.requiredRuleKeys} t={t} onDiagnostic={setDiagnostic} onRooms={setRooms} onSettings={setSettings} onUnitPrices={setUnitPrices} onCustomItems={(items) => { setCustomItems(items); setPaymentToken(null); setCheckout(null); }} onClear={clearDraft} />
-              ) : <main className="estimate-form loading-form">{t.load}</main>
-            ) : (
-              <>
+        <section className="wizard-main-panel">
+          {wizardStep === 0 ? (
+            <section className="category-step">
+              <label className="project-title-editor">
+                <span className="project-title-label">
+                  <i><FileText size={21} /></i>
+                  <span>
+                    <strong>{locale === 'ru' ? 'Название проекта' : 'Denumirea proiectului'}</strong>
+                    <small>PDF</small>
+                  </span>
+                </span>
+                <input
+                  type="text"
+                  value={projectTitle}
+                  maxLength={120}
+                  autoComplete="off"
+                  placeholder={locale === 'ru' ? 'Например, Ремонт квартиры' : 'De exemplu, Renovarea apartamentului'}
+                  onChange={(event) => setProjectTitle(event.target.value)}
+                />
+              </label>
+              <CategoryRail variant="screen" locale={locale} title={t.categories} categories={categories} selected={categorySlug} onSelect={selectCategory} onPreview={setPreviewCategory} />
+            </section>
+          ) : (
+            <section className={`wizard-stage-shell ${wizardStep === 2 ? 'wizard-prices' : ''} ${wizardStep === 4 ? 'wizard-result' : ''}`}>
+              {wizardStep < 4 ? (
+                detail ? (
+                  <EstimateForm view={wizardStep === 1 ? 'estimate' : wizardStep === 2 ? 'prices' : 'options'} categorySlug={categorySlug} locale={locale} categoryName={detail.name} config={detail.config} diagnostic={diagnostic} rooms={rooms} settings={settings} unitPrices={unitPrices} customItems={customItems} requiredPriceKeys={result?.pricing.requiredRuleKeys} t={t} onDiagnostic={setDiagnostic} onRooms={setRooms} onSettings={setSettings} onUnitPrices={setUnitPrices} onCustomItems={(items) => { setCustomItems(items); setPaymentToken(null); setCheckout(null); }} onClear={clearDraft} />
+                ) : <main className="estimate-form loading-form">{t.load}</main>
+              ) : (
                 <EstimateResult result={result} loading={loading} error={error} locale={locale} t={t} onRetry={runCalculation} onPay={payForPdf} onDownload={downloadPdf} onApplyPromo={applyPromo} onResetCheckout={() => { setCheckout(null); setPaymentToken(null); }} pdfOffer={pdfOffer} launchPromotion={launchPromotion} checkout={checkout} paid={Boolean(paymentToken)} branding={branding} customItemCount={customItems.length} onEditCustomItems={() => setWizardStep(2)} onBranding={(next) => { setBranding(next); setPaymentToken(null); setCheckout(null); }} />
-              </>
-            )}
+              )}
 
-            <div className="wizard-actions">
-              <button type="button" className="wizard-back" onClick={() => setWizardStep((wizardStep - 1) as WizardStep)}><ArrowLeft size={17} />{wizard.back}</button>
-              {wizardStep < 4 && <button
-                type="button"
-                className="wizard-next"
-                disabled={loading || (wizardStep >= 2 && !pricesComplete)}
-                title={wizardStep >= 2 && !pricesComplete
-                    ? (locale === 'ru' ? 'Заполните все цены используемых позиций.' : 'Completați toate prețurile pozițiilor utilizate.')
-                    : undefined}
-                onClick={() => setWizardStep((wizardStep + 1) as WizardStep)}
-              >{wizardStep === 3 ? wizard.result : wizard.next}<ArrowRight size={17} /></button>}
-            </div>
-          </section>
-        )}
-      </div>
+              <div className="wizard-actions">
+                <button type="button" className="wizard-back" onClick={() => setWizardStep((wizardStep - 1) as WizardStep)}><ArrowLeft size={17} />{wizard.back}</button>
+                {wizardStep < 4 && <button
+                  type="button"
+                  className="wizard-next"
+                  disabled={loading || (wizardStep >= 2 && !pricesComplete)}
+                  title={wizardStep >= 2 && !pricesComplete
+                      ? (locale === 'ru' ? 'Заполните все цены используемых позиций.' : 'Completați toate prețurile pozițiilor utilizate.')
+                      : undefined}
+                  onClick={() => setWizardStep((wizardStep + 1) as WizardStep)}
+                >{wizardStep === 3 ? wizard.result : wizard.next}<ArrowRight size={17} /></button>}
+              </div>
+            </section>
+          )}
+        </section>
+      </div>}
 
       <footer>
         <span>FORMA · Moldova · 2026</span>
-        <div className="footer-links">
+        {page === 'home' && <div className="footer-links">
           <button type="button" onClick={() => setActiveModal('faq')}>{t.faq}</button>
           <button type="button" onClick={() => setActiveModal('contacts')}>{t.contacts}</button>
           <button type="button" onClick={() => setActiveModal('privacy')}>{t.privacy}</button>
-        </div>
+        </div>}
         <p>{t.disclaimer}</p>
       </footer>
       <SupportModal kind="faq" open={activeModal === 'faq'} t={t} onClose={() => setActiveModal(null)} />
@@ -373,15 +440,9 @@ export function App() {
 function FormaMark() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true">
-      <defs>
-        <linearGradient id="forma-mark-gradient" x1="8" y1="5" x2="39" y2="43" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F66B64" />
-          <stop offset="1" stopColor="#F4564F" />
-        </linearGradient>
-      </defs>
-      <path className="forma-sheet" d="M8 8.8A3.8 3.8 0 0 1 11.8 5h23.5L41 10.7v5.8H19v6.2h17v9.6H19V43h-7.2A3.8 3.8 0 0 1 8 39.2V8.8Z" />
-      <path className="forma-fold" d="M35.3 5 41 10.7h-5.7V5Z" />
-      <path className="forma-measure" d="M12.5 11.2h12.8M12.5 15.8h7.8M12.5 36.2v2.2M16.2 36.2v2.2" />
+      <path className="forma-corner-a" d="M5 7h29v8H13v20H5V7Z" />
+      <path className="forma-corner-b" d="M43 41H14v-8h21V13h8v28Z" />
+      <path className="forma-core" d="M18 19h12v10H18V19Z" />
     </svg>
   );
 }

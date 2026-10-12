@@ -9,7 +9,7 @@ type SupportModalProps = {
   onClose: () => void;
 };
 
-const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL ?? '').trim();
+const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || 'ilieluca200117@gmail.com').trim();
 
 export function SupportModal({ kind, open, t, onClose }: SupportModalProps) {
   if (kind === 'contacts') {
@@ -23,7 +23,6 @@ export function SupportModal({ kind, open, t, onClose }: SupportModalProps) {
             {SUPPORT_EMAIL ? <a href={`mailto:${SUPPORT_EMAIL}?subject=FORMA`}>{SUPPORT_EMAIL}</a> : <strong>{t.contactNotConfigured}</strong>}
           </div>
         </div>
-        <div className="contact-note">{SUPPORT_EMAIL ? t.contactReply : t.contactDevNote}</div>
         <button className="modal-close" type="button" onClick={onClose}>{t.close}</button>
       </ModalShell>
     );

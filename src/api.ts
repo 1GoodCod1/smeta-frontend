@@ -115,7 +115,7 @@ export function calculateEstimate(input: EstimateInput, signal?: AbortSignal) {
   });
 }
 
-export async function downloadEstimatePdf(input: EstimateInput, branding: CompanyBranding, paymentToken: string): Promise<void> {
+export async function downloadEstimatePdf(input: EstimateInput, branding: CompanyBranding, paymentToken: string, projectTitle = ''): Promise<void> {
   const response = await fetch(`${API_URL}/export/pdf`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -125,6 +125,7 @@ export async function downloadEstimatePdf(input: EstimateInput, branding: Compan
         ...(branding.companyName.trim() ? { companyName: branding.companyName.trim() } : {}),
         ...(branding.logoDataUrl ? { logoDataUrl: branding.logoDataUrl } : {}),
       },
+      ...(projectTitle.trim() ? { projectTitle: projectTitle.trim() } : {}),
       paymentToken,
     }),
   });
@@ -140,7 +141,12 @@ export async function downloadEstimatePdf(input: EstimateInput, branding: Compan
     throw new Error('Invalid PDF response');
   }
   const disposition = response.headers.get('Content-Disposition') ?? '';
-  const filename = disposition.match(/filename="([^"]+)"/i)?.[1] ?? `forma-${input.categorySlug}.pdf`;
+  const encodedFilename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  let filename = disposition.match(/filename="([^"]+)"/i)?.[1] ?? `forma-${input.categorySlug}.pdf`;
+  if (encodedFilename) {
+    try { filename = decodeURIComponent(encodedFilename); }
+    catch { /* Keep the safe ASCII fallback supplied by the server. */ }
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
