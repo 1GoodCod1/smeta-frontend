@@ -3,6 +3,7 @@ import type { Locale } from './types';
 const RU_UNITS: Record<string, string> = {
   buc: 'шт.',
   m: 'м',
+  km: 'км',
   m2: 'м²',
   m3: 'м³',
   kg: 'кг',
@@ -18,6 +19,7 @@ const RU_UNITS: Record<string, string> = {
 
 const RO_UNITS: Record<string, string> = {
   buc: 'buc.',
+  km: 'km',
   m2: 'm²',
   m3: 'm³',
   kg: 'kg',

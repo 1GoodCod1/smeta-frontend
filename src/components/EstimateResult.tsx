@@ -33,7 +33,7 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
   const [promoCode, setPromoCode] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
   const [promoError, setPromoError] = useState<string | null>(null);
-  const duration = result?.stages.reduce((sum, stage) => sum + (stage.durationDays ?? 0), 0) ?? 0;
+  const duration = result?.durationDays ?? 0;
   const branded = Boolean(branding.companyName.trim() || branding.logoDataUrl);
   const baseTotalMinor = pdfOffer.pdfPriceMinor + (branded ? pdfOffer.brandingPriceMinor : 0);
   const checkoutTotalMinor = checkout?.pricing.totalMinor ?? baseTotalMinor;
@@ -137,6 +137,16 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
 
             {paid ? (
               <>
+                <div className="estimate-assumptions">
+                  <strong>{locale === 'ru' ? 'Что учтено в расчёте' : 'Ce este inclus în calcul'}</strong>
+                  <span>{locale === 'ru' ? 'Доступ' : 'Acces'}: {result.assumptions.accessDifficulty}</span>
+                  <span>{locale === 'ru' ? 'Срочность' : 'Urgență'}: {result.assumptions.urgency}</span>
+                  <span>{locale === 'ru' ? 'Коэффициент работ' : 'Coeficient manoperă'}: ×{result.assumptions.laborMultiplier}</span>
+                  <span>{locale === 'ru' ? 'Материалы' : 'Materiale'}: {result.assumptions.includeMaterials ? t.yes : t.no}</span>
+                  <span>{t.margin}: {result.assumptions.marginPct}%</span>
+                  <span>{t.reserve}: {result.assumptions.riskReservePct}%</span>
+                  <span>{t.vat}: {result.assumptions.vatRate}%</span>
+                </div>
                 {hasAdjustments && <dl className="totals-list">
                   {result.totals.riskReserveAmount > 0 && <div><dt>{t.reserve}</dt><dd>{money(result.totals.riskReserveAmount)} MDL</dd></div>}
                   {result.totals.marginAmount > 0 && <div><dt>{t.margin}</dt><dd>{money(result.totals.marginAmount)} MDL</dd></div>}
@@ -145,7 +155,7 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
                 <div className="stage-list">
                   {result.stages.length ? result.stages.map((stage) => (
                     <details key={stage.code} open={result.stages.length < 5}>
-                      <summary><span>{stage.name}{stage.durationDays && <small><Clock3 size={11} />{stage.durationDays} {t.days}</small>}</span><strong>{money(stage.total)} MDL</strong></summary>
+                      <summary><span>{stage.name}</span><strong>{money(stage.total)}</strong></summary>
                       <div className="line-table">
                         {stage.lines.map((line) => (
                           <div className="line-row" key={`${line.ruleKey}-${line.description}`}>
@@ -166,8 +176,8 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
                 </div>
                 {result.stages.map((stage, index) => (
                   <div className={`preview-stage ${result.stages.length === 1 ? 'partial' : index >= previewVisibleCount ? 'locked' : ''}`} key={stage.code}>
-                    <span>{stage.name}{stage.durationDays && <small><Clock3 size={11} />{stage.durationDays} {t.days}</small>}</span>
-                    <strong>{money(stage.total)} MDL</strong>
+                    <span>{stage.name}</span>
+                    <strong>{money(stage.total)}</strong>
                   </div>
                 ))}
                 <div className="preview-lock" role="status"><LockKeyhole size={16} /><span><b>{locale === 'ru' ? 'Остальная часть защищена' : 'Restul calculului este protejat'}</b><small>{t.calculationLocked}</small></span></div>

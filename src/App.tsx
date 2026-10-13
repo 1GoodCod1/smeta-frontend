@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BadgeDollarSign, ChevronDown, ClipboardList, FileText, Grid2X2, ReceiptText, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeDollarSign, ChevronDown, ClipboardList, Copy, FileText, Grid2X2, Plus, ReceiptText, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calculateEstimate, checkoutPdf, confirmPdfCheckout, downloadEstimatePdf, getCategories, getCategory, getLaunchPromotion, getPdfExportOffer } from './api';
 import { CategoryRail } from './components/CategoryRail';
@@ -13,6 +13,8 @@ import type { CalculationSettings, Category, CategoryDetail, CompanyBranding, Cu
 
 const DRAFT_KEY = 'forma-public-draft-v1';
 const LEGACY_DRAFT_KEY = 'smeta-public-draft-v7';
+const PROJECTS_KEY = 'forma-public-projects-v1';
+const ACTIVE_PROJECT_KEY = 'forma-public-active-project-v1';
 const DEFAULT_SETTINGS: CalculationSettings = { marginPct: 12, riskReservePct: 5, vatRate: 0, accessDifficulty: 'easy', urgency: 'normal', siteFloor: 0 };
 const DEFAULT_ROOMS: Room[] = [{ id: 'room-1', name: 'Помещение 1', width: 4, height: 5 }];
 
@@ -20,6 +22,7 @@ const DEFAULT_BRANDING: CompanyBranding = { companyName: '' };
 const DEFAULT_PDF_OFFER: PdfExportOffer = { mode: 'placeholder', status: 'coming_soon', canExport: false, pdfPriceMinor: 0, brandingPriceMinor: 0, currency: 'MDL', fractionDigits: 2 };
 
 type Draft = { projectTitle: string; categorySlug: string; diagnostic: Record<string, unknown>; rooms: Room[]; settings: CalculationSettings; branding: CompanyBranding; unitPrices: Record<string, number>; customItems: CustomEstimateItem[] };
+type StoredProject = Draft & { id: string; createdAt: string; updatedAt: string; deletedAt?: string };
 type WizardStep = 0 | 1 | 2 | 3 | 4;
 type AppPage = 'home' | 'estimate';
 
@@ -28,8 +31,28 @@ function loadDraft(): Partial<Draft> {
   catch { return {}; }
 }
 
+function projectId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return `project-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function loadProjects(fallback: Partial<Draft>): { projects: StoredProject[]; activeId: string; active: Partial<Draft> } {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PROJECTS_KEY) ?? '[]') as StoredProject[];
+    const projects = Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.id === 'string') : [];
+    const requested = localStorage.getItem(ACTIVE_PROJECT_KEY);
+    const active = projects.find((item) => item.id === requested && !item.deletedAt) ?? projects.find((item) => !item.deletedAt);
+    if (active) return { projects, activeId: active.id, active };
+  } catch {
+    // The legacy draft below remains available when storage contains invalid data.
+  }
+  return { projects: [], activeId: projectId(), active: fallback };
+}
+
 export function App() {
-  const initial = useMemo(loadDraft, []);
+  const legacyDraft = useMemo(loadDraft, []);
+  const initialWorkspace = useMemo(() => loadProjects(legacyDraft), [legacyDraft]);
+  const initial = initialWorkspace.active;
   const routeCategory = useMemo(() => new URLSearchParams(window.location.search).get('category'), []);
   const [page, setPage] = useState<AppPage>(() => window.location.pathname.startsWith('/estimate') ? 'estimate' : 'home');
   const [locale, setLocale] = useState<Locale>('ru');
@@ -53,6 +76,8 @@ export function App() {
   const [activeModal, setActiveModal] = useState<'faq' | 'contacts' | 'privacy' | null>(null);
   const [wizardStep, setWizardStep] = useState<WizardStep>(() => routeCategory ? 1 : 0);
   const [previewCategory, setPreviewCategory] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState(initialWorkspace.activeId);
+  const [projects, setProjects] = useState<StoredProject[]>(initialWorkspace.projects);
   const calculateAbort = useRef<AbortController | null>(null);
   const t = getMessages(locale);
   const wizard = locale === 'ru' ? {
@@ -163,6 +188,12 @@ export function App() {
           const allowedKeys = new Set([
             'enabledWorkModules',
             'materialIncluded',
+            'customDurationDays',
+            'plumbingProject',
+            'electricalProject',
+            'finishingProject',
+            'facadeProject',
+            'climateProject',
             ...(next.config.customFields ?? []).map((f) => f.key),
             ...(next.config.diagnosticQuestions ?? []).map((q) => q.key),
           ]);
@@ -214,13 +245,25 @@ export function App() {
   useEffect(() => {
     setLoading(true);
     const timer = window.setTimeout(runCalculation, 320);
+    const draft = { projectTitle, categorySlug, diagnostic, rooms, settings, branding, unitPrices, customItems } satisfies Draft;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ projectTitle, categorySlug, diagnostic, rooms, settings, branding, unitPrices, customItems } satisfies Draft));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId);
+      setProjects((current) => {
+        const now = new Date().toISOString();
+        const existing = current.find((item) => item.id === activeProjectId);
+        const next: StoredProject = { ...draft, id: activeProjectId, createdAt: existing?.createdAt ?? now, updatedAt: now };
+        const updated = existing
+          ? current.map((item) => item.id === activeProjectId ? next : item)
+          : [next, ...current];
+        localStorage.setItem(PROJECTS_KEY, JSON.stringify(updated));
+        return updated;
+      });
     } catch {
       // The calculator remains usable if browser storage is unavailable or full.
     }
     return () => window.clearTimeout(timer);
-  }, [runCalculation, projectTitle, categorySlug, customItems, diagnostic, rooms, settings, branding, unitPrices]);
+  }, [runCalculation, projectTitle, categorySlug, customItems, diagnostic, rooms, settings, branding, unitPrices, activeProjectId]);
 
   const selectCategory = (slug: string) => {
     if (slug !== categorySlug) {
@@ -251,6 +294,76 @@ export function App() {
     if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
     setPage('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const loadProject = (project: StoredProject) => {
+    setActiveProjectId(project.id);
+    setProjectTitle(project.projectTitle);
+    setCategorySlug(project.categorySlug);
+    setDiagnostic(project.diagnostic);
+    setRooms(project.rooms?.length ? project.rooms : DEFAULT_ROOMS);
+    setSettings(project.settings ?? DEFAULT_SETTINGS);
+    setBranding(project.branding ?? DEFAULT_BRANDING);
+    setUnitPrices(project.unitPrices ?? {});
+    setCustomItems(project.customItems ?? []);
+    setPaymentToken(null);
+    setCheckout(null);
+    setResult(null);
+  };
+
+  const createProject = () => {
+    setActiveProjectId(projectId());
+    setProjectTitle('');
+    setDiagnostic({});
+    setRooms(DEFAULT_ROOMS.map((room) => ({ ...room, name: locale === 'ru' ? 'Помещение 1' : 'Încăpere 1' })));
+    setSettings(DEFAULT_SETTINGS);
+    setBranding(DEFAULT_BRANDING);
+    setUnitPrices({});
+    setCustomItems([]);
+    setPaymentToken(null);
+    setCheckout(null);
+    setResult(null);
+    setWizardStep(0);
+  };
+
+  const duplicateProject = (source: StoredProject) => {
+    const now = new Date().toISOString();
+    const copy: StoredProject = {
+      ...source,
+      id: projectId(),
+      projectTitle: `${source.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')} · ${locale === 'ru' ? 'копия' : 'copie'}`,
+      diagnostic: structuredClone(source.diagnostic),
+      rooms: structuredClone(source.rooms),
+      settings: { ...source.settings },
+      branding: { ...source.branding },
+      unitPrices: { ...source.unitPrices },
+      customItems: structuredClone(source.customItems),
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: undefined,
+    };
+    const next = [copy, ...projects];
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(next)); } catch { /* keep the in-memory copy */ }
+    setProjects(next);
+    loadProject(copy);
+  };
+
+  const softDeleteProject = (id: string) => {
+    const now = new Date().toISOString();
+    const next = projects.map((item) => item.id === id ? { ...item, deletedAt: now, updatedAt: now } : item);
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(next)); } catch { /* keep the in-memory trash */ }
+    setProjects(next);
+    if (id === activeProjectId) {
+      const replacement = next.find((item) => !item.deletedAt);
+      if (replacement) loadProject(replacement);
+      else createProject();
+    }
+  };
+
+  const restoreProject = (id: string) => {
+    const next = projects.map((item) => item.id === id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item);
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(next)); } catch { /* keep the in-memory restore */ }
+    setProjects(next);
   };
 
   const downloadPdf = useCallback(() => {
@@ -299,6 +412,7 @@ export function App() {
   }, [branding, categorySlug, checkout, locale, refreshLaunchPromotion, result]);
 
   const clearDraft = () => {
+    if (!window.confirm(locale === 'ru' ? 'Очистить текущую смету? Проект останется в списке, но его данные будут сброшены.' : 'Goliți devizul curent? Proiectul rămâne în listă, dar datele lui vor fi resetate.')) return;
     localStorage.removeItem(DRAFT_KEY);
     localStorage.removeItem(LEGACY_DRAFT_KEY);
     setRooms(DEFAULT_ROOMS.map((room) => ({ ...room, name: locale === 'ru' ? 'Помещение 1' : 'Încăpere 1' })));
@@ -375,6 +489,22 @@ export function App() {
         <section className="wizard-main-panel">
           {wizardStep === 0 ? (
             <section className="category-step">
+              <section className="project-shelf">
+                <div className="project-shelf-heading">
+                  <div><strong>{locale === 'ru' ? 'Мои проекты' : 'Proiectele mele'}</strong><small>{locale === 'ru' ? 'Автосохранение в этом браузере' : 'Salvare automată în acest browser'}</small></div>
+                  <button type="button" onClick={createProject}><Plus size={16} />{locale === 'ru' ? 'Новый проект' : 'Proiect nou'}</button>
+                </div>
+                <div className="project-shelf-list">
+                  {projects.filter((item) => !item.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((item) => (
+                    <article key={item.id} className={item.id === activeProjectId ? 'active' : ''}>
+                      <button type="button" className="project-open" onClick={() => loadProject(item)}><FileText size={17} /><span><b>{item.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')}</b><small>{item.categorySlug} · {new Date(item.updatedAt).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'ro-MD')}</small></span></button>
+                      <button type="button" title={locale === 'ru' ? 'Создать копию' : 'Duplică'} onClick={() => duplicateProject(item)}><Copy size={14} /></button>
+                      <button type="button" title={locale === 'ru' ? 'Переместить в корзину' : 'Mută în coș'} onClick={() => softDeleteProject(item.id)}><Trash2 size={14} /></button>
+                    </article>
+                  ))}
+                </div>
+                {projects.some((item) => item.deletedAt) && <details className="project-trash"><summary>{locale === 'ru' ? 'Корзина' : 'Coș'} · {projects.filter((item) => item.deletedAt).length}</summary><div>{projects.filter((item) => item.deletedAt).map((item) => <button type="button" key={item.id} onClick={() => restoreProject(item.id)}><RotateCcw size={13} />{item.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')}</button>)}</div></details>}
+              </section>
               <label className="project-title-editor">
                 <span className="project-title-label">
                   <i><FileText size={21} /></i>

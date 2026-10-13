@@ -1,302 +1,91 @@
+import { Building2, Calculator, Copy, Layers3, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import type { Locale } from '../types';
+import { SelectField } from './SelectField';
 import {
-  Building2,
-  Calculator,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Layers3,
-  Paintbrush,
-  Ruler,
-  ShieldCheck,
-  Wrench,
-} from 'lucide-react';
-import { useMemo, useState } from 'react';
-import type { BlueprintConfig, Locale } from '../types';
+  FACADE_LABELS, createFacadeWork, createFacadeZone, facadeId, facadeModules, facadeUnit,
+  getFacadeProject, type FacadeProject, type FacadeWork, type FacadeWorkType,
+  type FacadeZone, type FacadeZoneType,
+} from '../facade';
 
-type Props = {
-  locale: Locale;
-  diagnostic: Record<string, unknown>;
-  workModules: BlueprintConfig['workModules'];
-  onApplyDiagnostic: (value: Record<string, unknown>) => void;
-};
+type Props = { locale: Locale; diagnostic: Record<string, unknown>; workModules?: unknown; onApplyDiagnostic: (value: Record<string, unknown>) => void };
+type UndoState = { project: FacadeProject; message: string } | null;
 
-const PACKAGES = {
-  etics: [
-    'scaffolding', 'preparation', 'repairs', 'insulation', 'mesh', 'slopes',
-    'decorative_plaster', 'plinth', 'window_sills', 'facade_drip_edge', 'handover',
-  ],
-  renovation: [
-    'scaffolding', 'facade_demolition', 'preparation', 'repairs', 'slopes',
-    'painting', 'window_sills', 'facade_drip_edge', 'handover',
-  ],
-  finish: [
-    'scaffolding', 'preparation', 'repairs', 'mesh', 'slopes',
-    'decorative_plaster', 'painting', 'window_sills', 'facade_drip_edge', 'handover',
-  ],
-} as const;
+export function FacadeToolkit({ locale, diagnostic, onApplyDiagnostic }: Props) {
+  const project = useMemo(() => getFacadeProject(diagnostic.facadeProject, locale, diagnostic), [diagnostic, locale]);
+  const labels = FACADE_LABELS[locale]; const ru = locale === 'ru';
+  const [undo, setUndo] = useState<UndoState>(null);
+  useEffect(() => {
+    if (!diagnostic.facadeProject) onApplyDiagnostic({ ...diagnostic, facadeProject: project, enabledWorkModules: facadeModules(project) });
+  }, [diagnostic, onApplyDiagnostic, project]);
+  useEffect(() => { if (!undo) return; const timer = window.setTimeout(() => setUndo(null), 10_000); return () => window.clearTimeout(timer); }, [undo]);
 
-function positive(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
-function round(value: number, digits = 2): number {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
-
-function enabledModules(diagnostic: Record<string, unknown>): string[] {
-  return Array.isArray(diagnostic.enabledWorkModules)
-    ? diagnostic.enabledWorkModules.filter((key): key is string => typeof key === 'string')
-    : [];
-}
-
-export function FacadeToolkit({ locale, diagnostic, workModules, onApplyDiagnostic }: Props) {
-  const isRu = locale === 'ru';
-  const [activeTab, setActiveTab] = useState<'quantities' | 'packages' | 'audit'>('quantities');
-  const [feedback, setFeedback] = useState<string | null>(null);
-
-  const [facadeLengthM, setFacadeLengthM] = useState(0);
-  const [facadeHeightM, setFacadeHeightM] = useState(0);
-  const [openingsAreaM2, setOpeningsAreaM2] = useState(0);
-  const [scaffoldLengthM, setScaffoldLengthM] = useState(0);
-  const [scaffoldHeightM, setScaffoldHeightM] = useState(0);
-  const [eticsAreaM2, setEticsAreaM2] = useState(0);
-  const [insulationThicknessCm, setInsulationThicknessCm] = useState(0);
-  const [dowelsPerM2, setDowelsPerM2] = useState(0);
-  const [meshReservePct, setMeshReservePct] = useState(0);
-
-  const grossFacadeArea = round(facadeLengthM * facadeHeightM);
-  const netFacadeArea = round(Math.max(0, grossFacadeArea - openingsAreaM2));
-  const scaffoldArea = round(scaffoldLengthM * scaffoldHeightM);
-  const insulationVolume = round(eticsAreaM2 * insulationThicknessCm / 100);
-  const dowelQty = Math.ceil(eticsAreaM2 * dowelsPerM2);
-  const meshArea = round(eticsAreaM2 * (1 + meshReservePct / 100));
-
-  const moduleLabels = useMemo(
-    () => new Map((workModules ?? []).map((module) => [module.key, module.label])),
-    [workModules],
-  );
-
-  const showFeedback = (message: string) => {
-    setFeedback(message);
-    window.setTimeout(() => setFeedback(null), 3500);
+  const commit = (next: FacadeProject, extra: Record<string, unknown> = {}) => onApplyDiagnostic({ ...diagnostic, ...extra, facadeProject: next, enabledWorkModules: facadeModules(next) });
+  const patch = (value: Partial<FacadeProject>) => commit({ ...project, ...value });
+  const withUndo = (next: FacadeProject, message: string) => { setUndo({ project, message }); commit(next); };
+  const updateZone = (id: string, zone: FacadeZone) => commit({ ...project, zones: project.zones.map((item) => item.id === id ? zone : item) });
+  const totalArea = project.zones.reduce((sum, zone) => sum + zone.netAreaM2, 0);
+  const workCount = project.zones.reduce((sum, zone) => sum + zone.works.length, 0);
+  const addZone = (type: FacadeZoneType) => {
+    const number = project.zones.filter((zone) => zone.type === type).length + 1; const base = labels.zones[type];
+    commit({ ...project, zones: [...project.zones, createFacadeZone(type, locale, number > 1 ? `${base} ${number}` : base)] });
   };
+  const duplicateZone = (zone: FacadeZone) => commit({ ...project, zones: [...project.zones, { ...zone, id: facadeId('facade'), name: `${zone.name} · ${ru ? 'копия' : 'copie'}`, works: zone.works.map((work) => ({ ...work, id: facadeId('work') })) }] });
 
-  const applyValues = (moduleKeys: string[], patch: Record<string, number>, message: string) => {
-    const nextEnabled = Array.from(new Set([...enabledModules(diagnostic), ...moduleKeys]));
-    onApplyDiagnostic({ ...diagnostic, ...patch, enabledWorkModules: nextEnabled });
-    showFeedback(message);
-  };
+  return <section className="plumbing-toolkit facade-structured-toolkit">
+    <div className="plumbing-intro facade-structured-intro"><div><span className="plumbing-intro-icon"><Building2 size={23} /></span><span><small>{ru ? 'Конструктор фасада' : 'Constructor fațadă'}</small><h2>{ru ? 'Фасад по сторонам и зонам' : 'Fațadă pe laturi și zone'}</h2><p>{ru ? 'Каждый слой привязан к измеренной зоне. Никаких скрытых объёмов и креплений.' : 'Fiecare strat este legat de o zonă măsurată. Fără cantități sau fixări ascunse.'}</p></span></div><div className="plumbing-mode"><button type="button" className={project.mode === 'simple' ? 'active' : ''} onClick={() => patch({ mode: 'simple' })}>{ru ? 'Lite · Комплекты' : 'Lite · Seturi'}</button><button type="button" className={project.mode === 'professional' ? 'active' : ''} onClick={() => patch({ mode: 'professional' })}>{ru ? 'Pro · По слоям' : 'Pro · Pe straturi'}</button></div></div>
+    <div className="plumbing-stats"><span><b>{project.zones.length}</b>{ru ? 'зон фасада' : 'zone de fațadă'}</span><span><b>{workCount}</b>{ru ? 'позиций работ' : 'poziții de lucru'}</span><span><b>{round(totalArea)}</b>{ru ? 'м² чистой площади' : 'm² suprafață netă'}</span></div>
+    <p className="plumbing-lite-note">{project.mode === 'simple' ? (ru ? 'Lite добавляет готовые системы только по нажатию. Все объёмы можно исправить сразу.' : 'Lite adaugă sisteme gata numai la apăsare. Toate cantitățile pot fi corectate.') : (ru ? 'Pro показывает примечание к каждой позиции и оставляет каждый слой отдельным.' : 'Pro afișează nota fiecărei poziții și păstrează fiecare strat separat.')}</p>
 
-  const applyFacadeArea = () => {
-    if (netFacadeArea <= 0) return;
-    onApplyDiagnostic({ ...diagnostic, facadeArea: netFacadeArea });
-    showFeedback(isRu
-      ? `Чистая площадь фасада установлена: ${netFacadeArea} м². Проёмы вычтены один раз.`
-      : `Suprafața netă a fațadei a fost setată: ${netFacadeArea} m². Golurile au fost scăzute o singură dată.`);
-  };
+    <section className="plumbing-project-settings"><h3>{ru ? 'Объект и фактические расходы' : 'Obiect și costuri reale'}</h3><div className="plumbing-setting-grid">
+      <ToolkitSelect label={ru ? 'Тип объекта' : 'Tip obiect'} value={project.objectType} options={ru ? [['house','Частный дом'],['apartment_block','Многоквартирный дом'],['commercial','Коммерческое здание']] : [['house','Casă privată'],['apartment_block','Bloc locativ'],['commercial','Clădire comercială']]} onChange={(objectType) => patch({ objectType: objectType as FacadeProject['objectType'] })} />
+      <ToolkitSelect label={ru ? 'Тип работ' : 'Tip lucrări'} value={project.workType} options={ru ? [['new','Новый фасад'],['renovation','Полная реконструкция'],['repair','Локальный ремонт']] : [['new','Fațadă nouă'],['renovation','Renovare completă'],['repair','Reparație locală']]} onChange={(workType) => patch({ workType: workType as FacadeProject['workType'] })} />
+      <label><span>{ru ? 'Населённый пункт' : 'Localitate'}</span><input maxLength={80} value={project.locality} onChange={(event) => patch({ locality: event.target.value })} /></label>
+      <NumberInput label={ru ? 'Выезд за город, км' : 'Deplasare în afara orașului, km'} value={project.outsideCityKm} max={1000} onChange={(outsideCityKm) => patch({ outsideCityKm })} />
+      <MoneyInput label={ru ? 'Фасадная система по предложению' : 'Sistem fațadă conform ofertei'} value={num(diagnostic.facadeSystemQuoteCost)} onChange={(value) => commit(project, { facadeSystemQuoteCost: value })} />
+      <MoneyInput label={ru ? 'Аренда, доставка и защита лесов' : 'Chirie, transport și protecții schelă'} value={num(diagnostic.scaffoldingTransportCost)} onChange={(value) => commit(project, { scaffoldingTransportCost: value })} />
+      <MoneyInput label={ru ? 'Вывоз фасадных отходов' : 'Evacuarea deșeurilor de fațadă'} value={num(diagnostic.facadeDisposalCost)} onChange={(value) => commit(project, { facadeDisposalCost: value })} />
+      <label className="facade-handover"><span>{ru ? 'Приёмка и передача' : 'Control și predare'}</span><button type="button" role="switch" aria-checked={project.handoverIncluded} className={`switch ${project.handoverIncluded ? 'on' : ''}`} onClick={() => patch({ handoverIncluded: !project.handoverIncluded })}><span /><b>{project.handoverIncluded ? (ru ? 'Да' : 'Da') : (ru ? 'Нет' : 'Nu')}</b></button></label>
+    </div></section>
 
-  const applyScaffolding = () => {
-    if (scaffoldArea <= 0) return;
-    applyValues(
-      ['scaffolding'],
-      { scaffoldingArea: scaffoldArea },
-      isRu
-        ? `Добавлено ${scaffoldArea} м² монтажной площади лесов. Аренда и транспорт вводятся по фактической стоимости.`
-        : `S-au adăugat ${scaffoldArea} m² de schelă. Chiria și transportul se introduc la cost real.`,
-    );
-  };
-
-  const applyEtics = () => {
-    if (eticsAreaM2 <= 0 || insulationThicknessCm <= 0) return;
-    applyValues(
-      ['insulation', 'mesh'],
-      {
-        facadeArea: eticsAreaM2,
-        insulationThicknessCm,
-        dowelQty,
-        meshArea,
-      },
-      isRu
-        ? `Добавлена система ETICS: ${eticsAreaM2} м², ${insulationVolume} м³ утеплителя, ${dowelQty} дюбелей и ${meshArea} м² сетки.`
-        : `Sistem ETICS adăugat: ${eticsAreaM2} m², ${insulationVolume} m³ izolație, ${dowelQty} dibluri și ${meshArea} m² plasă.`,
-    );
-  };
-
-  const addPackage = (key: keyof typeof PACKAGES) => {
-    const packageModules = [...PACKAGES[key]];
-    const nextEnabled = Array.from(new Set([...enabledModules(diagnostic), ...packageModules]));
-    onApplyDiagnostic({ ...diagnostic, enabledWorkModules: nextEnabled });
-    showFeedback(isRu
-      ? `Добавлено разделов: ${packageModules.length}. Объёмы и цены необходимо заполнить по замерам, проекту и предложениям.`
-      : `Secțiuni adăugate: ${packageModules.length}. Cantitățile și prețurile se completează din măsurători, proiect și oferte.`);
-  };
-
-  return (
-    <section className="paving-toolkit-container construction-toolkit-container facade-toolkit-container" aria-label={isRu ? 'Инструменты фасадной сметы' : 'Instrumente deviz fațadă'}>
-      <div className="toolkit-header">
-        <div className="toolkit-title-group">
-          <div className="toolkit-icon-badge"><Building2 size={20} /></div>
-          <div>
-            <h3>{isRu ? 'Инструменты фасадной сметы' : 'Instrumente pentru devizul de fațadă'}</h3>
-            <p>{isRu ? 'Чистая площадь, леса и ETICS по подтверждённым размерам' : 'Suprafață netă, schelă și ETICS din dimensiuni confirmate'}</p>
-          </div>
-        </div>
-        <div className="toolkit-tabs">
-          <button type="button" className={`toolkit-tab-btn ${activeTab === 'quantities' ? 'active' : ''}`} onClick={() => setActiveTab('quantities')}>
-            <Calculator size={16} /><span>{isRu ? 'Расчёт объёмов' : 'Calcul cantități'}</span>
-          </button>
-          <button type="button" className={`toolkit-tab-btn ${activeTab === 'packages' ? 'active' : ''}`} onClick={() => setActiveTab('packages')}>
-            <Layers3 size={16} /><span>{isRu ? 'Состав работ' : 'Seturi de lucrări'}</span>
-          </button>
-          <button type="button" className={`toolkit-tab-btn ${activeTab === 'audit' ? 'active' : ''}`} onClick={() => setActiveTab('audit')}>
-            <ShieldCheck size={16} /><span>{isRu ? 'Контроль сметы' : 'Control deviz'}</span>
-          </button>
-        </div>
-      </div>
-
-      {feedback && <div className="toolkit-feedback-toast" role="status"><Check size={16} /><span>{feedback}</span></div>}
-
-      {activeTab === 'quantities' && (
-        <div className="toolkit-body">
-          <div className="construction-calculators-grid facade-calculators-grid">
-            <article className="construction-calculator-card professional-calculator-card">
-              <div className="construction-card-heading">
-                <span className="professional-card-icon"><Ruler size={18} /></span>
-                <div>
-                  <h4>{isRu ? 'Чистая площадь фасада' : 'Suprafața netă a fațadei'}</h4>
-                  <p>{isRu ? 'Длина фасадов × высота − площадь проёмов' : 'Lungimea fațadelor × înălțime − goluri'}</p>
-                </div>
-              </div>
-              <div className="facade-three-fields professional-input-zone">
-                <NumberInput label={isRu ? 'Длина, м' : 'Lungime, m'} value={facadeLengthM} step={0.1} onChange={setFacadeLengthM} />
-                <NumberInput label={isRu ? 'Высота, м' : 'Înălțime, m'} value={facadeHeightM} step={0.1} onChange={setFacadeHeightM} />
-                <NumberInput label={isRu ? 'Проёмы, м²' : 'Goluri, m²'} value={openingsAreaM2} step={0.1} onChange={setOpeningsAreaM2} />
-              </div>
-              <div className="construction-result">
-                <span>{netFacadeArea} м²</span>
-                <small>{isRu ? `Валовая площадь: ${grossFacadeArea} м²` : `Suprafață brută: ${grossFacadeArea} m²`}</small>
-              </div>
-              <button type="button" className="addon-apply-btn" disabled={netFacadeArea <= 0} onClick={applyFacadeArea}>
-                <Check size={16} />{isRu ? 'Применить площадь' : 'Aplică suprafața'}
-              </button>
-            </article>
-
-            <article className="construction-calculator-card professional-calculator-card">
-              <div className="construction-card-heading">
-                <span className="professional-card-icon"><Building2 size={18} /></span>
-                <div>
-                  <h4>{isRu ? 'Площадь строительных лесов' : 'Suprafața schelei'}</h4>
-                  <p>{isRu ? 'Фронт установки × фактическая рабочая высота' : 'Frontul montat × înălțimea reală de lucru'}</p>
-                </div>
-              </div>
-              <div className="toolkit-field-row-double professional-input-zone">
-                <NumberInput label={isRu ? 'Фронт, м' : 'Front, m'} value={scaffoldLengthM} step={0.1} onChange={setScaffoldLengthM} />
-                <NumberInput label={isRu ? 'Высота, м' : 'Înălțime, m'} value={scaffoldHeightM} step={0.1} onChange={setScaffoldHeightM} />
-              </div>
-              <div className="construction-result">
-                <span>{scaffoldArea} м²</span>
-                <small>{isRu ? 'Без автоматического пересчёта аренды и перестановок' : 'Fără conversii automate pentru chirie sau remutări'}</small>
-              </div>
-              <button type="button" className="addon-apply-btn" disabled={scaffoldArea <= 0} onClick={applyScaffolding}>
-                <Check size={16} />{isRu ? 'Добавить леса' : 'Adaugă schela'}
-              </button>
-            </article>
-
-            <article className="construction-calculator-card professional-calculator-card facade-etics-card">
-              <div className="construction-card-heading">
-                <span className="professional-card-icon"><Layers3 size={18} /></span>
-                <div>
-                  <h4>{isRu ? 'Система утепления ETICS' : 'Sistem termoizolant ETICS'}</h4>
-                  <p>{isRu ? 'Утеплитель, дюбели и армирующая сетка считаются раздельно' : 'Izolația, diblurile și plasa se calculează separat'}</p>
-                </div>
-              </div>
-              <div className="construction-four-fields facade-etics-fields professional-input-zone">
-                <NumberInput label={isRu ? 'Площадь, м²' : 'Suprafață, m²'} value={eticsAreaM2} step={0.1} onChange={setEticsAreaM2} />
-                <NumberInput label={isRu ? 'Толщина, см' : 'Grosime, cm'} value={insulationThicknessCm} step={1} onChange={setInsulationThicknessCm} />
-                <NumberInput label={isRu ? 'Дюбелей/м²' : 'Dibluri/m²'} value={dowelsPerM2} step={0.1} onChange={setDowelsPerM2} />
-                <NumberInput label={isRu ? 'Запас сетки, %' : 'Rezervă plasă, %'} value={meshReservePct} step={1} onChange={setMeshReservePct} />
-              </div>
-              <div className="construction-result facade-etics-result">
-                <span>{insulationVolume} м³</span>
-                <small>{isRu ? `${dowelQty} дюбелей · ${meshArea} м² сетки` : `${dowelQty} dibluri · ${meshArea} m² plasă`}</small>
-              </div>
-              <button type="button" className="addon-apply-btn" disabled={eticsAreaM2 <= 0 || insulationThicknessCm <= 0} onClick={applyEtics}>
-                <Check size={16} />{isRu ? 'Добавить ETICS' : 'Adaugă ETICS'}
-              </button>
-            </article>
-          </div>
-          <p className="construction-toolkit-note">
-            {isRu
-              ? 'Проёмы вычитаются только в калькуляторе чистой площади. Плотность креплений и запас сетки задаёт сметчик по проекту системы; по умолчанию они равны нулю. Цены материалов не подставляются.'
-              : 'Golurile se scad numai în calculatorul suprafeței nete. Densitatea fixărilor și rezerva plasei sunt introduse de devizier; implicit sunt zero. Prețurile nu se completează automat.'}
-          </p>
-        </div>
-      )}
-
-      {activeTab === 'packages' && (
-        <div className="toolkit-body">
-          <div className="construction-packages-grid facade-packages-grid">
-            <PackageCard icon={<Layers3 size={19} />} title={isRu ? 'Полная система ETICS' : 'Sistem ETICS complet'} description={isRu ? 'Подготовка, утепление, армирование и фасадные детали' : 'Pregătire, izolație, armare și detalii'} modules={PACKAGES.etics} moduleLabels={moduleLabels} action={isRu ? 'Добавить состав' : 'Adaugă setul'} onApply={() => addPackage('etics')} />
-            <PackageCard icon={<Wrench size={19} />} title={isRu ? 'Ремонт и покраска' : 'Reparație și vopsire'} description={isRu ? 'Демонтаж слабого слоя, ремонт основания и окраска' : 'Demontare, reparația suportului și vopsire'} modules={PACKAGES.renovation} moduleLabels={moduleLabels} action={isRu ? 'Добавить состав' : 'Adaugă setul'} onApply={() => addPackage('renovation')} />
-            <PackageCard icon={<Paintbrush size={19} />} title={isRu ? 'Новая декоративная отделка' : 'Finisaj decorativ nou'} description={isRu ? 'Основание, армирование, декоративный слой и окраска' : 'Suport, armare, strat decorativ și vopsire'} modules={PACKAGES.finish} moduleLabels={moduleLabels} action={isRu ? 'Добавить состав' : 'Adaugă setul'} onApply={() => addPackage('finish')} />
-          </div>
-          <p className="construction-toolkit-note">
-            {isRu ? 'Наборы включают только разделы работ. Они не задают площадь, толщину, расход материалов, цены или необходимость лесов для конкретного объекта.' : 'Seturile activează doar secțiunile. Nu stabilesc suprafața, grosimea, consumurile, prețurile sau necesitatea schelei.'}
-          </p>
-        </div>
-      )}
-
-      {activeTab === 'audit' && (
-        <div className="toolkit-body">
-          <div className="guide-container construction-guide-grid">
-            <AuditCard icon={<ClipboardCheck size={18} />} title={isRu ? 'Основание и подготовка' : 'Suport și pregătire'} items={isRu
-              ? ['Зафиксируйте чистую площадь после вычета проёмов.', 'Отдельно измерьте демонтаж слабой штукатурки и локальный ремонт.', 'Совместимость грунта, клея и основания подтверждается системой производителя.']
-              : ['Fixați suprafața netă după scăderea golurilor.', 'Măsurați separat demolarea și reparațiile locale.', 'Compatibilitatea grundului, adezivului și suportului se verifică în sistem.']} />
-            <AuditCard icon={<Layers3 size={18} />} title={isRu ? 'Комплектность ETICS' : 'Componența ETICS'} items={isRu
-              ? ['Утеплитель считается по площади и проектной толщине.', 'Клей, механические крепления и армирующий слой учитываются раздельно.', 'Плотность дюбелей и нахлёсты сетки не должны быть скрытыми нормативами.']
-              : ['Izolația se calculează din suprafață și grosimea proiectată.', 'Adezivul, fixările și stratul armat sunt poziții separate.', 'Densitatea diblurilor și suprapunerile nu sunt norme ascunse.']} />
-            <AuditCard icon={<ShieldCheck size={18} />} title={isRu ? 'Проёмы и защита от воды' : 'Goluri și protecția la apă'} items={isRu
-              ? ['Откосы, угловые профили и контуры проёмов измеряются в погонных метрах.', 'Наружные отливы и верхний капельник считаются отдельно.', 'Сопряжения должны отводить воду наружу и согласовываться с фасадной системой.']
-              : ['Glafurile verticale, colțarele și contururile se măsoară în metri.', 'Glafurile exterioare și picurătorul superior sunt poziții separate.', 'Racordurile trebuie să evacueze apa spre exterior.']} />
-            <AuditCard icon={<Building2 size={18} />} title={isRu ? 'Доступ и приёмка' : 'Acces și recepție'} items={isRu
-              ? ['Площадь лесов берётся по реально закрываемому рабочему фронту.', 'Аренда, транспорт, сетки и защита пешеходов вводятся фактической стоимостью.', 'Перед сдачей проверяются слои, детали, дефекты и исполнительные документы.']
-              : ['Schela se măsoară pe frontul real acoperit.', 'Chiria, transportul și protecțiile se introduc la cost real.', 'La recepție se verifică straturile, detaliile și documentele.']} />
-          </div>
-        </div>
-      )}
-    </section>
-  );
+    <div className="plumbing-zone-heading"><div><h3>{ru ? 'Стороны, площади и слои' : 'Laturi, suprafețe și straturi'}</h3><p>{ru ? 'Измерьте каждую сторону отдельно — так проёмы и финиш не посчитаются дважды.' : 'Măsurați separat fiecare latură pentru a evita dublarea golurilor și finisajelor.'}</p></div><div className="plumbing-add-zone">{(Object.keys(labels.zones) as FacadeZoneType[]).map((type) => <button type="button" key={type} onClick={() => addZone(type)}><Plus size={14} />{labels.zones[type]}</button>)}</div></div>
+    <div className="plumbing-zones">{project.zones.map((zone) => <FacadeZoneCard key={zone.id} zone={zone} locale={locale} mode={project.mode} onChange={(next) => updateZone(zone.id, next)} onDuplicate={() => duplicateZone(zone)} onDelete={() => withUndo({ ...project, zones: project.zones.filter((item) => item.id !== zone.id) }, `${ru ? 'Удалено' : 'Șters'}: ${zone.name}`)} onDeleteWork={(next, message) => withUndo({ ...project, zones: project.zones.map((item) => item.id === zone.id ? next : item) }, message)} />)}{!project.zones.length && <div className="plumbing-empty"><Building2 size={30} /><strong>{ru ? 'Добавьте первую сторону фасада' : 'Adăugați prima latură a fațadei'}</strong></div>}</div>
+    {undo && <div className="plumbing-undo" role="status"><span>{undo.message}</span><button type="button" onClick={() => { commit(undo.project); setUndo(null); }}><RotateCcw size={15} />{ru ? 'Вернуть' : 'Restabilește'}</button></div>}
+  </section>;
 }
 
-function NumberInput({ label, value, step, onChange }: { label: string; value: number; step: number; onChange: (value: number) => void }) {
-  return (
-    <label className="toolkit-input-label">
-      <span>{label}</span>
-      <input type="number" min="0" step={step} value={value} onChange={(event) => onChange(positive(Number(event.target.value)))} />
-    </label>
-  );
+function FacadeZoneCard({ zone, locale, mode, onChange, onDuplicate, onDelete, onDeleteWork }: { zone: FacadeZone; locale: Locale; mode: FacadeProject['mode']; onChange: (zone: FacadeZone) => void; onDuplicate: () => void; onDelete: () => void; onDeleteWork: (zone: FacadeZone, message: string) => void }) {
+  const ru = locale === 'ru'; const labels = FACADE_LABELS[locale]; const [workType, setWorkType] = useState<FacadeWorkType>('preparation');
+  const hasInsulation = zone.works.some((work) => work.type === 'insulation');
+  const calculate = () => { const gross = round(zone.lengthM * zone.heightM); onChange({ ...zone, grossAreaM2: gross, netAreaM2: round(Math.max(0, gross - zone.openingsAreaM2)) }); };
+  const updateWork = (id: string, patch: Partial<FacadeWork>) => onChange({ ...zone, works: zone.works.map((work) => work.id === id ? { ...work, ...patch } : work) });
+  const defaultQuantity = (type: FacadeWorkType) => facadeUnit(type) === 'м' ? 0 : type === 'scaffolding' ? zone.grossAreaM2 : zone.netAreaM2;
+  const addWork = (type: FacadeWorkType) => onChange({ ...zone, works: [...zone.works, createFacadeWork(type, defaultQuantity(type))] });
+  const addPackage = (types: FacadeWorkType[]) => {
+    const next = [...zone.works];
+    for (const type of types) {
+      const index = next.findIndex((work) => work.type === type);
+      if (index < 0) next.push(createFacadeWork(type, defaultQuantity(type)));
+      else if (next[index].quantity <= 0) next[index] = { ...next[index], quantity: defaultQuantity(type) };
+    }
+    onChange({ ...zone, works: next });
+  };
+  return <article className="plumbing-zone-card facade-zone"><header><input aria-label={ru ? 'Название фасадной зоны' : 'Denumirea zonei de fațadă'} value={zone.name} maxLength={80} onChange={(event) => onChange({ ...zone, name: event.target.value })} /><span>{labels.zones[zone.type]}</span><button type="button" title={ru ? 'Дублировать' : 'Duplică'} onClick={onDuplicate}><Copy size={16} /></button><button type="button" title={ru ? 'Удалить зону' : 'Șterge zona'} onClick={onDelete}><Trash2 size={16} /></button></header>
+    <div className="plumbing-zone-block"><div className="plumbing-block-title"><span><Calculator size={16} />{ru ? 'Измерения зоны' : 'Măsurarea zonei'}</span><button type="button" onClick={calculate}><Calculator size={14} />{ru ? 'Рассчитать площадь' : 'Calculează suprafața'}</button></div><div className="facade-measure-grid"><NumberInput label={ru ? 'Длина, м' : 'Lungime, m'} value={zone.lengthM} max={2000} step={0.01} onChange={(lengthM) => onChange({ ...zone, lengthM })} /><NumberInput label={ru ? 'Высота, м' : 'Înălțime, m'} value={zone.heightM} max={200} step={0.01} onChange={(heightM) => onChange({ ...zone, heightM })} /><NumberInput label={ru ? 'Окна и двери, м²' : 'Ferestre și uși, m²'} value={zone.openingsAreaM2} max={100000} step={0.01} onChange={(openingsAreaM2) => onChange({ ...zone, openingsAreaM2 })} /><NumberInput label={ru ? 'Валовая площадь, м²' : 'Suprafață brută, m²'} value={zone.grossAreaM2} max={100000} step={0.01} onChange={(grossAreaM2) => onChange({ ...zone, grossAreaM2 })} /><NumberInput label={ru ? 'Чистая площадь, м²' : 'Suprafață netă, m²'} value={zone.netAreaM2} max={100000} step={0.01} onChange={(netAreaM2) => onChange({ ...zone, netAreaM2 })} /></div><p className="finishing-calc-note">{ru ? 'Площадь меняется только по кнопке или вручную. Изменение длины и высоты не перезаписывает смету.' : 'Suprafața se schimbă doar prin buton sau manual. Dimensiunile nu rescriu devizul.'}</p></div>
+    {mode === 'simple' && <div className="plumbing-zone-block"><div className="plumbing-block-title"><span><Layers3 size={16} />{ru ? 'Быстрые системы' : 'Sisteme rapide'}</span></div><div className="finishing-packages"><button type="button" onClick={() => addPackage(['preparation','insulation','mesh','decorative_plaster'])}>{ru ? 'Полный ETICS' : 'ETICS complet'}</button><button type="button" onClick={() => addPackage(['preparation','painting'])}>{ru ? 'Подготовка + покраска' : 'Pregătire + vopsire'}</button><button type="button" onClick={() => addPackage(['preparation','mesh','decorative_plaster'])}>{ru ? 'Армирование + декор' : 'Armare + decorativă'}</button><button type="button" onClick={() => addPackage(['scaffolding'])}>{ru ? 'Леса по валовой площади' : 'Schelă pe suprafața brută'}</button></div></div>}
+    {hasInsulation && <div className="plumbing-zone-block facade-etics-settings"><div className="plumbing-block-title"><span><Layers3 size={16} />{ru ? 'Параметры утепления этой зоны' : 'Parametrii termoizolației zonei'}</span></div><div className="facade-insulation-grid"><NumberInput label={ru ? 'Проектная толщина, см' : 'Grosime proiectată, cm'} value={zone.insulationThicknessCm} max={40} step={0.1} onChange={(insulationThicknessCm) => onChange({ ...zone, insulationThicknessCm })} /><NumberInput label={ru ? 'Всего дюбелей, шт.' : 'Total dibluri, buc.'} value={zone.dowelQty} max={1000000} onChange={(dowelQty) => onChange({ ...zone, dowelQty: Math.round(dowelQty) })} /></div><p className="finishing-calc-note">{ru ? 'Толщина берётся из проекта, количество креплений — из схемы системы. Автоподстановки нет.' : 'Grosimea vine din proiect, iar fixările din schema sistemului. Nu se completează automat.'}</p></div>}
+    <div className="plumbing-zone-block"><div className="plumbing-block-title"><span><Layers3 size={16} />{ru ? 'Состав работ' : 'Componența lucrărilor'}</span><div><SelectField className="plumbing-fixture-picker" label={ru ? 'Работа' : 'Lucrare'} value={workType} options={(Object.keys(labels.works) as FacadeWorkType[]).map((type) => ({ value: type, label: labels.works[type] }))} onChange={(value) => setWorkType(value as FacadeWorkType)} /><button type="button" onClick={() => addWork(workType)}><Plus size={14} />{ru ? 'Добавить' : 'Adaugă'}</button></div></div><div className="plumbing-route-list">{zone.works.map((work) => <WorkRow key={work.id} work={work} locale={locale} professional={mode === 'professional'} onChange={(patch) => updateWork(work.id, patch)} onDelete={() => onDeleteWork({ ...zone, works: zone.works.filter((item) => item.id !== work.id) }, `${ru ? 'Удалено' : 'Șters'}: ${labels.works[work.type]}`)} />)}{!zone.works.length && <p className="plumbing-inline-empty">{ru ? 'Добавьте систему или отдельный слой.' : 'Adăugați un sistem sau un strat separat.'}</p>}</div></div>
+  </article>;
 }
 
-function PackageCard({ icon, title, description, modules, moduleLabels, action, onApply }: { icon: React.ReactNode; title: string; description: string; modules: readonly string[]; moduleLabels: Map<string, string>; action: string; onApply: () => void }) {
-  return (
-    <article className="preset-card">
-      <div>
-        <div className="construction-card-heading">{icon}<div><h4>{title}</h4><p>{description}</p></div></div>
-        <ul className="construction-package-modules">
-          {modules.map((key) => <li key={key}>{moduleLabels.get(key) ?? key}</li>)}
-        </ul>
-      </div>
-      <button type="button" className="preset-apply-btn" onClick={onApply}><span>{action}</span><ChevronRight size={16} /></button>
-    </article>
-  );
+function WorkRow({ work, locale, professional, onChange, onDelete }: { work: FacadeWork; locale: Locale; professional: boolean; onChange: (patch: Partial<FacadeWork>) => void; onDelete: () => void }) {
+  const ru = locale === 'ru'; const labels = FACADE_LABELS[locale];
+  return <div className={`plumbing-route facade-work ${professional ? 'professional' : ''}`}><div className="plumbing-fixture-main"><strong>{labels.works[work.type]}</strong><small>{facadeUnit(work.type) === 'м' ? (ru ? 'Погонная длина' : 'Lungime liniară') : (ru ? 'Площадь работы' : 'Suprafața lucrării')}</small></div><label><span>{ru ? 'Объём' : 'Cantitate'}</span><div className="plumbing-unit-input"><input type="number" min="0" max="100000" step="0.01" value={work.quantity || ''} placeholder="0" onChange={(event) => onChange({ quantity: bounded(event.target.value, 100000) })} /><b>{facadeUnit(work.type)}</b></div></label>{professional && <label><span>{ru ? 'Примечание' : 'Notă'}</span><input value={work.note} maxLength={160} placeholder={ru ? 'Материал, состояние, участок' : 'Material, stare, sector'} onChange={(event) => onChange({ note: event.target.value })} /></label>}<button type="button" className="plumbing-delete" title={ru ? 'Удалить работу' : 'Șterge lucrarea'} onClick={onDelete}><Trash2 size={16} /></button></div>;
 }
 
-function AuditCard({ icon, title, items }: { icon: React.ReactNode; title: string; items: string[] }) {
-  return (
-    <article className="guide-card">
-      <h5 className="solar-audit-heading">{icon}<span>{title}</span></h5>
-      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
-    </article>
-  );
-}
+function ToolkitSelect({ label, value, options, onChange }: { label: string; value: string; options: Array<readonly [string,string]>; onChange: (value: string) => void }) { return <SelectField className="plumbing-toolkit-select" label={label} value={value} options={options.map(([key, text]) => ({ value: key, label: text }))} onChange={onChange} />; }
+function NumberInput({ label, value, max, step = 1, onChange }: { label: string; value: number; max: number; step?: number; onChange: (value: number) => void }) { return <label><span>{label}</span><input type="number" min="0" max={max} step={step} value={value || ''} placeholder="0" onChange={(event) => onChange(bounded(event.target.value, max))} /></label>; }
+function MoneyInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) { return <label><span>{label}</span><div className="plumbing-unit-input"><input type="number" min="0" max="100000000" step="0.01" value={value || ''} placeholder="0" onChange={(event) => onChange(bounded(event.target.value, 100000000))} /><b>MDL</b></div></label>; }
+function bounded(raw: string, max: number): number { const value = Number(raw); return Number.isFinite(value) ? round(Math.max(0, Math.min(max, value))) : 0; }
+function round(value: number): number { return Math.round(value * 100) / 100; }
+function num(value: unknown): number { return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0; }

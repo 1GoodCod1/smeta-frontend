@@ -216,7 +216,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .field-section > summary > small { margin-left: auto; min-width: 31px; padding: 4px 8px; border-radius: 8px; color: var(--muted); background: #f1f1f3; font-size: 11px; text-align: center; }
 .field-section[open] > summary svg { transform: rotate(180deg); }
 .field-section > .fields-grid { margin-top: 18px; }
-.section-help { margin: 14px 0 0; padding: 11px 13px; border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; background: var(--blue-soft); color: #625b50; }
+.section-help { margin: 14px 0 0; padding: 11px 13px; border: 0; border-radius: 10px; background: var(--blue-soft); color: #625b50; }
 .section-help p { margin: 0; font-size: 12px; line-height: 1.5; }
 .section-help p + p { margin-top: 5px; }
 .section-help + .fields-grid { margin-top: 15px; }
@@ -1836,7 +1836,7 @@ footer button { color: var(--blue-dark); }
 .construction-toolkit-note {
   margin: 15px 0 0;
   padding: 12px 14px;
-  border-left: 3px solid #12a75c;
+  border: 0;
   border-radius: 8px;
   background: #f3f7f4;
   color: #59615c;

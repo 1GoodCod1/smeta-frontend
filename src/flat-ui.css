@@ -551,7 +551,6 @@ details.form-section {
   margin: 16px 0 0;
   padding: 11px 0 11px 14px;
   border: 0;
-  border-left: 3px solid var(--flat-accent);
   border-radius: 0;
   color: var(--flat-muted);
   background: transparent;
@@ -770,7 +769,6 @@ details.form-section {
 .wizard-result .estimate-review .warning-list {
   padding: 12px 0 12px 14px;
   border: 0;
-  border-left: 3px solid var(--flat-accent);
   border-radius: 0;
   color: #984646;
   background: transparent;

@@ -77,6 +77,7 @@ export type PricingRule = {
   description: string;
   unit: string;
   qtyKey: string;
+  unitPrice: number;
   kind?: 'labor' | 'material';
   moduleKey?: string;
   enabledWhen?: { moduleEnabled?: string };
@@ -134,6 +135,8 @@ export type EstimateResult = {
     riskReservePct: number;
     vatRate: number;
   };
+  /** Delivery duration entered explicitly by the estimator; never system-derived. */
+  durationDays: number | null;
   stages: EstimateStage[];
   totals: {
     laborTotal: number;

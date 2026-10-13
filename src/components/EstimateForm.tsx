@@ -12,6 +12,10 @@ import { SolarToolkit } from './SolarToolkit';
 import { FacadeToolkit } from './FacadeToolkit';
 import { SelectField } from './SelectField';
 import { CustomEstimateItems } from './CustomEstimateItems';
+import { PlumbingToolkit } from './PlumbingToolkit';
+import { ElectricalToolkit } from './ElectricalToolkit';
+import { FinishingToolkit } from './FinishingToolkit';
+import { ClimateToolkit } from './ClimateToolkit';
 
 type Props = {
   view?: 'all' | 'estimate' | 'prices' | 'options';
@@ -43,6 +47,12 @@ export function EstimateForm(props: Props) {
   const showAccessDifficulty = Boolean(config.accessDifficultyImpact);
   const showUrgency = Boolean(config.urgencyImpact);
   const showSiteFloor = config.siteFloorApplicable === true;
+  const isPlumbing = props.categorySlug === 'santehnika';
+  const isElectrical = props.categorySlug === 'elektrika';
+  const isFinishing = props.categorySlug === 'lucrari-finisaj';
+  const isFacade = props.categorySlug === 'fatade';
+  const isClimate = props.categorySlug === 'clima';
+  const usesStructuredToolkit = isPlumbing || isElectrical || isFinishing || isFacade || isClimate;
   const enabled = Array.isArray(diagnostic.enabledWorkModules)
     ? diagnostic.enabledWorkModules.filter((item): item is string => typeof item === 'string')
     : [];
@@ -77,14 +87,7 @@ export function EstimateForm(props: Props) {
   const updateField = (key: string, value: unknown) => props.onDiagnostic({ ...diagnostic, [key]: value });
   const toggleModule = (key: string) => {
     const next = enabled.includes(key) ? enabled.filter((item) => item !== key) : [...enabled, key];
-    const nextDiagnostic: Record<string, unknown> = { ...diagnostic, enabledWorkModules: next };
-    for (const field of config.customFields ?? []) {
-      const related = config.workModules?.filter((module) => module.fieldKeys.includes(field.key)) ?? [];
-      if (related.length > 0 && !related.some((module) => next.includes(module.key))) {
-        delete nextDiagnostic[field.key];
-      }
-    }
-    props.onDiagnostic(nextDiagnostic);
+    props.onDiagnostic({ ...diagnostic, enabledWorkModules: next });
   };
 
   return (
@@ -140,7 +143,39 @@ export function EstimateForm(props: Props) {
         />
       )}
 
-      {!!config.workModules?.length && (
+      {isClimate && (
+        <ClimateToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+        />
+      )}
+
+      {isPlumbing && (
+        <PlumbingToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+        />
+      )}
+
+      {isElectrical && (
+        <ElectricalToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+        />
+      )}
+
+      {isFinishing && (
+        <FinishingToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+        />
+      )}
+
+      {!usesStructuredToolkit && !!config.workModules?.length && (
         <section className="form-section modules-section">
           <div className="section-title"><span><ListChecks size={16} /></span><h3>{t.modules}</h3><small>{enabled.length}/{config.workModules.length}</small></div>
           <div className="module-grid">
@@ -162,7 +197,7 @@ export function EstimateForm(props: Props) {
         />
       )}
 
-      {groups.map(([section, sectionFields]) => {
+      {!usesStructuredToolkit && groups.map(([section, sectionFields]) => {
         const isProfessional = sectionFields.some((field) => field.professional);
         const helpCounts = new Map<string, number>();
         for (const field of sectionFields) {
@@ -192,7 +227,7 @@ export function EstimateForm(props: Props) {
       </>}
 
       {showPrices && <>
-        <EstimatorPrices config={config} locale={locale} enabledModules={enabled} activeRuleKeys={props.requiredPriceKeys} values={props.unitPrices} t={t} onChange={props.onUnitPrices} />
+        <EstimatorPrices categorySlug={props.categorySlug} config={config} locale={locale} enabledModules={enabled} activeRuleKeys={props.requiredPriceKeys} values={props.unitPrices} t={t} onChange={props.onUnitPrices} />
         <CustomEstimateItems locale={locale} mode="pricing" items={props.customItems} onChange={props.onCustomItems} />
       </>}
 
@@ -213,7 +248,14 @@ export function EstimateForm(props: Props) {
         <div className="section-title"><span><BadgeDollarSign size={16} /></span><h3>{config.estimatorOnlyPricing ? t.additionalSettings : t.customPricing}</h3></div>
         <div className="fields-grid compact-fields">
           {!config.estimatorOnlyPricing && <NumberSetting label={t.customTotal} value={Number(diagnostic.customLaborTotal ?? 0)} max={10000000} suffix="MDL" onChange={(value) => updateField('customLaborTotal', value)} />}
-          <NumberSetting label={t.customDuration} value={Number(diagnostic.customDurationDays ?? 0)} max={3650} suffix={t.days} onChange={(value) => updateField('customDurationDays', value)} />
+          <OptionalNumberSetting
+            label={t.customDuration}
+            value={typeof diagnostic.customDurationDays === 'number' ? diagnostic.customDurationDays : undefined}
+            max={3650}
+            suffix={t.days}
+            placeholder={locale === 'ru' ? 'Не указан' : 'Neindicată'}
+            onChange={(value) => updateField('customDurationDays', value)}
+          />
           <label className="toggle-field inline-toggle"><span><strong>{t.materials}</strong></span><button type="button" role="switch" aria-checked={diagnostic.materialIncluded !== false} className={`switch ${diagnostic.materialIncluded !== false ? 'on' : ''}`} onClick={() => updateField('materialIncluded', diagnostic.materialIncluded === false)}><span /><b>{diagnostic.materialIncluded !== false ? t.yes : t.no}</b></button></label>
         </div>
       </section>
@@ -227,5 +269,17 @@ function NumberSetting({ label, value, max, suffix, onChange }: { label: string;
   return <label className="input-field"><span>{label}</span><div className="input-with-unit"><input type="number" min="0" max={max} step="0.1" value={value} onChange={(e) => {
     const parsed = Number(e.target.value);
     onChange(Math.min(max, Math.max(0, Number.isFinite(parsed) ? parsed : 0)));
+  }} />{suffix && <b>{suffix}</b>}</div></label>;
+}
+
+function OptionalNumberSetting({ label, value, max, suffix, placeholder, onChange }: { label: string; value?: number; max: number; suffix?: string; placeholder?: string; onChange: (value: number | undefined) => void }) {
+  return <label className="input-field"><span>{label}</span><div className="input-with-unit"><input type="number" min="0.1" max={max} step="0.1" value={value ?? ''} placeholder={placeholder} onChange={(event) => {
+    if (event.target.value === '') {
+      onChange(undefined);
+      return;
+    }
+    const parsed = Number(event.target.value);
+    if (!Number.isFinite(parsed)) return;
+    onChange(Math.min(max, Math.max(0.1, parsed)));
   }} />{suffix && <b>{suffix}</b>}</div></label>;
 }

@@ -1,10 +1,11 @@
-import { BadgeDollarSign, ChevronDown, Minus, Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { BadgeDollarSign, ChevronDown, FolderOpen, Minus, Plus, Save, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { BlueprintConfig, Locale } from '../types';
 import type { MessageKey } from '../i18n';
 import { displayUnit } from '../units';
 
 type Props = {
+  categorySlug?: string;
   config: BlueprintConfig;
   locale: Locale;
   enabledModules: string[];
@@ -14,7 +15,8 @@ type Props = {
   onChange: (values: Record<string, number>) => void;
 };
 
-export function EstimatorPrices({ config, locale, enabledModules, activeRuleKeys, values, t, onChange }: Props) {
+export function EstimatorPrices({ categorySlug, config, locale, enabledModules, activeRuleKeys, values, t, onChange }: Props) {
+  const [notice, setNotice] = useState('');
   const supplierKeys = useMemo(
     () => new Set(config.professionalProfile?.supplierCostKeys ?? []),
     [config.professionalProfile?.supplierCostKeys],
@@ -43,6 +45,37 @@ export function EstimatorPrices({ config, locale, enabledModules, activeRuleKeys
     update(key, String(Math.max(0.01, Math.round((current + direction) * 100) / 100)));
   };
 
+  const storageKey = `forma-prices-v1:${categorySlug ?? 'default'}`;
+  const fillReferencePrices = () => {
+    onChange({ ...values, ...Object.fromEntries(rules.map((rule) => [rule.priceKey, rule.unitPrice])) });
+    setNotice(locale === 'ru'
+      ? 'Добавлены ориентировочные расценки. Проверьте их по своему поставщику и прайсу мастера.'
+      : 'Au fost adăugate prețuri orientative. Verificați-le cu furnizorul și executantul.');
+  };
+  const savePrices = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(values));
+      setNotice(locale === 'ru' ? 'Ваши цены сохранены в этом браузере.' : 'Prețurile au fost salvate în acest browser.');
+    } catch {
+      setNotice(locale === 'ru' ? 'Браузер не разрешил сохранить цены.' : 'Browserul nu a permis salvarea prețurilor.');
+    }
+  };
+  const loadPrices = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Record<string, unknown>;
+      const valid = Object.entries(saved).reduce<Record<string, number>>((result, [key, value]) => {
+        if (typeof value === 'number' && value > 0) result[key] = value;
+        return result;
+      }, {});
+      onChange({ ...values, ...valid });
+      setNotice(Object.keys(valid).length
+        ? (locale === 'ru' ? 'Сохранённые цены загружены.' : 'Prețurile salvate au fost încărcate.')
+        : (locale === 'ru' ? 'Сохранённых цен для этой категории пока нет.' : 'Nu există încă prețuri salvate pentru această categorie.'));
+    } catch {
+      setNotice(locale === 'ru' ? 'Не удалось прочитать сохранённые цены.' : 'Prețurile salvate nu au putut fi citite.');
+    }
+  };
+
   if (rules.length === 0) return (
     <div className="empty-price-state">
       <BadgeDollarSign size={24} />
@@ -58,6 +91,12 @@ export function EstimatorPrices({ config, locale, enabledModules, activeRuleKeys
         <small className={filled === rules.length ? 'complete' : ''}>{filled}/{rules.length}</small>
         <ChevronDown size={17} />
       </summary>
+      <div className="price-actions">
+        <button type="button" onClick={fillReferencePrices}><Sparkles size={15} />{locale === 'ru' ? 'Ориентировочные цены' : 'Prețuri orientative'}</button>
+        <button type="button" onClick={savePrices}><Save size={15} />{locale === 'ru' ? 'Сохранить мои цены' : 'Salvează prețurile mele'}</button>
+        <button type="button" onClick={loadPrices}><FolderOpen size={15} />{locale === 'ru' ? 'Загрузить сохранённые' : 'Încarcă prețurile'}</button>
+      </div>
+      {notice && <p className="price-notice" role="status">{notice}</p>}
       <div className="price-table-head" aria-hidden="true">
         <span>{locale === 'ru' ? 'Позиция сметы' : 'Poziție deviz'}</span>
         <span>{locale === 'ru' ? 'Цена за единицу' : 'Preț unitar'}</span>

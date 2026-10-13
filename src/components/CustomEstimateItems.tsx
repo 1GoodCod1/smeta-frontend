@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, Minus, Package, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
+import { BriefcaseBusiness, Check, Minus, Package, Pencil, Plus, RotateCcw, Trash2, Wrench } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomEstimateItem, Locale } from '../types';
 import { displayUnit } from '../units';
@@ -49,6 +49,7 @@ export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
   const [draft, setDraft] = useState<CustomEstimateItem | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [removed, setRemoved] = useState<{ item: CustomEstimateItem; index: number } | null>(null);
   const text = locale === 'ru' ? {
     title: 'Свои позиции', structureHint: 'Добавьте работу, материал или услугу, которой нет в каталоге.',
     pricingHint: 'Укажите количество и цену за единицу. Итог рассчитывается автоматически.',
@@ -107,11 +108,25 @@ export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
     onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
   };
   const removeItem = (id: string) => {
+    const index = items.findIndex((item) => item.id === id);
+    if (index >= 0) setRemoved({ item: items[index], index });
     onChange(items.filter((item) => item.id !== id));
     if (editingId === id) {
       setDraft(null);
       setEditingId(null);
     }
+  };
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+  const restoreItem = () => {
+    if (!removed || items.some((item) => item.id === removed.item.id)) return;
+    const next = [...items];
+    next.splice(Math.min(removed.index, next.length), 0, removed.item);
+    onChange(next);
+    setRemoved(null);
   };
   const setMinorPrice = (id: string, raw: string) => {
     const major = Number(raw);
@@ -185,6 +200,7 @@ export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
           </div>
         </div>
       )}
+      {removed && <div className="custom-item-undo" role="status"><span>{locale === 'ru' ? 'Позиция удалена' : 'Poziția a fost ștearsă'}: {removed.item.title}</span><button type="button" onClick={restoreItem}><RotateCcw size={14} />{locale === 'ru' ? 'Вернуть' : 'Restabilește'}</button></div>}
     </section>
   );
 }
