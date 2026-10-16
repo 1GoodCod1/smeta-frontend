@@ -83,21 +83,119 @@ export function createElectricalCircuit(roomId = ''): ElectricalCircuit {
   return { id: electricalId('circuit'), name: 'Circuit', roomId, purpose: 'sockets', phase: 'unknown', cableType: '', cableCores: 3, cableSectionMm2: 0, lengthM: 0, demolitionLengthM: 0, chasingLengthM: 0, wallMaterial: 'none' };
 }
 
+/** Lines replace the room totals only after a length is entered on at least one line. */
+export function electricalCircuitQuantitiesActive(project: ElectricalProject): boolean {
+  return project.circuits.some((item) => item.lengthM > 0 || item.chasingLengthM > 0 || item.demolitionLengthM > 0);
+}
+
+export function electricalCableLengthM(project: ElectricalProject): number {
+  if (electricalCircuitQuantitiesActive(project)) return project.circuits.reduce((sum, item) => sum + item.lengthM, 0);
+  return project.measuredCableLengthM;
+}
+
+export function electricalChasingLengthM(project: ElectricalProject): number {
+  if (electricalCircuitQuantitiesActive(project)) return project.circuits.reduce((sum, item) => sum + item.chasingLengthM, 0);
+  return project.measuredChasingLengthM;
+}
+
+export function electricalDemolitionLengthM(project: ElectricalProject): number {
+  if (electricalCircuitQuantitiesActive(project)) return project.circuits.reduce((sum, item) => sum + item.demolitionLengthM, 0);
+  return project.demolitionLengthM;
+}
+
+export function electricalDedicatedCount(project: ElectricalProject): number {
+  if (electricalCircuitQuantitiesActive(project)) {
+    return project.circuits.filter((item) => item.purpose === 'dedicated').length;
+  }
+  return project.rooms.flatMap((room) => room.devices).filter((item) => item.dedicatedLine).reduce((sum, item) => sum + item.count, 0);
+}
+
+export function electricalDeviceCount(project: ElectricalProject): number {
+  return project.rooms.reduce((sum, room) => sum + room.devices.reduce((inner, device) => inner + device.count, 0), 0);
+}
+
+export function electricalHasBillableWork(project: ElectricalProject): boolean {
+  const devices = project.rooms.flatMap((room) => room.devices);
+  return electricalCableLengthM(project) > 0
+    || electricalChasingLengthM(project) > 0
+    || electricalDemolitionLengthM(project) > 0
+    || project.coreDrillingCount > 0
+    || project.panelCount > 0
+    || project.panelModules > 0
+    || project.stabilizerCount > 0
+    || project.groundingCount > 0
+    || devices.some((item) => item.count > 0)
+    || project.circuits.length > 0;
+}
+
+export type ElectricalIssue = { level: 'critical' | 'warning'; step: 1 | 2 | 3 | 4 | 5; text: string };
+
+export function collectElectricalIssues(project: ElectricalProject, ru: boolean): ElectricalIssue[] {
+  const issues: ElectricalIssue[] = [];
+  if (!project.rooms.length) {
+    issues.push({ level: 'critical', step: 2, text: ru ? 'Добавьте хотя бы одно помещение.' : 'Adăugați cel puțin o încăpere.' });
+  }
+  const empty = project.rooms.filter((room) => room.devices.length === 0);
+  if (empty.length) {
+    issues.push({
+      level: 'warning',
+      step: 2,
+      text: ru
+        ? `Помещения без точек: ${empty.map((room) => room.name).join(', ')}.`
+        : `Încăperi fără puncte: ${empty.map((room) => room.name).join(', ')}.`,
+    });
+  }
+  const points = project.rooms.flatMap((room) => room.devices).filter((item) => ['socket', 'switch', 'light'].includes(item.type) && item.includeInstallation).reduce((sum, item) => sum + item.count, 0);
+  if (points > 0 && electricalCableLengthM(project) <= 0) {
+    issues.push({
+      level: 'warning',
+      step: 3,
+      text: ru ? 'Есть точки, а длина кабеля всё ещё 0.' : 'Sunt puncte, dar lungimea cablului este încă 0.',
+    });
+  }
+  const incomplete = project.circuits.filter((item) => item.lengthM <= 0 || item.cableSectionMm2 <= 0 || !item.cableType.trim()).length;
+  if (incomplete > 0) {
+    issues.push({
+      level: 'warning',
+      step: 4,
+      text: ru
+        ? `Линии без длины, марки или сечения: ${incomplete}.`
+        : `Circuite fără lungime, tip sau secțiune: ${incomplete}.`,
+    });
+  }
+  if (project.rooms.length > 0 && !electricalHasBillableWork(project)) {
+    issues.push({
+      level: 'warning',
+      step: 4,
+      text: ru ? 'Добавьте точки, кабель или щит с количеством больше нуля.' : 'Adăugați puncte, cablu sau tablou cu cantitate mai mare decât zero.',
+    });
+  }
+  return issues;
+}
+
+export function electricalSectionAdvanceBlock(project: ElectricalProject, section: 1 | 2 | 3 | 4 | 5, ru: boolean): string | undefined {
+  if (section === 2 && !project.rooms.length) {
+    return ru ? 'Добавьте хотя бы одно помещение.' : 'Adăugați cel puțin o încăpere.';
+  }
+  if (section === 4 && !electricalHasBillableWork(project)) {
+    return ru ? 'Добавьте точки, кабель или щит.' : 'Adăugați puncte, cablu sau tablou.';
+  }
+  return undefined;
+}
+
 export function electricalModules(project: ElectricalProject): string[] {
   const devices = project.rooms.flatMap((room) => room.devices);
   const modules = new Set<string>();
-  const cable = project.mode === 'professional' ? project.circuits.some((item) => item.lengthM > 0 || item.demolitionLengthM > 0) : project.measuredCableLengthM > 0 || project.demolitionLengthM > 0;
-  const chasing = project.mode === 'professional' ? project.circuits.some((item) => item.chasingLengthM > 0) : project.measuredChasingLengthM > 0;
-  const hasWork = cable || chasing || project.coreDrillingCount > 0 || project.panelCount > 0 || project.panelModules > 0
-    || project.stabilizerCount > 0 || project.groundingCount > 0 || devices.some((item) => item.count > 0)
-    || project.circuits.length > 0;
+  const cable = electricalCableLengthM(project) > 0 || electricalDemolitionLengthM(project) > 0;
+  const chasing = electricalChasingLengthM(project) > 0;
+  const hasWork = electricalHasBillableWork(project);
   if (project.includeDocumentation || project.groundingCount > 0) modules.add('project');
   if (cable) modules.add('cabling');
   if (chasing || project.coreDrillingCount > 0) modules.add('chasing');
   if (project.panelCount > 0 || project.panelModules > 0 || project.stabilizerCount > 0) modules.add('panel');
-  if (devices.some((item) => item.includeInstallation && ['socket','switch','light','junction_box'].includes(item.type))) modules.add('devices');
+  if (devices.some((item) => item.includeInstallation && ['socket', 'switch', 'light', 'junction_box'].includes(item.type))) modules.add('devices');
   if (devices.some((item) => item.type === 'internet_tv')) modules.add('smart_home');
-  if (project.mode === 'professional' ? project.circuits.some((item) => item.purpose === 'dedicated') : devices.some((item) => item.dedicatedLine)) modules.add('low_voltage');
+  if (electricalDedicatedCount(project) > 0) modules.add('low_voltage');
   if (project.includeTesting && hasWork) modules.add('testing');
   return [...modules];
 }

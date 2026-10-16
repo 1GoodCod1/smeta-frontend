@@ -1,0 +1,10 @@
+/**
+ * Forma / award theme — split partials (import order matters for cascade).
+ */
+@import './01-base.css';
+@import './02-shell-wizard-early.css';
+@import './03-gallery-choosers.css';
+@import './04-homepage-categories.css';
+@import './05-workspace-responsive.css';
+@import './06-estimate-flow-controls.css';
+@import './07-pricing-final.css';

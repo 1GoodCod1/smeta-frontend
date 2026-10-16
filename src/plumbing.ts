@@ -83,6 +83,78 @@ export function getPlumbingProject(value: unknown, locale: Locale): PlumbingProj
   return value as PlumbingProject;
 }
 
+export function plumbingFixtureCount(project: PlumbingProject): number {
+  return project.zones.reduce((sum, zone) => sum + zone.fixtures.reduce((inner, item) => inner + item.count, 0), 0);
+}
+
+export function plumbingRouteLengthM(project: PlumbingProject): number {
+  return project.zones.reduce((sum, zone) => sum + zone.routes.reduce((inner, item) => inner + item.lengthM, 0), 0);
+}
+
+export function plumbingDemolitionLengthM(project: PlumbingProject): number {
+  return project.zones.reduce((sum, zone) => sum + zone.routes.reduce((inner, item) => inner + item.demolitionLengthM, 0), 0);
+}
+
+export function plumbingHasBillableWork(project: PlumbingProject): boolean {
+  const fixtures = project.zones.flatMap((zone) => zone.fixtures);
+  const routes = project.zones.flatMap((zone) => zone.routes);
+  return fixtures.some((item) => item.count > 0 && (item.includeInstallation || item.includeConnections || item.includeMixer))
+    || routes.some((item) => item.lengthM > 0 || item.demolitionLengthM > 0 || item.fittingsCount > 0);
+}
+
+export type PlumbingIssue = { level: 'critical' | 'warning'; step: 1 | 2 | 3 | 4 | 5; text: string };
+
+export function collectPlumbingIssues(project: PlumbingProject, ru: boolean): PlumbingIssue[] {
+  const issues: PlumbingIssue[] = [];
+  if (!project.zones.length) {
+    issues.push({ level: 'critical', step: 2, text: ru ? 'Добавьте хотя бы одно помещение.' : 'Adăugați cel puțin o încăpere.' });
+  }
+  const empty = project.zones.filter((zone) => zone.fixtures.length === 0 && zone.routes.length === 0);
+  if (empty.length) {
+    issues.push({
+      level: 'warning',
+      step: 2,
+      text: ru
+        ? `Помещения без приборов и трасс: ${empty.map((zone) => zone.name).join(', ')}.`
+        : `Încăperi fără obiecte și trasee: ${empty.map((zone) => zone.name).join(', ')}.`,
+    });
+  }
+  const points = project.zones.flatMap((zone) => zone.fixtures).some((item) => item.includeConnections && item.count > 0);
+  if (points && plumbingRouteLengthM(project) <= 0) {
+    issues.push({
+      level: 'warning',
+      step: 3,
+      text: ru ? 'Есть приборы, а длина трасс всё ещё 0.' : 'Sunt obiecte, dar lungimea traseelor este încă 0.',
+    });
+  }
+  const blank = project.zones.flatMap((zone) => zone.routes).filter((item) => item.lengthM <= 0).length;
+  if (blank > 0) {
+    issues.push({
+      level: 'warning',
+      step: 3,
+      text: ru ? `Трассы без длины: ${blank}.` : `Trasee fără lungime: ${blank}.`,
+    });
+  }
+  if (project.zones.length > 0 && !plumbingHasBillableWork(project)) {
+    issues.push({
+      level: 'warning',
+      step: 4,
+      text: ru ? 'Добавьте приборы или трассу с длиной больше нуля.' : 'Adăugați obiecte sau un traseu cu lungime mai mare decât zero.',
+    });
+  }
+  return issues;
+}
+
+export function plumbingSectionAdvanceBlock(project: PlumbingProject, section: 1 | 2 | 3 | 4 | 5, ru: boolean): string | undefined {
+  if (section === 2 && !project.zones.length) {
+    return ru ? 'Добавьте хотя бы одно помещение.' : 'Adăugați cel puțin o încăpere.';
+  }
+  if (section === 4 && !plumbingHasBillableWork(project)) {
+    return ru ? 'Добавьте приборы или трассу.' : 'Adăugați obiecte sau un traseu.';
+  }
+  return undefined;
+}
+
 export function plumbingModules(project: PlumbingProject): string[] {
   const fixtures = project.zones.flatMap((zone) => zone.fixtures);
   const routes = project.zones.flatMap((zone) => zone.routes);

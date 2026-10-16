@@ -1,7 +1,5 @@
-import { ArrowRight, Calculator, CheckCircle2, FileText, Layers3, Ruler } from 'lucide-react';
-import { useState } from 'react';
+import { Calculator, CheckCircle2, FileText, FolderOpen, Layers3, SlidersHorizontal } from 'lucide-react';
 import type { Category, LaunchPromotion, Locale, PdfExportOffer } from '../types';
-import { CategoryIllustration } from './CategoryIllustration';
 
 type Props = {
   categories: Category[];
@@ -20,10 +18,8 @@ function formatMinor(value: number, offer: PdfExportOffer, locale: Locale) {
   return `${amount} ${offer.currency}`;
 }
 
-export function HomePage({ categories, locale, onStart, onCategory, pdfOffer, launchPromotion }: Props) {
+export function HomePage({ locale, pdfOffer, launchPromotion }: Props) {
   const ru = locale === 'ru';
-  const [featuredSlug, setFeaturedSlug] = useState('');
-  const featuredCategory = categories.find((category) => category.slug === featuredSlug) ?? categories[0];
 
   return (
     <main className="home-page" id="top">
@@ -33,15 +29,11 @@ export function HomePage({ categories, locale, onStart, onCategory, pdfOffer, la
           <p>{ru
             ? 'Соберите объёмы, работы, свои цены и условия проекта в одном понятном расчёте — без скрытых расценок и случайных коэффициентов.'
             : 'Adunați volumele, lucrările, prețurile proprii și condițiile proiectului într-un calcul clar — fără tarife ascunse.'}</p>
-          <div className="home-hero-actions">
-            <button type="button" className="home-primary" onClick={onStart}>{ru ? 'Создать смету' : 'Creează devizul'}<ArrowRight size={18} /></button>
-            <a href="#categories">{ru ? 'Выбрать категорию' : 'Alege categoria'}</a>
-          </div>
         </div>
         <div className="home-hero-visual">
           <div className="hero-visual-label hero-label-before"><span>01</span>{ru ? 'Исходные данные' : 'Date inițiale'}</div>
           <img src="/illustrations/forma-home-hero.png" alt={ru ? 'От разрозненных замеров и документов к структурированной смете' : 'De la măsurători și documente separate la un deviz structurat'} />
-          <div className="hero-visual-label hero-label-after"><CheckCircle2 size={15} /><span>04</span>{ru ? 'Готовая смета' : 'Deviz final'}</div>
+          <div className="hero-visual-label hero-label-after"><CheckCircle2 size={15} /><span>05</span>{ru ? 'Готовая смета' : 'Deviz final'}</div>
         </div>
       </section>
 
@@ -84,48 +76,16 @@ export function HomePage({ categories, locale, onStart, onCategory, pdfOffer, la
         </div>
       </section>
 
-      <section className="home-categories" id="categories">
-        <div className="home-section-heading home-heading-row">
-          <div><h2>{ru ? 'Выберите тип сметы' : 'Alegeți tipul devizului'}</h2></div>
-        </div>
-        <div className="home-category-showcase">
-          {featuredCategory && (
-            <button type="button" className="category-feature" onClick={() => onCategory(featuredCategory.slug)}>
-              <span className="category-feature-art"><CategoryIllustration slug={featuredCategory.slug} /></span>
-              <span className="category-feature-copy">
-                <small>{featuredCategory.moduleCount} {ru ? 'разделов' : 'module'} · {featuredCategory.fieldCount} {ru ? 'параметров' : 'parametri'}</small>
-                <strong>{featuredCategory.name}</strong>
-                <i>{ru ? 'Начать расчёт' : 'Începe calculul'}<ArrowRight size={17} /></i>
-              </span>
-            </button>
-          )}
-          <div className="category-directory">
-            {categories.map((category) => (
-              <button
-                key={category.slug}
-                type="button"
-                className={featuredCategory?.slug === category.slug ? 'active' : ''}
-                onPointerEnter={() => setFeaturedSlug(category.slug)}
-                onFocus={() => setFeaturedSlug(category.slug)}
-                onClick={() => onCategory(category.slug)}
-              >
-                <span><strong>{category.name}</strong><em>{category.moduleCount} / {category.fieldCount}</em></span>
-                <ArrowRight size={15} />
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="home-process" id="process">
         <div className="home-section-heading">
-          <h2>{ru ? 'От категории до документа — четыре понятных решения.' : 'De la categorie la document — patru decizii clare.'}</h2>
+          <h2>{ru ? 'Пять шагов до PDF' : 'Cinci pași până la PDF'}</h2>
         </div>
         <div className="process-grid">
-          <article><i>01</i><Layers3 size={22} /><h3>{ru ? 'Выберите состав' : 'Alegeți conținutul'}</h3><p>{ru ? 'Включайте только нужные работы. Ничего не отмечено заранее.' : 'Includeți doar lucrările necesare. Nimic nu este bifat implicit.'}</p></article>
-          <article><i>02</i><Ruler size={22} /><h3>{ru ? 'Укажите объёмы' : 'Indicați volumele'}</h3><p>{ru ? 'Профессиональные поля и корректные единицы зависят от категории.' : 'Câmpurile profesionale și unitățile corecte depind de categorie.'}</p></article>
-          <article><i>03</i><Calculator size={22} /><h3>{ru ? 'Введите свои цены' : 'Introduceți prețurile'}</h3><p>{ru ? 'Система ничего не придумывает и считает только по вашим данным.' : 'Sistemul nu inventează nimic și calculează doar după datele dvs.'}</p></article>
-          <article><i>04</i><FileText size={22} /><h3>{ru ? 'Получите PDF' : 'Obțineți PDF-ul'}</h3><p>{ru ? 'Проверьте итог, добавьте компанию и скачайте документ для клиента.' : 'Verificați totalul, adăugați compania și descărcați documentul.'}</p></article>
+          <article><i>01</i><FolderOpen size={22} /><h3>{ru ? 'Создайте проект' : 'Creați proiectul'}</h3><p>{ru ? 'Назовите проект и выберите нужную категорию. Черновики сохраняются автоматически — к расчёту можно вернуться позже.' : 'Denumiți proiectul și alegeți categoria. Schițele se salvează automat, astfel încât puteți reveni oricând.'}</p></article>
+          <article><i>02</i><Layers3 size={22} /><h3>{ru ? 'Соберите состав' : 'Formați conținutul'}</h3><p>{ru ? 'Добавьте только реальные работы и объёмы: помещения, оборудование, материалы, трассы или другие параметры выбранной категории.' : 'Adăugați doar lucrările și volumele reale: încăperi, echipamente, materiale, trasee sau alți parametri ai categoriei.'}</p></article>
+          <article><i>03</i><Calculator size={22} /><h3>{ru ? 'Укажите свои цены' : 'Indicați prețurile dvs.'}</h3><p>{ru ? 'Заполните расценки для используемых позиций и при необходимости добавьте собственные работы или материалы.' : 'Completați tarifele pozițiilor utilizate și, dacă este necesar, adăugați lucrări sau materiale proprii.'}</p></article>
+          <article><i>04</i><SlidersHorizontal size={22} /><h3>{ru ? 'Настройте условия' : 'Configurați condițiile'}</h3><p>{ru ? 'Учтите сложность доступа, срочность, этаж, материалы, маржу, резерв и НДС — итог пересчитается автоматически.' : 'Luați în calcul accesul, urgența, etajul, materialele, marja, rezerva și TVA-ul — totalul se recalculează automat.'}</p></article>
+          <article><i>05</i><FileText size={22} /><h3>{ru ? 'Проверьте и скачайте' : 'Verificați și descărcați'}</h3><p>{ru ? 'Сверьте работы, материалы и итог, добавьте название и логотип компании, затем оформите PDF для клиента.' : 'Verificați lucrările, materialele și totalul, adăugați denumirea și logo-ul companiei, apoi generați PDF-ul pentru client.'}</p></article>
         </div>
       </section>
 

@@ -11,9 +11,12 @@ type Props = {
   locale: Locale;
   onChange: (branding: CompanyBranding) => void;
   compact?: boolean;
+  /** Checkout in estimate-flow — horizontal layout, neutral controls */
+  variant?: 'default' | 'flow';
 };
 
-export function PdfBrandingEditor({ branding, offer, t, locale, onChange, compact = false }: Props) {
+export function PdfBrandingEditor({ branding, offer, t, locale, onChange, compact = false, variant = 'default' }: Props) {
+  const isFlow = variant === 'flow';
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +33,99 @@ export function PdfBrandingEditor({ branding, offer, t, locale, onChange, compac
     }
   };
 
+  const logoBlock = (
+    <>
+      <div className="logo-preview">
+        {branding.logoDataUrl
+          ? <img src={branding.logoDataUrl} alt="" />
+          : <Building2 size={28} aria-hidden="true" />}
+      </div>
+      <div className="logo-actions">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          hidden
+          onChange={(event) => void selectLogo(event.target.files?.[0])}
+        />
+        <button type="button" className={isFlow ? 'er-branding-add' : 'icon-text-button'} onClick={() => inputRef.current?.click()}>
+          <ImagePlus size={16} />{t.uploadLogo}
+        </button>
+        {branding.logoDataUrl && (
+          <button type="button" className={isFlow ? 'er-branding-remove' : 'remove-logo'} onClick={() => onChange({ ...branding, logoDataUrl: undefined })}>
+            <Trash2 size={15} />{t.removeLogo}
+          </button>
+        )}
+      </div>
+    </>
+  );
+
+  const companyField = (
+    <label className="input-field company-name-field">
+      <span>{t.companyName}</span>
+      <input
+        value={branding.companyName}
+        maxLength={80}
+        autoComplete="organization"
+        placeholder={t.companyNamePlaceholder}
+        onChange={(event) => onChange({ ...branding, companyName: event.target.value })}
+      />
+    </label>
+  );
+
+  if (isFlow) {
+    return (
+      <section className="branding-section er-branding">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          hidden
+          onChange={(event) => void selectLogo(event.target.files?.[0])}
+        />
+        <header className="er-branding-head">
+          <span className="er-branding-icon"><Building2 size={18} /></span>
+          <h3>{t.pdfBranding}</h3>
+          <span className="er-branding-price">
+            +{formatMinor(offer.brandingPriceMinor, offer.currency, locale)}
+          </span>
+        </header>
+        <div className="er-branding-row">
+          <button
+            type="button"
+            className="er-branding-logo-btn"
+            aria-label={t.uploadLogo}
+            onClick={() => inputRef.current?.click()}
+          >
+            {branding.logoDataUrl
+              ? <img src={branding.logoDataUrl} alt="" />
+              : <ImagePlus size={22} strokeWidth={1.75} aria-hidden="true" />}
+          </button>
+          <input
+            className="er-branding-input"
+            value={branding.companyName}
+            maxLength={80}
+            autoComplete="organization"
+            aria-label={t.companyName}
+            placeholder={t.companyNamePlaceholder}
+            onChange={(event) => onChange({ ...branding, companyName: event.target.value })}
+          />
+        </div>
+        {branding.logoDataUrl && (
+          <button
+            type="button"
+            className="er-branding-remove-link"
+            onClick={() => onChange({ ...branding, logoDataUrl: undefined })}
+          >
+            <Trash2 size={14} />
+            {t.removeLogo}
+          </button>
+        )}
+        {error && <p className="branding-error">{error}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className={`form-section branding-section ${compact ? 'compact' : ''}`}>
       <div className="section-title">
@@ -40,40 +136,8 @@ export function PdfBrandingEditor({ branding, offer, t, locale, onChange, compac
         </small>
       </div>
       <div className="branding-grid">
-        <div className="logo-control">
-          <div className="logo-preview">
-            {branding.logoDataUrl
-              ? <img src={branding.logoDataUrl} alt="" />
-              : <Building2 size={28} aria-hidden="true" />}
-          </div>
-          <div className="logo-actions">
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/png,image/jpeg"
-              hidden
-              onChange={(event) => void selectLogo(event.target.files?.[0])}
-            />
-            <button type="button" className="icon-text-button" onClick={() => inputRef.current?.click()}>
-              <ImagePlus size={16} />{t.uploadLogo}
-            </button>
-            {branding.logoDataUrl && (
-              <button type="button" className="remove-logo" onClick={() => onChange({ ...branding, logoDataUrl: undefined })}>
-                <Trash2 size={15} />{t.removeLogo}
-              </button>
-            )}
-          </div>
-        </div>
-        <label className="input-field company-name-field">
-          <span>{t.companyName}</span>
-          <input
-            value={branding.companyName}
-            maxLength={80}
-            autoComplete="organization"
-            placeholder={t.companyNamePlaceholder}
-            onChange={(event) => onChange({ ...branding, companyName: event.target.value })}
-          />
-        </label>
+        <div className="logo-control">{logoBlock}</div>
+        {companyField}
       </div>
       {error && <p className="branding-error">{error}</p>}
     </section>

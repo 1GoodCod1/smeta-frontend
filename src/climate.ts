@@ -45,6 +45,71 @@ export function getClimateProject(value: unknown, locale: Locale, legacy?: Recor
   const system = createClimateSystem('other', locale, locale === 'ru' ? 'Старые объёмы' : 'Cantități vechi');
   return { ...project, inspectionHours: legacyNumber(legacy, 'inspectionHours'), systems: [{ ...system, installationIncluded: enabled.has('indoor_outdoor_units'), indoorUnitCount: legacyNumber(legacy, 'indoorUnitCount'), outdoorUnitCount: legacyNumber(legacy, 'outdoorUnitCount'), pumpCount: legacyNumber(legacy, 'pumpCount'), commissioningCount: legacyNumber(legacy, 'commissioningCount'), maintenanceCount: legacyNumber(legacy, 'maintenanceCount'), routes: [{ ...system.routes[0], refrigerantLengthM: legacyNumber(legacy, 'routeLengthM'), drainLengthM: legacyNumber(legacy, 'drainLengthM'), wallCoreDrillingCount: legacyNumber(legacy, 'wallCoreDrillingCount'), heightWorkHours: legacyNumber(legacy, 'heightWorkHours') }] }] };
 }
+export function climateUnitCount(project: ClimateProject): number {
+  return project.systems.reduce((sum, system) => sum + system.indoorUnitCount + system.outdoorUnitCount, 0);
+}
+
+export function climateRouteLengthM(project: ClimateProject): number {
+  return project.systems.flatMap((system) => system.routes).reduce((sum, route) => sum + route.refrigerantLengthM, 0);
+}
+
+export function climateHasBillableWork(project: ClimateProject): boolean {
+  if (project.inspectionHours > 0) return true;
+  return project.systems.some((system) =>
+    (system.installationIncluded && (system.indoorUnitCount > 0 || system.outdoorUnitCount > 0))
+    || system.additionalRefrigerantKg > 0
+    || system.pumpCount > 0
+    || system.commissioningCount > 0
+    || system.maintenanceCount > 0
+    || system.routes.some((route) => route.refrigerantLengthM > 0 || route.drainLengthM > 0 || route.wallCoreDrillingCount > 0 || route.heightWorkHours > 0),
+  );
+}
+
+export type ClimateIssue = { level: 'critical' | 'warning'; step: 1 | 2 | 3 | 4 | 5; text: string };
+
+export function collectClimateIssues(project: ClimateProject, ru: boolean): ClimateIssue[] {
+  const issues: ClimateIssue[] = [];
+  if (!project.systems.length) {
+    issues.push({ level: 'critical', step: 2, text: ru ? 'Добавьте хотя бы одну систему.' : 'Adăugați cel puțin un sistem.' });
+  }
+  const empty = project.systems.filter((system) => system.indoorUnitCount + system.outdoorUnitCount <= 0 && system.routes.every((route) => route.refrigerantLengthM <= 0 && route.drainLengthM <= 0));
+  if (empty.length) {
+    issues.push({
+      level: 'warning',
+      step: 2,
+      text: ru
+        ? `Системы без блоков и трасс: ${empty.map((system) => system.name).join(', ')}.`
+        : `Sisteme fără unități și trasee: ${empty.map((system) => system.name).join(', ')}.`,
+    });
+  }
+  const blank = project.systems.flatMap((system) => system.routes).filter((route) => route.refrigerantLengthM <= 0 && route.drainLengthM <= 0).length;
+  if (blank > 0) {
+    issues.push({
+      level: 'warning',
+      step: 3,
+      text: ru ? `Маршруты без длины трассы и дренажа: ${blank}.` : `Trasee fără lungime și drenaj: ${blank}.`,
+    });
+  }
+  if (project.systems.length > 0 && !climateHasBillableWork(project)) {
+    issues.push({
+      level: 'warning',
+      step: 4,
+      text: ru ? 'Добавьте блоки, трассу или работы с количеством больше нуля.' : 'Adăugați unități, un traseu sau lucrări cu cantitate mai mare decât zero.',
+    });
+  }
+  return issues;
+}
+
+export function climateSectionAdvanceBlock(project: ClimateProject, section: 1 | 2 | 3 | 4 | 5, ru: boolean): string | undefined {
+  if (section === 2 && !project.systems.length) {
+    return ru ? 'Добавьте хотя бы одну систему.' : 'Adăugați cel puțin un sistem.';
+  }
+  if (section === 4 && !climateHasBillableWork(project)) {
+    return ru ? 'Добавьте блоки или трассу.' : 'Adăugați unități sau un traseu.';
+  }
+  return undefined;
+}
+
 export function climateModules(project: ClimateProject): string[] {
   const modules: string[] = [];
   if (project.inspectionHours > 0 || project.outsideCityKm > 0) modules.push('survey');

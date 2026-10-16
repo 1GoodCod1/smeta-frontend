@@ -1,4 +1,6 @@
-import { BriefcaseBusiness, Check, Minus, Package, Pencil, Plus, RotateCcw, Trash2, Wrench } from 'lucide-react';
+import { BriefcaseBusiness, Minus, Package, Pencil, Plus, Trash2, Wrench } from 'lucide-react';
+import { CustomEstimateAddButton } from './CustomEstimateAddButton';
+import { CustomEstimateEditorActions } from './CustomEstimateEditorActions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomEstimateItem, Locale } from '../types';
 import { displayUnit } from '../units';
@@ -9,6 +11,10 @@ type Props = {
   mode: 'structure' | 'pricing';
   items: CustomEstimateItem[];
   onChange: (items: CustomEstimateItem[]) => void;
+  /** Sheet-style block (prices step) instead of legacy teal form-section */
+  variant?: 'default' | 'facade' | 'sheet';
+  /** Toolkit «Работы» — same header row as facade prices, without duplicate form section chrome */
+  toolkitSection?: 'works';
 };
 
 const UNITS: CustomEstimateItem['unit'][] = [
@@ -45,29 +51,31 @@ function kindLabel(kind: CustomEstimateItem['kind'], locale: Locale): string {
   return labels[kind];
 }
 
-export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
+export function CustomEstimateItems({ locale, mode, items, onChange, variant = 'default', toolkitSection }: Props) {
+  const isSheet = variant === 'facade' || variant === 'sheet';
+  const isWorksToolkit = toolkitSection === 'works' && mode === 'structure';
+  const useSheetHeader = (isSheet && mode === 'pricing') || isWorksToolkit;
   const [draft, setDraft] = useState<CustomEstimateItem | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [removed, setRemoved] = useState<{ item: CustomEstimateItem; index: number } | null>(null);
   const text = locale === 'ru' ? {
-    title: 'Свои позиции', structureHint: 'Добавьте работу, материал или услугу, которой нет в каталоге.',
-    pricingHint: 'Укажите количество и цену за единицу. Итог рассчитывается автоматически.',
     add: 'Добавить свою позицию', addShort: 'Новая позиция', name: 'Название позиции',
     namePlaceholder: 'Например, демонтаж нестандартного узла', kind: 'Тип', section: 'Раздел сметы',
     sectionPlaceholder: 'Например, Дополнительные работы', quantity: 'Количество', unit: 'Единица',
     note: 'Примечание', notePlaceholder: 'Необязательно: состав, марка, условие выполнения',
     save: 'Сохранить позицию', cancel: 'Отмена', edit: 'Изменить', remove: 'Удалить',
-    unitPrice: 'Цена за единицу', total: 'Сумма', validation: 'Заполните название и раздел позиции.',
+    unitPrice: 'Цена за единицу', total: 'Сумма',     validation: 'Заполните название и раздел позиции.',
+    facadeTitle: 'Свои позиции',
+    facadeHint: 'Дополнительные работы и материалы, которых нет в стандартном составе.',
   } : {
-    title: 'Poziții proprii', structureHint: 'Adăugați o lucrare, un material sau un serviciu care lipsește din catalog.',
-    pricingHint: 'Indicați cantitatea și prețul unitar. Totalul se calculează automat.',
     add: 'Adaugă poziție proprie', addShort: 'Poziție nouă', name: 'Denumirea poziției',
     namePlaceholder: 'De exemplu, demontarea unui nod nestandard', kind: 'Tip', section: 'Secțiunea devizului',
     sectionPlaceholder: 'De exemplu, Lucrări suplimentare', quantity: 'Cantitate', unit: 'Unitate',
     note: 'Notă', notePlaceholder: 'Opțional: componență, marcă, condiții de execuție',
     save: 'Salvează poziția', cancel: 'Anulează', edit: 'Modifică', remove: 'Șterge',
     unitPrice: 'Preț unitar', total: 'Total', validation: 'Completați denumirea și secțiunea poziției.',
+    facadeTitle: 'Poziții proprii',
+    facadeHint: 'Lucrări și materiale suplimentare care nu sunt în compoziția standard.',
   };
 
   const kinds = useMemo(() => (['labor', 'material', 'service'] as const).map((value) => ({
@@ -108,42 +116,45 @@ export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
     onChange(items.map((item) => item.id === id ? { ...item, ...patch } : item));
   };
   const removeItem = (id: string) => {
-    const index = items.findIndex((item) => item.id === id);
-    if (index >= 0) setRemoved({ item: items[index], index });
     onChange(items.filter((item) => item.id !== id));
     if (editingId === id) {
       setDraft(null);
       setEditingId(null);
     }
   };
-  useEffect(() => {
-    if (!removed) return;
-    const timer = window.setTimeout(() => setRemoved(null), 10_000);
-    return () => window.clearTimeout(timer);
-  }, [removed]);
-  const restoreItem = () => {
-    if (!removed || items.some((item) => item.id === removed.item.id)) return;
-    const next = [...items];
-    next.splice(Math.min(removed.index, next.length), 0, removed.item);
-    onChange(next);
-    setRemoved(null);
-  };
   const setMinorPrice = (id: string, raw: string) => {
     const major = Number(raw);
     patchItem(id, { unitPriceMinor: Number.isFinite(major) && major > 0 ? Math.min(1_000_000_000, Math.round(major * 100)) : 0 });
   };
 
+  const addButton = (
+    <CustomEstimateAddButton
+      onClick={startAdd}
+      disabled={items.length >= 100 || Boolean(draft)}
+    >
+      {isWorksToolkit || mode === 'pricing' ? text.addShort : text.add}
+    </CustomEstimateAddButton>
+  );
+
   return (
-    <section className={`form-section custom-items custom-items-${mode}`}>
-      <div className="custom-items-heading">
-        <div>
-          <span className="custom-items-icon"><Wrench size={18} /></span>
-          <span><h3>{text.title}</h3><p>{mode === 'structure' ? text.structureHint : text.pricingHint}</p></span>
-        </div>
-        <button type="button" className="custom-item-add" onClick={startAdd} disabled={items.length >= 100 || Boolean(draft)}>
-          <Plus size={17} />{mode === 'structure' ? text.add : text.addShort}
-        </button>
-      </div>
+    <section className={`custom-items custom-items-${mode}${useSheetHeader || isSheet ? ' fp-custom-items' : ' form-section'}${isWorksToolkit ? ' custom-items-works' : ''}`}>
+      {isWorksToolkit ? (
+        <div className="custom-items-works-action">{addButton}</div>
+      ) : useSheetHeader ? (
+        <header className="fp-custom-head">
+          <div>
+            <h3>{text.facadeTitle}</h3>
+            {mode === 'pricing' && isSheet ? null : <p>{text.facadeHint}</p>}
+          </div>
+          {addButton}
+        </header>
+      ) : (
+        <div className="custom-items-heading custom-items-heading-action">{addButton}</div>
+      )}
+
+      {useSheetHeader && !isWorksToolkit && !(mode === 'pricing' && isSheet) && items.length === 0 && !draft && (
+        <p className="fp-custom-empty">{locale === 'ru' ? 'Пока нет своих позиций — добавьте при необходимости.' : 'Încă nu există poziții proprii — adăugați dacă e necesar.'}</p>
+      )}
 
       {mode === 'structure' && items.length > 0 && (
         <div className="custom-item-summary-list">
@@ -160,32 +171,44 @@ export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
       )}
 
       {mode === 'pricing' && items.length > 0 && (
-        <div className="custom-pricing-list">
+        <div className={isSheet ? 'fp-custom-table' : 'custom-pricing-list'}>
+          {isSheet && (
+            <div className="fp-custom-table-head" aria-hidden="true">
+              <span>{locale === 'ru' ? 'Позиция' : 'Poziție'}</span>
+              <span>{text.quantity}</span>
+              <span>{text.unit}</span>
+              <span>{text.unitPrice}</span>
+              <span>{text.total}</span>
+              <span />
+            </div>
+          )}
           {items.map((item) => (
-            <div className="custom-price-row" key={item.id}>
-              <span className="custom-price-name"><strong>{item.title}</strong><small>{item.section} · {kindLabel(item.kind, locale)}</small></span>
-              <label className="custom-mini-field"><span>{text.quantity}</span><div className="custom-stepper">
+            <div className={isSheet ? 'fp-custom-row' : 'custom-price-row'} key={item.id}>
+              <span className={isSheet ? 'fp-custom-name custom-price-name' : 'custom-price-name'}><strong>{item.title}</strong><small>{item.section} · {kindLabel(item.kind, locale)}</small></span>
+              <label className={`custom-mini-field${isSheet ? ' fp-custom-field' : ''}`}><span>{isSheet ? '' : text.quantity}</span><div className={`custom-stepper${isSheet ? ' fp-custom-stepper' : ''}`}>
                 <button type="button" onClick={() => patchItem(item.id, { quantity: sanitizeQuantity(item.quantity - 1) })}><Minus size={13} /></button>
                 <input type="number" min="0.001" max="1000000" step="0.001" value={item.quantity} onChange={(event) => patchItem(item.id, { quantity: sanitizeQuantity(Number(event.target.value)) })} />
                 <button type="button" onClick={() => patchItem(item.id, { quantity: sanitizeQuantity(item.quantity + 1) })}><Plus size={13} /></button>
               </div></label>
-              <SelectField className="custom-mini-field" label={text.unit} value={item.unit} options={units} onChange={(unit) => patchItem(item.id, { unit: unit as CustomEstimateItem['unit'] })} />
-              <label className="custom-mini-field custom-unit-price"><span>{text.unitPrice}</span><div className="custom-stepper">
+              <SelectField className={`custom-mini-field${isSheet ? ' fp-custom-field' : ''}`} label={isSheet ? '' : text.unit} value={item.unit} options={units} onChange={(unit) => patchItem(item.id, { unit: unit as CustomEstimateItem['unit'] })} />
+              <label className={`custom-mini-field custom-unit-price${isSheet ? ' fp-custom-field' : ''}`}><span>{isSheet ? '' : text.unitPrice}</span><div className={`custom-stepper${isSheet ? ' fp-custom-stepper' : ''}`}>
                 <button type="button" onClick={() => setMinorPrice(item.id, String(Math.max(0, item.unitPriceMinor / 100 - 1)))}><Minus size={13} /></button>
                 <MinorMoneyInput locale={locale} valueMinor={item.unitPriceMinor} onChange={(value) => patchItem(item.id, { unitPriceMinor: value })} />
                 <b>MDL</b>
                 <button type="button" onClick={() => setMinorPrice(item.id, String(item.unitPriceMinor / 100 + 1))}><Plus size={13} /></button>
               </div></label>
-              <span className="custom-line-total"><small>{text.total}</small><strong>{new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'ro-MD', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(item.quantity * item.unitPriceMinor) / 100)} MDL</strong></span>
-              <button type="button" className="custom-row-edit" title={text.edit} onClick={() => startEdit(item)}><Pencil size={15} /></button>
-              <button type="button" className="custom-row-delete" title={text.remove} onClick={() => removeItem(item.id)}><Trash2 size={15} /></button>
+              <span className={isSheet ? 'fp-custom-total custom-line-total' : 'custom-line-total'}><small>{isSheet ? text.total : text.total}</small><strong>{new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'ro-MD', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(item.quantity * item.unitPriceMinor) / 100)} MDL</strong></span>
+              <div className={isSheet ? 'fp-custom-row-actions' : undefined}>
+                <button type="button" className={isSheet ? 'fp-custom-icon' : 'custom-row-edit'} title={text.edit} onClick={() => startEdit(item)}><Pencil size={15} /></button>
+                <button type="button" className={isSheet ? 'fp-custom-icon danger' : 'custom-row-delete'} title={text.remove} onClick={() => removeItem(item.id)}><Trash2 size={15} /></button>
+              </div>
             </div>
           ))}
         </div>
       )}
 
       {draft && (
-        <div className="custom-item-editor">
+        <div className="estimate-custom-editor custom-item-editor">
           <label className="custom-item-field custom-title-field"><span>{text.name}</span><input autoFocus maxLength={120} placeholder={text.namePlaceholder} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></label>
           <SelectField className="custom-item-field" label={text.kind} value={draft.kind} options={kinds} onChange={(kind) => setDraft({ ...draft, kind: kind as CustomEstimateItem['kind'] })} />
           <label className="custom-item-field"><span>{text.section}</span><input maxLength={80} placeholder={text.sectionPlaceholder} value={draft.section} onChange={(event) => setDraft({ ...draft, section: event.target.value })} /></label>
@@ -194,13 +217,14 @@ export function CustomEstimateItems({ locale, mode, items, onChange }: Props) {
           {mode === 'pricing' && <label className="custom-item-field"><span>{text.unitPrice}</span><div className="input-with-unit"><MinorMoneyInput locale={locale} valueMinor={draft.unitPriceMinor} onChange={(unitPriceMinor) => setDraft((current) => current ? { ...current, unitPriceMinor } : current)} /><b>MDL</b></div></label>}
           <label className="custom-item-field custom-note-field"><span>{text.note}</span><textarea maxLength={240} rows={2} placeholder={text.notePlaceholder} value={draft.note ?? ''} onChange={(event) => setDraft({ ...draft, note: event.target.value })} /></label>
           {error && <p className="custom-item-error">{error}</p>}
-          <div className="custom-editor-actions">
-            <button type="button" className="custom-cancel" onClick={() => { setDraft(null); setEditingId(null); setError(''); }}>{text.cancel}</button>
-            <button type="button" className="custom-save" onClick={saveDraft}><Check size={16} />{text.save}</button>
-          </div>
+          <CustomEstimateEditorActions
+            cancelLabel={text.cancel}
+            saveLabel={text.save}
+            onCancel={() => { setDraft(null); setEditingId(null); setError(''); }}
+            onSave={saveDraft}
+          />
         </div>
       )}
-      {removed && <div className="custom-item-undo" role="status"><span>{locale === 'ru' ? 'Позиция удалена' : 'Poziția a fost ștearsă'}: {removed.item.title}</span><button type="button" onClick={restoreItem}><RotateCcw size={14} />{locale === 'ru' ? 'Вернуть' : 'Restabilește'}</button></div>}
     </section>
   );
 }

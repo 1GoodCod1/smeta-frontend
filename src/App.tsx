@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BadgeDollarSign, ChevronDown, ClipboardList, Copy, FileText, Grid2X2, Plus, ReceiptText, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeDollarSign, ChevronDown, ClipboardList, Copy, FileText, FolderOpen, Grid2X2, Plus, ReceiptText, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calculateEstimate, checkoutPdf, confirmPdfCheckout, downloadEstimatePdf, getCategories, getCategory, getLaunchPromotion, getPdfExportOffer } from './api';
 import { CategoryRail } from './components/CategoryRail';
@@ -8,6 +8,8 @@ import { EstimateResult } from './components/EstimateResult';
 import { HomePage } from './components/HomePage';
 import { PrivacyModal } from './components/PrivacyModal';
 import { SupportModal } from './components/SupportModal';
+import { compositionToolkitFor } from './composition-toolkits';
+import { parseCompositionSection, type CompositionSection } from './composition';
 import { getMessages } from './i18n';
 import type { CalculationSettings, Category, CategoryDetail, CompanyBranding, CustomEstimateItem, EstimateResult as Result, LaunchPromotion, Locale, PdfCheckout, PdfExportOffer, Room } from './types';
 
@@ -21,10 +23,23 @@ const DEFAULT_ROOMS: Room[] = [{ id: 'room-1', name: 'Помещение 1', wid
 const DEFAULT_BRANDING: CompanyBranding = { companyName: '' };
 const DEFAULT_PDF_OFFER: PdfExportOffer = { mode: 'placeholder', status: 'coming_soon', canExport: false, pdfPriceMinor: 0, brandingPriceMinor: 0, currency: 'MDL', fractionDigits: 2 };
 
-type Draft = { projectTitle: string; categorySlug: string; diagnostic: Record<string, unknown>; rooms: Room[]; settings: CalculationSettings; branding: CompanyBranding; unitPrices: Record<string, number>; customItems: CustomEstimateItem[] };
+type Draft = {
+  projectTitle: string;
+  categorySlug: string;
+  diagnostic: Record<string, unknown>;
+  rooms: Room[];
+  settings: CalculationSettings;
+  branding: CompanyBranding;
+  unitPrices: Record<string, number>;
+  customItems: CustomEstimateItem[];
+  compositionSection?: CompositionSection;
+  facadeSection?: CompositionSection;
+  finishingSection?: CompositionSection;
+};
 type StoredProject = Draft & { id: string; createdAt: string; updatedAt: string; deletedAt?: string };
 type WizardStep = 0 | 1 | 2 | 3 | 4;
 type AppPage = 'home' | 'estimate';
+type InfoModal = 'faq' | 'contacts' | 'privacy';
 
 function loadDraft(): Partial<Draft> {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? localStorage.getItem(LEGACY_DRAFT_KEY) ?? '{}') as Partial<Draft>; }
@@ -49,12 +64,25 @@ function loadProjects(fallback: Partial<Draft>): { projects: StoredProject[]; ac
   return { projects: [], activeId: projectId(), active: fallback };
 }
 
+function initialSections(draft: Partial<Draft>): Record<string, CompositionSection> {
+  const sections: Record<string, CompositionSection> = {
+    fatade: parseCompositionSection(draft.facadeSection),
+    'lucrari-finisaj': parseCompositionSection(draft.finishingSection),
+  };
+  const toolkit = compositionToolkitFor(draft.categorySlug);
+  if (toolkit && draft.categorySlug) {
+    sections[draft.categorySlug] = parseCompositionSection(toolkit.readSection(draft));
+  }
+  return sections;
+}
+
 export function App() {
   const legacyDraft = useMemo(loadDraft, []);
   const initialWorkspace = useMemo(() => loadProjects(legacyDraft), [legacyDraft]);
   const initial = initialWorkspace.active;
   const routeCategory = useMemo(() => new URLSearchParams(window.location.search).get('category'), []);
   const [page, setPage] = useState<AppPage>(() => window.location.pathname.startsWith('/estimate') ? 'estimate' : 'home');
+  const [activeModal, setActiveModal] = useState<InfoModal | null>(null);
   const [locale, setLocale] = useState<Locale>('ru');
   const [categories, setCategories] = useState<Category[]>([]);
   const [projectTitle, setProjectTitle] = useState(initial.projectTitle ?? '');
@@ -73,8 +101,8 @@ export function App() {
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeModal, setActiveModal] = useState<'faq' | 'contacts' | 'privacy' | null>(null);
   const [wizardStep, setWizardStep] = useState<WizardStep>(() => routeCategory ? 1 : 0);
+  const [sectionsBySlug, setSectionsBySlug] = useState<Record<string, CompositionSection>>(() => initialSections(initial));
   const [previewCategory, setPreviewCategory] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState(initialWorkspace.activeId);
   const [projects, setProjects] = useState<StoredProject[]>(initialWorkspace.projects);
@@ -88,9 +116,104 @@ export function App() {
     back: 'Înapoi', next: 'Continuă', result: 'Vezi totalul',
   };
   const pricesComplete = Boolean(result?.pricing.complete);
+  const compositionToolkit = compositionToolkitFor(categorySlug);
+  const isCompositionWizard = compositionToolkit != null;
+  const compositionSectionCount = compositionToolkit?.sectionCount ?? 0;
+  const compositionSection = sectionsBySlug[categorySlug] ?? 1;
+  const ru = locale === 'ru';
+  const setCompositionSection = useCallback((next: CompositionSection | ((current: CompositionSection) => CompositionSection)) => {
+    setSectionsBySlug((current) => {
+      const prev = current[categorySlug] ?? 1;
+      const value = typeof next === 'function' ? next(prev) : next;
+      return { ...current, [categorySlug]: value };
+    });
+  }, [categorySlug]);
+  const compositionReady = useMemo(() => {
+    if (!compositionToolkit) return true;
+    return compositionToolkit.isReady(diagnostic, locale);
+  }, [compositionToolkit, diagnostic, locale]);
   // Ready-made work modules are optional: the estimator may continue to pricing
   // and build the estimate entirely from custom positions there.
-  const maxAllowedStep: WizardStep = !detail ? 0 : !pricesComplete ? 2 : 4;
+  const maxAllowedStep: WizardStep = useMemo(() => {
+    let step: WizardStep = !detail ? 0 : !pricesComplete ? 2 : 4;
+    if (isCompositionWizard && !compositionReady) step = Math.min(step, 1) as WizardStep;
+    return step;
+  }, [compositionReady, detail, isCompositionWizard, pricesComplete]);
+  const compositionAdvanceBlock = useMemo(() => {
+    if (wizardStep !== 1 || !compositionToolkit) return undefined;
+    return compositionToolkit.advanceBlock(diagnostic, compositionSection, locale);
+  }, [compositionSection, compositionToolkit, diagnostic, locale, wizardStep]);
+  const trySetCompositionSection = useCallback((next: CompositionSection) => {
+    if (!compositionToolkit) {
+      setCompositionSection(next);
+      return;
+    }
+    if (next === compositionSection) return;
+    if (compositionToolkit.reachBlock(diagnostic, compositionSection, next, locale)) return;
+    setCompositionSection(next);
+  }, [compositionSection, compositionToolkit, diagnostic, locale, setCompositionSection]);
+
+  const wizardBack = useCallback(() => {
+    if (wizardStep === 0) {
+      if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
+      setPage('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (wizardStep === 1 && compositionToolkit && compositionSection > 1) {
+      setCompositionSection((current) => (current - 1) as CompositionSection);
+      return;
+    }
+    setWizardStep((current) => (current - 1) as WizardStep);
+  }, [compositionSection, compositionToolkit, setCompositionSection, wizardStep]);
+
+  const wizardNext = useCallback(() => {
+    if (wizardStep === 1 && compositionToolkit) {
+      if (compositionToolkit.advanceBlock(diagnostic, compositionSection, locale)) return;
+      if (compositionSection < compositionToolkit.sectionCount) {
+        setCompositionSection((current) => (current + 1) as CompositionSection);
+        return;
+      }
+    }
+    setWizardStep((current) => (current + 1) as WizardStep);
+  }, [compositionSection, compositionToolkit, diagnostic, locale, setCompositionSection, wizardStep]);
+
+  const wizardNextDisabled = wizardStep === 0
+    ? !categorySlug
+    : loading
+      || (wizardStep >= 2 && !pricesComplete)
+      || (wizardStep === 1 && isCompositionWizard && Boolean(compositionAdvanceBlock))
+      || (wizardStep === 1 && isCompositionWizard && compositionSection === compositionSectionCount && !compositionReady);
+
+  const wizardFooterHint = wizardStep === 1 && isCompositionWizard
+    ? (locale === 'ru'
+      ? `Раздел ${compositionSection} из ${compositionSectionCount} · ${wizard.steps[1]}`
+      : `Secțiunea ${compositionSection} din ${compositionSectionCount} · ${wizard.steps[1]}`)
+    : (locale === 'ru' ? `Шаг ${wizardStep + 1} из 5` : `Pasul ${wizardStep + 1} din 5`);
+
+  const wizardNextTitle = wizardStep >= 2 && !pricesComplete
+    ? (ru ? 'Заполните все цены используемых позиций.' : 'Completați toate prețurile pozițiilor utilizate.')
+    : wizardStep === 1 && isCompositionWizard && compositionAdvanceBlock
+      ? compositionAdvanceBlock
+      : wizardStep === 1 && isCompositionWizard && compositionSection === compositionSectionCount && !compositionReady
+        ? (ru ? 'Добавьте работы с объёмом больше нуля.' : 'Adăugați lucrări cu cantitate mai mare decât zero.')
+        : undefined;
+  const wizardStepBlockedTitle = (index: number): string | undefined => {
+    if (index <= wizardStep || index <= maxAllowedStep) return undefined;
+    if (isCompositionWizard && index >= 2 && !compositionReady) {
+      return ru ? 'Завершите состав сметы перед переходом к ценам.' : 'Finalizați compoziția devizului înainte de prețuri.';
+    }
+    if (index >= 2 && !pricesComplete) {
+      return ru ? 'Заполните все цены используемых позиций.' : 'Completați toate prețurile pozițiilor utilizate.';
+    }
+    return undefined;
+  };
+
+  const wizardNextLabel = wizardStep === 3
+    ? wizard.result
+    : wizardStep === 1 && isCompositionWizard && compositionSection === compositionSectionCount
+      ? (locale === 'ru' ? 'К ценам' : 'La prețuri')
+      : (locale === 'ru' ? 'Далее' : 'Continuă');
 
   useEffect(() => {
     const onPopState = () => {
@@ -119,7 +242,7 @@ export function App() {
   useEffect(() => {
     if (wizardStep === 0) return;
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [wizardStep]);
+  }, [wizardStep, compositionSection]);
 
   useEffect(() => {
     // Force already-open tabs to refresh the brand icon.
@@ -194,6 +317,13 @@ export function App() {
             'finishingProject',
             'facadeProject',
             'climateProject',
+            'itProject',
+            'webProject',
+            'constructionProject',
+            'roofProject',
+            'windowsDoorsProject',
+            'solarProject',
+            'pavingProject',
             ...(next.config.customFields ?? []).map((f) => f.key),
             ...(next.config.diagnosticQuestions ?? []).map((q) => q.key),
           ]);
@@ -245,7 +375,17 @@ export function App() {
   useEffect(() => {
     setLoading(true);
     const timer = window.setTimeout(runCalculation, 320);
-    const draft = { projectTitle, categorySlug, diagnostic, rooms, settings, branding, unitPrices, customItems } satisfies Draft;
+    const draft = {
+      projectTitle,
+      categorySlug,
+      diagnostic,
+      rooms,
+      settings,
+      branding,
+      unitPrices,
+      customItems,
+      ...(compositionToolkit ? compositionToolkit.writeSection(compositionSection) : {}),
+    } satisfies Draft;
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId);
@@ -263,7 +403,7 @@ export function App() {
       // The calculator remains usable if browser storage is unavailable or full.
     }
     return () => window.clearTimeout(timer);
-  }, [runCalculation, projectTitle, categorySlug, customItems, diagnostic, rooms, settings, branding, unitPrices, activeProjectId]);
+  }, [runCalculation, projectTitle, categorySlug, customItems, diagnostic, rooms, settings, branding, unitPrices, activeProjectId, compositionSection, compositionToolkit]);
 
   const selectCategory = (slug: string) => {
     if (slug !== categorySlug) {
@@ -281,6 +421,7 @@ export function App() {
     }
     setPage('estimate');
     setWizardStep(1);
+    setSectionsBySlug((current) => ({ ...current, [slug]: 1 }));
   };
 
   const openEstimate = () => {
@@ -309,6 +450,12 @@ export function App() {
     setPaymentToken(null);
     setCheckout(null);
     setResult(null);
+    setSectionsBySlug((current) => ({
+      ...current,
+      [project.categorySlug]: parseCompositionSection(compositionToolkitFor(project.categorySlug)?.readSection(project)),
+    }));
+    setWizardStep(1);
+    setPage('estimate');
   };
 
   const createProject = () => {
@@ -324,6 +471,7 @@ export function App() {
     setCheckout(null);
     setResult(null);
     setWizardStep(0);
+    setSectionsBySlug({});
   };
 
   const duplicateProject = (source: StoredProject) => {
@@ -363,6 +511,18 @@ export function App() {
   const restoreProject = (id: string) => {
     const next = projects.map((item) => item.id === id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item);
     try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(next)); } catch { /* keep the in-memory restore */ }
+    setProjects(next);
+  };
+
+  const emptyProjectTrash = () => {
+    const deletedCount = projects.filter((item) => item.deletedAt).length;
+    if (deletedCount === 0) return;
+    const confirmed = window.confirm(locale === 'ru'
+      ? `Удалить навсегда проектов: ${deletedCount}? Это действие нельзя отменить.`
+      : `Ștergeți definitiv ${deletedCount} proiecte? Acțiunea nu poate fi anulată.`);
+    if (!confirmed) return;
+    const next = projects.filter((item) => !item.deletedAt);
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(next)); } catch { /* keep the in-memory cleanup */ }
     setProjects(next);
   };
 
@@ -424,6 +584,7 @@ export function App() {
     setPaymentToken(null);
     setCheckout(null);
     setDiagnostic(detail?.defaults ?? {});
+    setSectionsBySlug({});
   };
 
   return (
@@ -444,15 +605,18 @@ export function App() {
                 <button type="button" className="nav-dropdown-trigger" aria-haspopup="menu">{locale === 'ru' ? 'Категории' : 'Categorii'}<ChevronDown size={15} /></button>
                 <div className="nav-dropdown-menu" role="menu">
                   {categories.slice(0, 5).map((category) => <button type="button" key={category.slug} onClick={() => selectCategory(category.slug)}><span>{category.name}</span></button>)}
-                  <a href="#categories">{locale === 'ru' ? 'Все категории' : 'Toate categoriile'}<ArrowRight size={14} /></a>
+                  <a href="#categories" onClick={(event) => { event.preventDefault(); openEstimate(); }}>{locale === 'ru' ? 'Все категории' : 'Toate categoriile'}<ArrowRight size={14} /></a>
                 </div>
               </div>
               <a href="#pricing">{locale === 'ru' ? 'Цены' : 'Prețuri'}</a>
               <a href="#process">{locale === 'ru' ? 'Как работает' : 'Cum funcționează'}</a>
-              <button type="button" onClick={() => setActiveModal('faq')}>{locale === 'ru' ? 'Помощь' : 'Ajutor'}</button>
+              <button type="button" className="home-nav-help" onClick={() => setActiveModal('faq')}>
+                {locale === 'ru' ? 'Помощь' : 'Ajutor'}
+              </button>
             </nav>
           )}
           <div className="header-actions">
+            {page === 'home' && <button type="button" className="header-create" onClick={openEstimate}>{locale === 'ru' ? 'Создать смету' : 'Creează devizul'}</button>}
             <div className="locale-switch" aria-label="Language"><button className={locale === 'ru' ? 'active' : ''} onClick={() => setLocale('ru')}>RU</button><button className={locale === 'ro' ? 'active' : ''} onClick={() => setLocale('ro')}>RO</button></div>
           </div>
         </div>
@@ -460,109 +624,108 @@ export function App() {
 
       {page === 'home' ? (
         <HomePage categories={categories} locale={locale} onStart={openEstimate} onCategory={selectCategory} pdfOffer={pdfOffer} launchPromotion={launchPromotion} />
-      ) : <div className="workspace wizard-workspace" id="top">
-        <aside className="wizard-sidebar">
-          <nav className={`wizard-progress wizard-step-${wizardStep}`} aria-label={locale === 'ru' ? 'Этапы создания сметы' : 'Etapele devizului'}>
+      ) : <div className="workspace wizard-workspace estimate-flow" id="top">
+        <section className="wizard-main-panel">
+          <header className="estimate-doc-head">
+            <button type="button" className="facade-doc-back" onClick={wizardBack} aria-label={wizard.back}><ArrowLeft size={18} /></button>
+            <div>
+              <strong>{projectTitle.trim() || (locale === 'ru' ? 'Смета без названия' : 'Deviz fără titlu')}</strong>
+              <small><i />{(() => {
+                const savedAt = projects.find((item) => item.id === activeProjectId)?.updatedAt;
+                const savedClock = savedAt ? new Date(savedAt) : null;
+                return savedClock && !Number.isNaN(savedClock.getTime())
+                  ? `${locale === 'ru' ? 'Сохранено' : 'Salvat'} ${savedClock.toLocaleTimeString(locale === 'ru' ? 'ru-RU' : 'ro-RO', { hour: '2-digit', minute: '2-digit' })}`
+                  : (locale === 'ru' ? 'Черновик' : 'Ciornă');
+              })()}</small>
+            </div>
+          </header>
+          <nav className="facade-pills estimate-stage-pills" aria-label={locale === 'ru' ? 'Этапы создания сметы' : 'Etapele devizului'}>
             {wizard.steps.map((label, index) => {
               const Icon = [Grid2X2, ClipboardList, BadgeDollarSign, SlidersHorizontal, ReceiptText][index];
               return (
                 <button
                   key={label}
                   type="button"
-                  className={`${wizardStep === index ? 'active' : ''} ${wizardStep > index ? 'complete' : ''}`}
+                  className={wizardStep === index ? 'active' : ''}
                   onClick={() => setWizardStep(index as WizardStep)}
-                  disabled={index > maxAllowedStep}
+                  disabled={index !== wizardStep && index > maxAllowedStep}
+                  title={wizardStepBlockedTitle(index)}
                   aria-current={wizardStep === index ? 'step' : undefined}
                 >
-                  <span><Icon size={17} /></span>
-                  <b>{label}</b>
+                  {Icon && <Icon size={15} />}
+                  <span>{label}</span>
                 </button>
               );
             })}
           </nav>
-          <div className="wizard-sidebar-progress">
-            <div><span>{locale === 'ru' ? 'Готовность' : 'Progres'}</span><strong>{wizardStep * 25}%</strong></div>
-            <i><b style={{ width: `${wizardStep * 25}%` }} /></i>
-          </div>
-        </aside>
-
-        <section className="wizard-main-panel">
           {wizardStep === 0 ? (
             <section className="category-step">
-              <section className="project-shelf">
-                <div className="project-shelf-heading">
-                  <div><strong>{locale === 'ru' ? 'Мои проекты' : 'Proiectele mele'}</strong><small>{locale === 'ru' ? 'Автосохранение в этом браузере' : 'Salvare automată în acest browser'}</small></div>
-                  <button type="button" onClick={createProject}><Plus size={16} />{locale === 'ru' ? 'Новый проект' : 'Proiect nou'}</button>
+              <CategoryRail variant="screen" locale={locale} title={t.categories} categories={categories} selected={categorySlug} onSelect={selectCategory} onPreview={setPreviewCategory} headerTools={
+                <div className="project-compact">
+                  <label className="project-compact-title">
+                    <FileText size={15} />
+                    <span><input type="text" value={projectTitle} maxLength={120} autoComplete="off" placeholder={locale === 'ru' ? 'Название проекта' : 'Denumirea proiectului'} onChange={(event) => setProjectTitle(event.target.value)} /></span>
+                    <i title={locale === 'ru' ? 'Сохраняется автоматически' : 'Se salvează automat'} />
+                  </label>
+                  <details className="project-switcher">
+                    <summary><FolderOpen size={15} /><span>{locale === 'ru' ? 'Проекты' : 'Proiecte'}</span><b>{projects.filter((item) => !item.deletedAt).length}</b><ChevronDown size={14} /></summary>
+                    <div className="project-switcher-menu">
+                      <header><div><strong>{locale === 'ru' ? 'Мои проекты' : 'Proiectele mele'}</strong><small>{locale === 'ru' ? 'Автосохранение включено' : 'Salvarea automată este activă'}</small></div><button type="button" onClick={createProject}><Plus size={14} />{locale === 'ru' ? 'Новый' : 'Nou'}</button></header>
+                      <div className="project-switcher-list">
+                        {projects.filter((item) => !item.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((item) => (
+                          <article key={item.id} className={item.id === activeProjectId ? 'active' : ''}>
+                            <button type="button" className="project-open" onClick={(event) => { loadProject(item); event.currentTarget.closest('details')?.removeAttribute('open'); }}><FileText size={14} /><span><b>{item.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')}</b><small>{item.categorySlug} · {new Date(item.updatedAt).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'ro-MD')}</small></span></button>
+                            <div className="project-item-actions"><button type="button" title={locale === 'ru' ? 'Создать копию' : 'Duplică'} onClick={() => duplicateProject(item)}><Copy size={12} /></button><button type="button" title={locale === 'ru' ? 'Переместить в корзину' : 'Mută în coș'} onClick={() => softDeleteProject(item.id)}><Trash2 size={12} /></button></div>
+                          </article>
+                        ))}
+                        {projects.filter((item) => !item.deletedAt).length === 0 && <p>{locale === 'ru' ? 'Сохранённых проектов пока нет.' : 'Nu există încă proiecte salvate.'}</p>}
+                      </div>
+                      {projects.some((item) => item.deletedAt) && <details className="project-trash"><summary>{locale === 'ru' ? 'Корзина' : 'Coș'} · {projects.filter((item) => item.deletedAt).length}</summary><div>{projects.filter((item) => item.deletedAt).map((item) => <button type="button" key={item.id} onClick={() => restoreProject(item.id)}><RotateCcw size={12} />{item.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')}</button>)}<button type="button" className="project-trash-clear" onClick={emptyProjectTrash}><Trash2 size={12} />{locale === 'ru' ? 'Очистить корзину' : 'Golește coșul'}</button></div></details>}
+                    </div>
+                  </details>
+                  <button type="button" className="project-compact-new" title={locale === 'ru' ? 'Новый проект' : 'Proiect nou'} onClick={createProject}><Plus size={16} /></button>
                 </div>
-                <div className="project-shelf-list">
-                  {projects.filter((item) => !item.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((item) => (
-                    <article key={item.id} className={item.id === activeProjectId ? 'active' : ''}>
-                      <button type="button" className="project-open" onClick={() => loadProject(item)}><FileText size={17} /><span><b>{item.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')}</b><small>{item.categorySlug} · {new Date(item.updatedAt).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'ro-MD')}</small></span></button>
-                      <button type="button" title={locale === 'ru' ? 'Создать копию' : 'Duplică'} onClick={() => duplicateProject(item)}><Copy size={14} /></button>
-                      <button type="button" title={locale === 'ru' ? 'Переместить в корзину' : 'Mută în coș'} onClick={() => softDeleteProject(item.id)}><Trash2 size={14} /></button>
-                    </article>
-                  ))}
-                </div>
-                {projects.some((item) => item.deletedAt) && <details className="project-trash"><summary>{locale === 'ru' ? 'Корзина' : 'Coș'} · {projects.filter((item) => item.deletedAt).length}</summary><div>{projects.filter((item) => item.deletedAt).map((item) => <button type="button" key={item.id} onClick={() => restoreProject(item.id)}><RotateCcw size={13} />{item.projectTitle || (locale === 'ru' ? 'Без названия' : 'Fără titlu')}</button>)}</div></details>}
-              </section>
-              <label className="project-title-editor">
-                <span className="project-title-label">
-                  <i><FileText size={21} /></i>
-                  <span>
-                    <strong>{locale === 'ru' ? 'Название проекта' : 'Denumirea proiectului'}</strong>
-                    <small>PDF</small>
-                  </span>
-                </span>
-                <input
-                  type="text"
-                  value={projectTitle}
-                  maxLength={120}
-                  autoComplete="off"
-                  placeholder={locale === 'ru' ? 'Например, Ремонт квартиры' : 'De exemplu, Renovarea apartamentului'}
-                  onChange={(event) => setProjectTitle(event.target.value)}
-                />
-              </label>
-              <CategoryRail variant="screen" locale={locale} title={t.categories} categories={categories} selected={categorySlug} onSelect={selectCategory} onPreview={setPreviewCategory} />
+              } />
             </section>
           ) : (
             <section className={`wizard-stage-shell ${wizardStep === 2 ? 'wizard-prices' : ''} ${wizardStep === 4 ? 'wizard-result' : ''}`}>
               {wizardStep < 4 ? (
                 detail ? (
-                  <EstimateForm view={wizardStep === 1 ? 'estimate' : wizardStep === 2 ? 'prices' : 'options'} categorySlug={categorySlug} locale={locale} categoryName={detail.name} config={detail.config} diagnostic={diagnostic} rooms={rooms} settings={settings} unitPrices={unitPrices} customItems={customItems} requiredPriceKeys={result?.pricing.requiredRuleKeys} t={t} onDiagnostic={setDiagnostic} onRooms={setRooms} onSettings={setSettings} onUnitPrices={setUnitPrices} onCustomItems={(items) => { setCustomItems(items); setPaymentToken(null); setCheckout(null); }} onClear={clearDraft} />
+                  <EstimateForm view={wizardStep === 1 ? 'estimate' : wizardStep === 2 ? 'prices' : 'options'} categorySlug={categorySlug} locale={locale} categoryName={detail.name} config={detail.config} diagnostic={diagnostic} rooms={rooms} settings={settings} unitPrices={unitPrices} customItems={customItems} requiredPriceKeys={result?.pricing.requiredRuleKeys?.length ? result.pricing.requiredRuleKeys : undefined} t={t} onDiagnostic={setDiagnostic} onRooms={setRooms} onSettings={setSettings} onUnitPrices={setUnitPrices} onCustomItems={(items) => { setCustomItems(items); setPaymentToken(null); setCheckout(null); }} onClear={clearDraft} projectTitle={projectTitle} onProjectTitle={setProjectTitle} result={result} savedAt={projects.find((item) => item.id === activeProjectId)?.updatedAt} compositionSection={isCompositionWizard ? compositionSection : undefined} onCompositionSection={trySetCompositionSection} />
                 ) : <main className="estimate-form loading-form">{t.load}</main>
               ) : (
                 <EstimateResult result={result} loading={loading} error={error} locale={locale} t={t} onRetry={runCalculation} onPay={payForPdf} onDownload={downloadPdf} onApplyPromo={applyPromo} onResetCheckout={() => { setCheckout(null); setPaymentToken(null); }} pdfOffer={pdfOffer} launchPromotion={launchPromotion} checkout={checkout} paid={Boolean(paymentToken)} branding={branding} customItemCount={customItems.length} onEditCustomItems={() => setWizardStep(2)} onBranding={(next) => { setBranding(next); setPaymentToken(null); setCheckout(null); }} />
               )}
 
-              <div className="wizard-actions">
-                <button type="button" className="wizard-back" onClick={() => setWizardStep((wizardStep - 1) as WizardStep)}><ArrowLeft size={17} />{wizard.back}</button>
-                {wizardStep < 4 && <button
-                  type="button"
-                  className="wizard-next"
-                  disabled={loading || (wizardStep >= 2 && !pricesComplete)}
-                  title={wizardStep >= 2 && !pricesComplete
-                      ? (locale === 'ru' ? 'Заполните все цены используемых позиций.' : 'Completați toate prețurile pozițiilor utilizate.')
-                      : undefined}
-                  onClick={() => setWizardStep((wizardStep + 1) as WizardStep)}
-                >{wizardStep === 3 ? wizard.result : wizard.next}<ArrowRight size={17} /></button>}
-              </div>
             </section>
           )}
+          <div className="facade-footer estimate-stage-footer">
+            <button type="button" className="back" onClick={wizardBack}><ArrowLeft size={16} />{wizard.back}</button>
+            <small>{wizardFooterHint}</small>
+            {wizardStep < 4 && <button
+              type="button"
+              className="next"
+              disabled={wizardNextDisabled}
+              title={wizardNextTitle}
+              onClick={wizardNext}
+            >{wizardNextLabel}<ArrowRight size={16} /></button>}
+          </div>
         </section>
       </div>}
 
       <footer>
         <span>FORMA · Moldova · 2026</span>
-        {page === 'home' && <div className="footer-links">
+        <p>{t.disclaimer}</p>
+        <div className="footer-links">
           <button type="button" onClick={() => setActiveModal('faq')}>{t.faq}</button>
           <button type="button" onClick={() => setActiveModal('contacts')}>{t.contacts}</button>
           <button type="button" onClick={() => setActiveModal('privacy')}>{t.privacy}</button>
-        </div>}
-        <p>{t.disclaimer}</p>
+        </div>
       </footer>
-      <SupportModal kind="faq" open={activeModal === 'faq'} t={t} onClose={() => setActiveModal(null)} />
-      <SupportModal kind="contacts" open={activeModal === 'contacts'} t={t} onClose={() => setActiveModal(null)} />
-      <PrivacyModal open={activeModal === 'privacy'} t={t} onClose={() => setActiveModal(null)} />
+
+      {activeModal === 'faq' && <SupportModal kind="faq" t={t} onClose={() => setActiveModal(null)} />}
+      {activeModal === 'contacts' && <SupportModal kind="contacts" t={t} onClose={() => setActiveModal(null)} />}
+      {activeModal === 'privacy' && <PrivacyModal t={t} onClose={() => setActiveModal(null)} />}
     </div>
   );
 }

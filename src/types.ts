@@ -102,6 +102,7 @@ export type EstimateLine = {
   lineTotal: number;
   source: string;
   kind: 'labor' | 'material';
+  resourceType?: 'labor' | 'material' | 'equipment' | 'subcontract';
 };
 
 export type EstimateStage = {
@@ -137,7 +138,75 @@ export type EstimateResult = {
   };
   /** Delivery duration entered explicitly by the estimator; never system-derived. */
   durationDays: number | null;
+  projectSummary?: null | {
+    type: 'roof';
+    title: string;
+    location: string;
+    workType: 'new' | 'replacement' | 'repair';
+    roofSystem: 'pitched' | 'flat' | 'mixed';
+    zoneCount: number;
+    quoteValidDays: number;
+    warrantyMonths: number;
+    documents: {
+      projectStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      permitStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      structuralAssessmentStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      asbestosSurveyStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+    };
+    milestones: Array<{ name: string; paymentPct: number; durationDays: number; acceptance: string }>;
+  } | {
+    type: 'windows_doors';
+    title: string;
+    location: string;
+    workType: 'new' | 'replacement' | 'repair';
+    productCount: number;
+    totalAreaM2: number;
+    quoteValidDays: number;
+    warrantyMonths: number;
+    documents: {
+      measurementStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      joinerySpecificationStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      installationMethodStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      materialCertificatesIncluded: boolean;
+      handoverIncluded: boolean;
+    };
+    products: Array<{ name: string; kind: string; quantity: number; widthMm: number; heightMm: number; material: string; installationType: string; uwWm2k: number }>;
+  } | {
+    type: 'solar';
+    title: string;
+    location: string;
+    connectionMode: 'grid' | 'hybrid' | 'off_grid';
+    architecture: 'string' | 'string_optimizers' | 'microinverter';
+    dso: string;
+    zoneCount: number;
+    panelCount: number;
+    dcPowerKwp: number;
+    acPowerKw: number;
+    batteryUsableKwh: number;
+    quoteValidDays: number;
+    warrantyMonths: number;
+    documents: {
+      gridApplicationStatus: string;
+      connectionNoticeStatus: string;
+      electricalProjectStatus: string;
+      structuralAssessmentStatus: string;
+      commissioningStatus: string;
+    };
+    milestones: Array<{ name: string; paymentPct: number; durationDays: number; acceptance: string }>;
+  } | {
+    type: 'facade';
+    title: string;
+    location: string;
+    workType: 'new' | 'renovation' | 'repair' | 'painting';
+    objectType: 'house' | 'apartment_block' | 'commercial' | 'other';
+    zoneCount: number;
+    netAreaM2: number;
+    grossAreaM2: number;
+    handoverIncluded: boolean;
+    outsideCityKm: number;
+  };
   stages: EstimateStage[];
+  resourceTotals?: { labor: number; material: number; equipment: number; subcontract: number };
   totals: {
     laborTotal: number;
     materialTotal: number;

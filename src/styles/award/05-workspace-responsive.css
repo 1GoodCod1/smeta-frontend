@@ -1,0 +1,2044 @@
+﻿/* Estimate workspace v5: guided sidebar + one focused work surface. */
+.app-page-estimate .workspace.wizard-workspace,
+.app-page-estimate.app-step-0 .workspace.wizard-workspace {
+  width: min(1510px,calc(100% - 64px));
+  max-width: none;
+  margin: 0 auto;
+  padding: 36px 0 70px;
+  display: grid;
+  grid-template-columns: 250px minmax(0,1fr);
+  align-items: start;
+  gap: 26px;
+}
+.wizard-sidebar {
+  position: sticky;
+  top: 96px;
+  min-width: 0;
+  padding: 10px 0;
+}
+.wizard-sidebar-heading {
+  margin-bottom: 26px;
+  padding: 0 12px;
+  display: grid;
+  gap: 7px;
+}
+.wizard-sidebar-heading small {
+  color: #078eaf;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .16em;
+}
+.wizard-sidebar-heading strong {
+  overflow-wrap: anywhere;
+  color: #111820;
+  font-family: 'Forma Display','Forma Manrope',sans-serif;
+  font-size: 28px;
+  line-height: 1.04;
+  letter-spacing: -.045em;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button,
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 56px;
+  padding: 8px 11px;
+  display: grid;
+  grid-template-columns: 38px minmax(0,1fr);
+  grid-template-rows: 1fr;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: #60717a;
+  box-shadow: none;
+  text-align: left;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button:hover:not(:disabled) {
+  background: rgba(255,255,255,.68);
+  color: #111820;
+  transform: none;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button.active {
+  background: #dff7fc;
+  color: #075f75;
+  box-shadow: none;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button:disabled { opacity: .38; }
+.app-page-estimate .wizard-sidebar .wizard-progress button > span,
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+.app-page-estimate .wizard-sidebar .wizard-progress button.active > span {
+  grid-column: 1;
+  grid-row: 1;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  border: 0;
+  border-radius: 11px;
+  background: #edf3f5;
+  color: #657983;
+  box-shadow: none;
+  transform: none;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button.active > span {
+  background: #18b8df;
+  color: #062029;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete > span {
+  background: #e8f8fb;
+  color: #078eaf;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete > span svg { opacity: 1; }
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete > span::after { display: none; }
+.app-page-estimate .wizard-sidebar .wizard-progress button b {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  overflow: visible;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+.wizard-sidebar-progress {
+  margin: 24px 12px 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(17,24,32,.09);
+}
+.wizard-sidebar-progress > div {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #75858d;
+  font-size: 10px;
+}
+.wizard-sidebar-progress strong { color: #111820; font-size: 12px; }
+.wizard-sidebar-progress > i {
+  height: 5px;
+  display: block;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dde7e9;
+}
+.wizard-sidebar-progress > i > b {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: #18b8df;
+  transition: width .35s var(--forma-ease);
+}
+.wizard-main-panel {
+  min-width: 0;
+  min-height: calc(100vh - 150px);
+  overflow: hidden;
+  border: 1px solid #e3e8ea;
+  border-radius: 30px;
+  background: #fbfcfc;
+  box-shadow: 0 16px 42px rgba(17,24,32,.055);
+}
+.wizard-main-panel > .category-step { padding: clamp(28px,3.5vw,52px); }
+.wizard-main-panel > .wizard-stage-shell {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100vh - 150px);
+  margin: 0;
+  padding: clamp(28px,3.5vw,52px);
+  display: flex;
+  flex-direction: column;
+}
+.wizard-main-panel .estimate-form { flex: 1 0 auto; }
+.wizard-main-panel .category-screen { max-width: none; }
+.wizard-main-panel .category-screen-toolbar {
+  min-height: 90px;
+  margin: 0 0 24px;
+  padding: 0;
+}
+.wizard-main-panel .category-screen-title strong { font-size: clamp(34px,3.2vw,50px); }
+.wizard-main-panel .category-screen .category-list {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.wizard-main-panel .category-screen .category-item,
+.wizard-main-panel .category-screen .category-item:nth-child(1),
+.wizard-main-panel .category-screen .category-item:nth-child(4),
+.wizard-main-panel .category-screen .category-item:nth-child(6),
+.wizard-main-panel .category-screen .category-item:nth-child(8),
+.wizard-main-panel .category-screen .category-item:nth-child(9) {
+  min-height: 84px;
+  padding: 15px 17px;
+  border-radius: 15px !important;
+  background: #f4f8f9 !important;
+}
+.wizard-main-panel .category-screen .category-item:hover,
+.wizard-main-panel .category-screen .category-item:focus-visible,
+.wizard-main-panel .category-screen .category-item.active {
+  padding: 15px 17px;
+  background: #dff7fc !important;
+}
+.wizard-main-panel .wizard-context {
+  min-height: 110px;
+  margin-bottom: 24px;
+  padding-bottom: 22px;
+}
+.wizard-main-panel .wizard-context > div strong { font-size: clamp(38px,4vw,58px); }
+.wizard-main-panel .wizard-actions {
+  position: sticky;
+  z-index: 40;
+  bottom: 0;
+  margin-top: 36px;
+  padding: 18px 0 0;
+  border-top: 1px solid rgba(17,24,32,.09);
+  background: rgba(255,255,255,.96);
+  backdrop-filter: blur(14px);
+}
+.wizard-main-panel .wizard-back,
+.wizard-main-panel .wizard-next { min-height: 52px; border-radius: 13px; }
+.wizard-main-panel .wizard-back {
+  padding: 0 17px;
+  border: 1px solid rgba(17,24,32,.1);
+  background: #f0f4f5;
+}
+.wizard-main-panel .wizard-next { padding-inline: 22px; }
+
+@media (max-width: 1050px) {
+  .app-page-estimate .workspace.wizard-workspace,
+  .app-page-estimate.app-step-0 .workspace.wizard-workspace {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .wizard-sidebar {
+    position: static;
+    padding: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    align-items: center;
+    gap: 18px;
+  }
+  .wizard-sidebar-heading { min-width: 180px; margin: 0; padding: 0; }
+  .wizard-sidebar-heading strong { font-size: 22px; }
+  .app-page-estimate .wizard-sidebar .wizard-progress {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 4px;
+  }
+  .app-page-estimate .wizard-sidebar .wizard-progress button,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete {
+    min-height: 52px;
+    padding: 7px;
+    grid-template-columns: 34px minmax(0,1fr);
+    gap: 7px;
+  }
+  .app-page-estimate .wizard-sidebar .wizard-progress button > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.active > span { width: 34px; height: 34px; }
+  .app-page-estimate .wizard-sidebar .wizard-progress button b { font-size: 9px; }
+  .wizard-sidebar-progress { display: none; }
+}
+
+@media (max-width: 700px) {
+  .app-page-estimate .workspace.wizard-workspace,
+  .app-page-estimate.app-step-0 .workspace.wizard-workspace {
+    width: calc(100% - 20px);
+    padding-top: 18px;
+  }
+  .wizard-sidebar { grid-template-columns: 1fr; gap: 12px; }
+  .wizard-sidebar-heading { padding-inline: 4px; }
+  .app-page-estimate .wizard-sidebar .wizard-progress button,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete {
+    min-width: 0 !important;
+    min-height: 46px;
+    padding: 5px;
+    grid-template-columns: 1fr;
+  }
+  .app-page-estimate .wizard-sidebar .wizard-progress button > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.active > span { width: 32px; height: 32px; margin: auto; }
+  .app-page-estimate .wizard-sidebar .wizard-progress button b { display: none; }
+  .wizard-main-panel { min-height: 0; border-radius: 22px; }
+  .wizard-main-panel > .category-step,
+  .wizard-main-panel > .wizard-stage-shell { min-height: 0; padding: 20px 14px; }
+  .wizard-main-panel .category-screen .category-list { grid-template-columns: 1fr; }
+  .wizard-main-panel .category-screen-toolbar { min-height: 74px; }
+  .wizard-main-panel .category-screen-title strong { font-size: 30px; }
+  .wizard-main-panel .wizard-actions { margin-inline: -2px; }
+}
+
+/* Estimate sidebar v6: larger, calmer and easier to scan on desktop. */
+@media (min-width: 1051px) {
+  .app-page-estimate .workspace.wizard-workspace,
+  .app-page-estimate.app-step-0 .workspace.wizard-workspace {
+    grid-template-columns: 320px minmax(0,1fr);
+    gap: 30px;
+    padding-top: 20px;
+  }
+
+  .wizard-sidebar {
+    top: 78px;
+    min-height: 0;
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e3e8ea;
+    border-radius: 28px;
+    background: #fbfcfc;
+    box-shadow: 0 12px 34px rgba(17,24,32,.05);
+    backdrop-filter: none;
+  }
+
+  .wizard-sidebar-heading {
+    margin-bottom: 32px;
+    padding: 0 8px;
+    gap: 9px;
+  }
+
+  .wizard-sidebar-heading small {
+    font-size: 10px;
+    letter-spacing: .18em;
+  }
+
+  .wizard-sidebar-heading strong {
+    font-size: 34px;
+    line-height: 1.02;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress {
+    gap: 8px;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete {
+    min-height: 68px;
+    padding: 11px 14px;
+    grid-template-columns: 44px minmax(0,1fr);
+    gap: 13px;
+    border-radius: 17px;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button:hover:not(:disabled) {
+    background: #f4f9fa;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button.active {
+    background: #e5f8fc;
+    box-shadow: none;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.active > span {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button b {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .wizard-sidebar-progress {
+    width: 100%;
+    margin: 16px 0 0;
+    padding: 18px 8px 2px;
+  }
+
+  .wizard-sidebar-progress > div {
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+
+  .wizard-sidebar-progress strong {
+    font-size: 14px;
+  }
+
+  .wizard-sidebar-progress > i {
+    height: 7px;
+  }
+}
+
+/* Project identity starts the estimate and is reused by the generated PDF. */
+.project-workspace-bar .project-title-editor {
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid #edf4f6;
+  border-radius: 0;
+  background: transparent;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.project-workspace-bar .project-title-label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.project-workspace-bar .project-title-label > i {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #0785a3;
+  background: #e2f5f9;
+}
+.project-workspace-bar .project-title-label strong {
+  color: #13272e;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.project-workspace-bar .project-title-label small {
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: #088aaa;
+  background: #e5f6fa;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .06em;
+}
+.project-workspace-bar .project-title-editor > input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cddde1;
+  border-radius: 9px;
+  outline: 0;
+  color: #111820;
+  background: #fff;
+  font: 600 13px/1.2 'Forma Manrope', sans-serif;
+  transition: border-color .2s, box-shadow .2s;
+}
+.project-workspace-bar .project-title-editor > input::placeholder {
+  color: #94a3a9;
+  font-weight: 400;
+}
+.project-workspace-bar .project-title-editor > input:focus {
+  border-color: #14b2d5;
+  box-shadow: 0 0 0 3px rgba(20,178,213,.12);
+}
+
+.project-title-editor {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: minmax(180px, auto) 1fr;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid #dce8eb;
+  border-radius: 14px;
+  background: #fff;
+}
+.project-title-label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.project-title-label > i {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: #062029;
+  background: #35c2e3;
+  font-style: normal;
+}
+.project-title-label > span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.project-title-label strong {
+  color: #111820;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.project-title-label small {
+  padding: 2px 6px;
+  border-radius: 999px;
+  color: #078eaf;
+  background: rgba(255,255,255,.8);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .08em;
+}
+.project-title-editor > input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #cddde1;
+  border-radius: 10px;
+  outline: 0;
+  color: #111820;
+  background: #fff;
+  font: 600 14px/1.2 'Forma Manrope',sans-serif;
+  transition: border-color .2s, box-shadow .2s;
+}
+.project-title-editor > input::placeholder { color: #95a2a8; font-weight: 400; }
+.project-title-editor > input:focus {
+  border-color: #18b8df;
+  box-shadow: 0 0 0 3px rgba(24,184,223,.12);
+}
+.project-title-editor + .category-screen .category-screen-toolbar { min-height: 60px; }
+
+/* Keep the first useful control close to the top edge in both columns. */
+.app-page-estimate .wizard-sidebar .wizard-progress {
+  position: static;
+  top: auto;
+  z-index: auto;
+  overflow: visible;
+}
+.wizard-main-panel > .wizard-stage-shell { padding-top: 20px; }
+.wizard-main-panel .wizard-stage-shell > .estimate-form {
+  margin-top: 0;
+  padding-top: 0;
+}
+.wizard-main-panel .estimate-form > .form-section:first-child { padding-top: 12px !important; }
+
+@media (max-width: 700px) {
+  .project-workspace-bar .project-title-editor {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .project-title-editor {
+    padding: 10px 12px;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    border-radius: 12px;
+  }
+  .project-title-editor > input { height: 40px; font-size: 13px; }
+}
+
+/* Compact project controls live with the category heading instead of occupying a separate card. */
+.wizard-main-panel .category-screen-toolbar:has(.category-screen-tools) {
+  grid-template-columns: minmax(260px,1fr) minmax(390px,540px);
+  gap: 18px;
+  align-items: center;
+}
+.category-screen-tools { min-width: 0; }
+.project-compact {
+  position: relative;
+  min-width: 0;
+  height: 46px;
+  padding: 4px;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border: 1px solid #dbe5e2;
+  border-radius: 13px;
+  background: #f4f7f5;
+}
+.project-compact-title {
+  min-width: 170px;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  color: #0b829f;
+  border-radius: 9px;
+  background: #fff;
+}
+.project-compact-title > svg { flex: 0 0 auto; }
+.project-compact-title > span { min-width: 0; flex: 1; display: grid; gap: 1px; }
+.project-compact-title small { color: #7a8984; font-size: 8px; font-weight: 750; line-height: 1; }
+.project-compact-title input {
+  min-width: 0;
+  width: 100%;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #172b32;
+  background: transparent;
+  font: 750 11px/1.2 'Forma Manrope',sans-serif;
+}
+.project-compact-title input::placeholder { color: #8b9995; font-weight: 600; }
+.project-compact-title > i { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #28a879; box-shadow: 0 0 0 3px rgba(40,168,121,.12); }
+.project-switcher { position: relative; flex: 0 0 auto; }
+.project-switcher > summary {
+  height: 100%;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  border-radius: 9px;
+  color: #3f555d;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.project-switcher > summary::-webkit-details-marker { display: none; }
+.project-switcher > summary:hover,.project-switcher[open] > summary { color: #087f9c; background: #e6f3f5; }
+.project-switcher > summary b { min-width: 18px; height: 18px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; color: #087f9c; background: #d8eef3; font-size: 9px; }
+.project-switcher > summary > svg:last-child { transition: transform .18s ease; }
+.project-switcher[open] > summary > svg:last-child { transform: rotate(180deg); }
+.project-compact-new {
+  width: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: #088aaa;
+  cursor: pointer;
+}
+.project-compact-new:hover { background: #066f89; }
+.project-switcher-menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 9px);
+  right: 0;
+  width: min(430px,calc(100vw - 36px));
+  padding: 12px;
+  border: 1px solid #d8e4e1;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 22px 55px rgba(22,45,37,.16);
+}
+.project-switcher-menu > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 10px; }
+.project-switcher-menu > header > div { display: grid; gap: 2px; }
+.project-switcher-menu > header strong { color: #18312a; font-size: 12px; }
+.project-switcher-menu > header small { color: #7b8a85; font-size: 9px; }
+.project-switcher-menu > header button { min-height: 30px; padding: 6px 9px; display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 8px; color: #fff; background: #111820; font-size: 10px; font-weight: 800; cursor: pointer; }
+.project-switcher-list { max-height: 290px; display: grid; gap: 5px; overflow-y: auto; }
+.project-switcher-list article { min-width: 0; display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid #e1e9e6; border-radius: 10px; background: #fafcfb; }
+.project-switcher-list article.active { border-color: #49b8ce; background: #eff9fb; }
+.project-switcher-list > p { margin: 0; padding: 22px 10px; color: #7a8984; font-size: 10px; text-align: center; }
+.project-switcher-menu > .project-trash { display: block; margin-top: 9px; padding-top: 8px; border-top: 1px solid #e7edeb; }
+.project-switcher-menu .project-trash-clear { margin-left: auto; border-color: #efd2d2; color: #b33939; background: #fff5f5; }
+.project-switcher-menu .project-trash-clear:hover { border-color: #d85858; color: #fff; background: #c94444; }
+
+@media (max-width: 1180px) {
+  .wizard-main-panel .category-screen-toolbar:has(.category-screen-tools) { grid-template-columns: minmax(0,1fr) auto; }
+  .category-screen-tools { grid-column: 1/-1; grid-row: 2; }
+}
+@media (max-width: 620px) {
+  .wizard-main-panel .category-screen-toolbar:has(.category-screen-tools) { gap: 10px; }
+  .project-compact { height: 48px; }
+  .project-switcher > summary { width: 38px; padding: 0; justify-content: center; }
+  .project-switcher > summary span,.project-switcher > summary b,.project-switcher > summary > svg:last-child { display: none; }
+  .project-compact-title { min-width: 0; padding-inline: 8px; }
+  .project-switcher-menu { position: fixed; top: 76px; right: 10px; left: 10px; width: auto; max-height: calc(100vh - 92px); overflow-y: auto; }
+}
+
+/* Estimate actions: dark primary hierarchy, cyan remains the navigation accent. */
+.app-page-estimate .wizard-next:not(:disabled),
+.app-page-estimate .print-button:not(:disabled),
+.app-page-estimate .result-message button:not(:disabled),
+.app-page-estimate .construction-primary:not(:disabled) {
+  border-color: #111820;
+  color: #fff;
+  background: #111820;
+  box-shadow: 0 10px 24px rgba(17,24,32,.16);
+}
+.app-page-estimate .wizard-next:hover:not(:disabled),
+.app-page-estimate .print-button:hover:not(:disabled),
+.app-page-estimate .result-message button:hover:not(:disabled),
+.app-page-estimate .construction-primary:hover:not(:disabled) {
+  border-color: #293138;
+  background: #293138;
+  box-shadow: 0 13px 28px rgba(17,24,32,.2);
+  transform: translateY(-2px);
+}
+.app-page-estimate .plumbing-mode { background: #edf1f2; }
+.app-page-estimate .plumbing-mode button.active {
+  color: #fff;
+  background: #111820;
+  box-shadow: 0 5px 15px rgba(17,24,32,.18);
+}
+.app-page-estimate :is(
+  .plumbing-add-zone button,
+  .plumbing-block-title button,
+  .price-actions button,
+  .electrical-section-title button,
+  .construction-add-items button:not(.seed),
+  .construction-add-one,
+  .construction-add-phase > button,
+  .roof-zone-actions button,
+  .roof-add-item button,
+  .it-add-buttons button,
+  .it-block-title button,
+  .web-add-actions button,
+  .web-add-one,
+  .solar-presets button,
+  .solar-section-head button,
+  .paving-use-calculation,
+  .estimate-custom-add
+):hover:not(:disabled) {
+  border-color: #111820;
+  color: #fff;
+  background: #111820;
+  box-shadow: 0 7px 18px rgba(17,24,32,.13);
+  transform: translateY(-1px);
+}
+
+/* Responsive hardening: the final layer intentionally wins over legacy themes. */
+@media (max-width: 1050px) {
+  .app-page-estimate .wizard-sidebar {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    display: block;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto;
+    margin: 0;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    flex-direction: row !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: initial !important;
+  }
+
+  .app-page-estimate .wizard-main-panel,
+  .app-page-estimate .wizard-main-panel > .category-step,
+  .app-page-estimate .wizard-main-panel > .wizard-stage-shell,
+  .app-page-estimate .estimate-form,
+  .app-page-estimate .result-panel,
+  .app-page-estimate .result-layout,
+  .app-page-estimate .estimate-review,
+  .app-page-estimate .document-purchase {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .home-hero,
+  .home-pricing,
+  .home-category-showcase,
+  .home-principles {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .app-page-estimate .workspace.wizard-workspace,
+  .app-page-estimate.app-step-0 .workspace.wizard-workspace {
+    width: calc(100% - 20px);
+    padding: 12px 0 42px;
+    gap: 10px;
+  }
+
+  .app-page-estimate .wizard-sidebar {
+    display: block;
+  }
+
+  .app-page-estimate .wizard-sidebar-heading {
+    display: none;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete {
+    min-height: 48px;
+    padding: 6px 3px;
+    place-items: center;
+    border-radius: 12px;
+  }
+
+  .app-page-estimate .wizard-sidebar .wizard-progress button > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.active > span {
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-page-estimate .wizard-main-panel {
+    border-radius: 20px;
+  }
+
+  .app-page-estimate .wizard-main-panel > .category-step,
+  .app-page-estimate .wizard-main-panel > .wizard-stage-shell {
+    padding: 18px 14px;
+  }
+
+  .app-page-estimate .wizard-main-panel .wizard-context {
+    min-height: 76px;
+    margin-bottom: 16px;
+    padding: 0 0 15px;
+    gap: 10px;
+  }
+
+  .app-page-estimate .wizard-main-panel .wizard-context > div strong {
+    font-size: clamp(27px, 9vw, 38px);
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-estimate .wizard-main-panel .wizard-actions {
+    bottom: 0;
+    margin-top: 24px;
+    padding: 12px 0 max(4px, env(safe-area-inset-bottom));
+  }
+
+  .app-page-estimate .wizard-main-panel .wizard-back {
+    width: 48px;
+    min-width: 48px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .app-page-estimate .wizard-main-panel .wizard-next {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 14px;
+  }
+
+  .app-page-estimate :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .app-page-estimate :is(.toolkit-tabs, .solar-tabs, .it-tabs, .web-tabs) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+
+  .app-page-estimate :is(.toolkit-tabs, .solar-tabs, .it-tabs, .web-tabs)::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-page-estimate :is(.form-section, .paving-toolkit-container, .plumbing-project-settings, .plumbing-tests, .solar-panel, .solar-card) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-page-estimate .result-overview,
+  .app-page-estimate .result-layout,
+  .app-page-estimate .wizard-result .result-overview,
+  .app-page-estimate .wizard-result .result-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-page-estimate .wizard-result .result-overview .grand-total > strong {
+    font-size: clamp(42px, 14vw, 62px);
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-estimate .line-row,
+  .app-page-estimate .preview-stage,
+  .app-page-estimate .checkout-breakdown > div {
+    min-width: 0;
+    gap: 12px;
+  }
+
+  .app-page-estimate .line-row > span,
+  .app-page-estimate .preview-stage > span,
+  .app-page-estimate .checkout-breakdown span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-home .home-page {
+    width: calc(100% - 28px);
+    padding-bottom: 64px;
+  }
+
+  .app-page-home .home-hero {
+    padding: 42px 0 60px;
+  }
+
+  .app-page-home .home-hero h1 {
+    max-width: 100%;
+    font-size: clamp(42px, 13.5vw, 60px);
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-home .home-hero-actions {
+    width: 100%;
+    gap: 18px;
+  }
+
+  .app-page-home .home-hero-actions .home-primary {
+    min-width: min(100%, 178px);
+  }
+
+  .app-page-home .home-section-heading h2,
+  .app-page-home .home-pricing-copy h2 {
+    font-size: clamp(34px, 11vw, 46px);
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-home .home-category-showcase,
+  .app-page-home .home-category-grid {
+    margin-top: 30px;
+  }
+
+  .app-page-home .category-feature {
+    min-height: clamp(360px, 112vw, 440px);
+  }
+}
+
+@media (max-width: 420px) {
+  .app-page-home .topbar-inner,
+  .app-page-estimate .topbar-inner {
+    width: calc(100% - 20px);
+  }
+
+  .app-page-home .brand,
+  .app-page-estimate .brand {
+    gap: 9px;
+  }
+
+  .app-page-home .brand-mark,
+  .app-page-estimate .brand-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .app-page-home .brand-copy b,
+  .app-page-estimate .brand-copy b {
+    font-size: 18px;
+    letter-spacing: .18em;
+  }
+
+  .app-page-home .locale-switch button,
+  .app-page-estimate .locale-switch button {
+    min-width: 34px;
+  }
+
+  .app-page-estimate .workspace.wizard-workspace,
+  .app-page-estimate.app-step-0 .workspace.wizard-workspace {
+    width: calc(100% - 12px);
+  }
+
+  .app-page-estimate .wizard-main-panel > .category-step,
+  .app-page-estimate .wizard-main-panel > .wizard-stage-shell {
+    padding-inline: 12px;
+  }
+
+  .app-page-estimate .project-shelf,
+  .app-page-estimate .project-title-editor,
+  .app-page-estimate .plumbing-intro,
+  .app-page-estimate .solar-builder .solar-panel,
+  .app-page-estimate .solar-builder .solar-empty {
+    padding-inline: 12px;
+  }
+
+  .app-page-estimate .project-shelf-list article {
+    min-width: min(205px, calc(100vw - 76px));
+  }
+
+  .app-page-estimate .wizard-result .result-overview .quality-card {
+    grid-template-columns: 82px minmax(0, 1fr);
+  }
+
+  .app-page-estimate .wizard-result .result-overview .quality-score {
+    width: 82px;
+    height: 82px;
+    min-width: 82px;
+  }
+
+  .app-page-home .home-page {
+    width: calc(100% - 24px);
+  }
+
+  .app-page-home .home-hero h1 {
+    font-size: clamp(39px, 13.2vw, 52px);
+    letter-spacing: -.06em;
+  }
+
+  .app-page-home .home-hero-visual {
+    min-height: 300px;
+    border-radius: 20px;
+  }
+
+  .app-page-home .home-pricing,
+  .app-page-home .home-process,
+  .app-page-home .home-final-cta {
+    padding-inline: 18px;
+    border-radius: 22px;
+  }
+
+  .app-page-home .category-feature {
+    min-height: 350px;
+    padding: 20px;
+  }
+}
+
+/* Plumbing summary: keep the first mobile screen dense and immediately useful. */
+@media (max-width: 620px) {
+  .app-page-estimate .plumbing-toolkit {
+    gap: 10px;
+  }
+
+  .app-page-estimate .plumbing-intro {
+    min-height: 0;
+    padding: 11px;
+    gap: 10px;
+    border-radius: 15px;
+  }
+
+  .app-page-estimate .plumbing-intro > div:first-child {
+    gap: 9px;
+  }
+
+  .app-page-estimate .plumbing-intro-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-radius: 10px;
+  }
+
+  .app-page-estimate .plumbing-intro-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .app-page-estimate .plumbing-intro h2 {
+    font-size: clamp(15px, 4.5vw, 18px);
+    line-height: 1.15;
+  }
+
+  .app-page-estimate .plumbing-mode {
+    min-height: 38px;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  .app-page-estimate .plumbing-mode button {
+    min-height: 34px;
+    padding-inline: 10px;
+  }
+
+  .app-page-estimate .plumbing-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .app-page-estimate .plumbing-stats span {
+    min-width: 0;
+    min-height: 58px;
+    padding: 8px 4px;
+    display: grid;
+    grid-template-rows: auto auto;
+    place-content: center;
+    gap: 2px;
+    border-radius: 11px;
+    font-size: 9px;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .app-page-estimate .plumbing-stats b {
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  .app-page-estimate .plumbing-lite-note {
+    padding: 10px 11px;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+}
+
+/* Homepage process mirrors the five real steps of the estimate workspace. */
+.app-page-home .home-process .home-section-heading {
+  max-width: 1020px;
+}
+
+.app-page-home .home-process .home-section-heading > p {
+  max-width: 800px;
+  color: #9eabb3;
+}
+
+.app-page-home .process-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.app-page-home .process-grid article {
+  min-width: 0;
+  min-height: 290px;
+  padding: 27px 24px;
+}
+
+.app-page-home .process-grid h3 {
+  margin-top: 58px;
+}
+
+.app-page-home .process-grid p {
+  color: #9eabb3;
+  font-size: 11.5px;
+}
+
+@media (max-width: 1280px) {
+  .app-page-home .process-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .app-page-home .process-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .app-page-home .process-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-page-home .process-grid article {
+    min-height: 0;
+    padding: 24px 20px 28px;
+  }
+
+  .app-page-home .process-grid h3 {
+    margin-top: 42px;
+  }
+}
+
+/* Minimal estimate system: one workspace, separators instead of nested cards. */
+.app-page-estimate.app-step-1 .wizard-main-panel {
+  overflow: visible;
+  border: 1px solid #dfe5e2;
+  border-radius: 26px;
+  background: #fdfefd;
+  box-shadow: 0 14px 38px rgba(25,48,40,.055);
+}
+.app-page-estimate.app-step-1 .wizard-main-panel > .wizard-stage-shell {
+  min-height: 0;
+  padding: clamp(24px,3vw,40px);
+}
+.app-page-estimate.app-step-1 .estimate-view-estimate { gap: 0; }
+.app-page-estimate.app-step-1 :is(.plumbing-toolkit,.construction-project,.solar-builder,.it-toolkit,.web-project-toolkit,.roof-project,.joinery-project) {
+  gap: 0;
+}
+
+/* Every category starts with the same compact identity row. */
+.app-page-estimate.app-step-1 :is(.plumbing-intro,.it-intro,.solar-builder-head) {
+  min-height: 58px;
+  margin: 0;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-intro-icon,.it-intro-icon,.solar-sun) {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+  border-radius: 0;
+  color: #247568;
+  background: transparent;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-intro-icon,.it-intro-icon,.solar-sun) svg { width: 22px; height: 22px; }
+.app-page-estimate.app-step-1 :is(.plumbing-intro h2,.it-intro h2,.solar-builder-head h2) {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -.02em;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-mode,.solar-mode) {
+  min-height: 38px;
+  padding: 3px;
+  border-radius: 10px;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-mode,.solar-mode) button { min-height: 32px; padding: 6px 14px; }
+
+/* Metrics become one quiet strip instead of a row of cards. */
+.app-page-estimate.app-step-1 :is(.plumbing-stats,.construction-stats,.it-stats,.web-stats,.solar-summary) {
+  display: flex;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 4px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 12px;
+  background: #f2f7f5;
+  scrollbar-width: none;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-stats,.construction-stats,.it-stats,.web-stats) > span,
+.app-page-estimate.app-step-1 .solar-summary > div {
+  min-width: 110px;
+  min-height: 45px;
+  flex: 1 0 0;
+  margin: 0;
+  padding: 6px 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-right: 0;
+  border-radius: 0;
+  color: #6f7e78;
+  background: transparent;
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: none;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-stats,.construction-stats,.it-stats,.web-stats) > span:last-child,
+.app-page-estimate.app-step-1 .solar-summary > div:last-child { border-right: 0; }
+.app-page-estimate.app-step-1 :is(.plumbing-stats,.construction-stats,.it-stats,.web-stats) b,
+.app-page-estimate.app-step-1 .solar-summary strong {
+  display: inline;
+  margin: 0;
+  color: #17483f;
+  font-size: 18px;
+  line-height: 1;
+  text-transform: none;
+}
+.app-page-estimate.app-step-1 .solar-summary span { display: inline; font-size: 9px; text-transform: none; }
+
+/* Notes are annotations, not additional containers. */
+.app-page-estimate.app-step-1 :is(.plumbing-lite-note,.solar-note,.construction-toolkit-note,.price-notice,.electrical-safety-note,.electrical-section-help) {
+  margin: 10px 0 0;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 0;
+  color: #697972;
+  background: transparent;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+/* Main sections share one vertical rhythm and no outer card chrome. */
+.app-page-estimate.app-step-1 .estimate-view-estimate :is(
+  .form-section,
+  .plumbing-project-settings,
+  .plumbing-tests,
+  .construction-panel,
+  .construction-geometry,
+  .solar-panel,
+  .it-panel,
+  .it-block,
+  .web-panel,
+  .paving-toolkit-container
+) {
+  margin: 0;
+  padding: 19px 0;
+  border: 0;
+  border-top: 1px solid rgba(28,63,52,.13);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-page-estimate.app-step-1 .estimate-view-estimate :is(.plumbing-project-settings,.construction-panel,.solar-panel,.it-panel,.web-panel):first-of-type {
+  border-top: 0;
+}
+.app-page-estimate.app-step-1 :is(.construction-panel-title,.solar-panel-title,.it-panel-title,.web-panel-title) {
+  margin-bottom: 13px;
+  gap: 9px;
+}
+.app-page-estimate.app-step-1 :is(.construction-panel-title,.solar-panel-title,.it-panel-title,.web-panel-title) > :is(i,svg) {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+  padding: 0;
+  border-radius: 0;
+  color: #246d60;
+  background: transparent;
+}
+.app-page-estimate.app-step-1 :is(.construction-panel-title,.solar-panel-title,.it-panel-title,.web-panel-title) h3,
+.app-page-estimate.app-step-1 :is(.plumbing-project-settings,.plumbing-zone-heading,.electrical-section-title) h3 {
+  font-size: 15px;
+}
+
+/* Real entities remain separated, but no longer look like cards inside cards. */
+.app-page-estimate.app-step-1 :is(.plumbing-zones,.construction-phase-list,.solar-tab-body,.it-devices,.web-card-list,.roof-zone-list,.roof-item-list,.joinery-item-list) {
+  gap: 0;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-zone-card,.construction-phase-group,.construction-phase,.solar-card,.it-device-card,.web-scope-card,.web-expense,.roof-zone,.joinery-item) {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-page-estimate.app-step-1 :is(.plumbing-zone-card,.it-device-card,.web-scope-card,.roof-zone) > header,
+.app-page-estimate.app-step-1 .solar-card-head {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #f4f7f6;
+}
+.app-page-estimate.app-step-1 .plumbing-zone-block { padding: 15px 0; border-bottom: 0; }
+.app-page-estimate.app-step-1 :is(.it-device-meta,.web-card-body,.roof-zone-grid) { padding: 14px 0; }
+.app-page-estimate.app-step-1 .solar-builder .solar-card > :is(.solar-grid,.solar-checks,.solar-electric-result,.solar-line-total,.solar-field) { margin-inline: 0; }
+.app-page-estimate.app-step-1 :is(.construction-phase-group,.construction-workflow) { padding-inline: 0; }
+.app-page-estimate.app-step-1 .construction-phase-group { background: transparent; }
+.app-page-estimate.app-step-1 .construction-phase > header { border: 0; border-radius: 10px; background: #f4f7f6; }
+
+/* Section controls stay visible but lighter and smaller. */
+.app-page-estimate.app-step-1 :is(.plumbing-add-zone,.construction-template-actions,.web-add-actions,.roof-zone-actions,.solar-presets) button {
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border-color: #bdd2cc;
+  color: #256c60;
+  background: transparent;
+}
+.app-page-estimate.app-step-1 .plumbing-zone-heading { margin-top: 0; padding: 19px 0 12px; border-top: 1px solid #dfe6e3; }
+.app-page-estimate.app-step-1 .wizard-actions { margin-top: 18px; }
+
+@media (max-width: 700px) {
+  .app-page-estimate.app-step-1 .wizard-main-panel { border-radius: 18px; }
+  .app-page-estimate.app-step-1 .wizard-main-panel > .wizard-stage-shell { padding: 16px 12px 20px; }
+  .app-page-estimate.app-step-1 :is(.plumbing-intro,.it-intro,.solar-builder-head) { padding: 0 0 11px; }
+  .app-page-estimate.app-step-1 :is(.plumbing-stats,.construction-stats,.it-stats,.web-stats,.solar-summary) { margin-inline: -2px; }
+  .app-page-estimate.app-step-1 :is(.plumbing-stats,.construction-stats,.it-stats,.web-stats) > span,
+  .app-page-estimate.app-step-1 .solar-summary > div { min-width: 96px; min-height: 42px; padding-inline: 8px; }
+  .app-page-estimate.app-step-1 .estimate-view-estimate :is(.form-section,.plumbing-project-settings,.plumbing-tests,.construction-panel,.construction-geometry,.solar-panel,.it-panel,.it-block,.web-panel,.paving-toolkit-container) { padding-block: 15px; }
+  .app-page-estimate.app-step-1 .plumbing-zone-heading { align-items: flex-start; padding-block: 15px 10px; }
+}
+
+/* A single compact empty state on the price step. */
+.app-page-estimate.app-step-2 .estimate-view-prices {
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 12px;
+}
+.app-page-estimate.app-step-2 .wizard-main-panel:has(.estimate-view-prices .empty-price-state),
+.app-page-estimate.app-step-2 .wizard-stage-shell:has(.estimate-view-prices .empty-price-state) {
+  min-height: 0;
+}
+.app-page-estimate.app-step-2 .estimate-view-prices > .custom-items {
+  min-height: 0;
+  padding-block: 0 10px;
+}
+.app-page-estimate.app-step-2 .estimate-view-prices .empty-price-state {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  align-self: start;
+  margin: 0;
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: 30px minmax(0,1fr);
+  justify-items: start;
+  align-items: center;
+  align-content: center;
+  grid-auto-rows: max-content;
+  column-gap: 11px;
+  row-gap: 2px;
+  border: 0;
+  border-radius: 13px;
+  color: #718079;
+  background: #f3f7f5;
+  text-align: left;
+}
+.app-page-estimate.app-step-2 .estimate-view-prices .empty-price-state svg {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  color: #287d6e;
+}
+.app-page-estimate.app-step-2 .estimate-view-prices .empty-price-state strong {
+  grid-column: 2;
+  color: #19352e;
+  font-size: 13px;
+}
+.app-page-estimate.app-step-2 .estimate-view-prices .empty-price-state p {
+  grid-column: 2;
+  max-width: none;
+  margin: 0;
+  font-size: 10px;
+}
+
+/* Icons are marks, not cards: remove decorative tiles throughout the estimator. */
+.app-page-estimate .wizard-sidebar .wizard-progress button > span,
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+.app-page-estimate .wizard-sidebar .wizard-progress button.active > span {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  color: #63756f;
+  background: transparent;
+  box-shadow: none;
+}
+.app-page-estimate .wizard-sidebar .wizard-progress button.active > span,
+.app-page-estimate .wizard-sidebar .wizard-progress button.complete > span {
+  color: #147d75;
+  background: transparent;
+}
+.app-page-estimate :is(
+  .plumbing-intro-icon,
+  .it-intro-icon,
+  .solar-sun,
+  .section-title > span,
+  .section-title-inline > i,
+  .section-label,
+  .toolkit-icon,
+  .toolkit-icon-badge,
+  .professional-card-icon,
+  .custom-items-icon,
+  .preset-icon,
+  .construction-panel-title > i,
+  .solar-panel-title > i,
+  .it-panel-title > svg,
+  .web-panel-title > i
+) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #247568 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.app-page-estimate :is(
+  .section-title > span,
+  .section-title-inline > i,
+  .toolkit-icon,
+  .toolkit-icon-badge,
+  .professional-card-icon,
+  .custom-items-icon,
+  .construction-panel-title > i,
+  .solar-panel-title > i,
+  .it-panel-title > svg,
+  .web-panel-title > i
+) {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  padding: 0;
+}
+.app-page-estimate :is(
+  .section-title > span,
+  .section-title-inline > i,
+  .toolkit-icon,
+  .toolkit-icon-badge,
+  .professional-card-icon,
+  .custom-items-icon,
+  .construction-panel-title > i,
+  .solar-panel-title > i,
+  .it-panel-title > svg,
+  .web-panel-title > i
+) svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 700px) {
+  .app-page-estimate .wizard-sidebar .wizard-progress button > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.complete > span,
+  .app-page-estimate .wizard-sidebar .wizard-progress button.active > span {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+/* Roofing rows must size against the workspace column, not the viewport. */
+.app-page-estimate .roof-project,
+.app-page-estimate .roof-project .construction-panel,
+.app-page-estimate .roof-add-item,
+.app-page-estimate .roof-item-list,
+.app-page-estimate .roof-item,
+.app-page-estimate .roof-item-main {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.app-page-estimate .roof-add-item {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+.app-page-estimate .roof-item-main {
+  /* The editor lives beside the wizard rail, so a single 11-column row is never safe. */
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.app-page-estimate .roof-add-item > *,
+.app-page-estimate .roof-item-main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+/* Roof prices belong to the dedicated estimator-pricing step. */
+.app-page-estimate.app-step-1 .roof-item-main > label:has(.construction-money),
+.app-page-estimate.app-step-1 .roof-item-main > .construction-line-total,
+.app-page-estimate.app-step-1 .roof-item > .construction-pro-fields > :is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(6)),
+.app-page-estimate.app-step-1 .roof-item > .construction-pro-fields > label:nth-child(7):has(input[type="number"]) {
+  display: none;
+}
+
+@media (max-width: 1700px) {
+  .app-page-estimate .roof-item-main {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .app-page-estimate .roof-item-main .construction-resource-badge {
+    justify-self: start;
+  }
+  .app-page-estimate .roof-item-main .construction-icon-btn {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-page-estimate .roof-add-item,
+  .app-page-estimate .roof-item-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .app-page-estimate .roof-add-item > button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-page-estimate .roof-add-item,
+  .app-page-estimate .roof-item-main {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+.app-page-estimate .workspace.estimate-flow,
+.app-page-estimate.app-step-0 .workspace.estimate-flow {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(1120px, calc(100% - 48px));
+  padding-top: 28px;
+}
+.app-page-estimate .estimate-flow .wizard-main-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.app-page-estimate .estimate-flow .estimate-doc-head { order: 1; }
+.app-page-estimate .estimate-flow .estimate-stage-pills { order: 2; }
+.app-page-estimate .estimate-flow .wizard-main-panel > .category-step,
+.app-page-estimate .estimate-flow .wizard-main-panel > .wizard-stage-shell { order: 3; }
+.app-page-estimate .estimate-flow .estimate-stage-footer {
+  order: 4;
+  margin: 0;
+  min-height: 0;
+  padding-top: 4px;
+  position: static;
+  border: 0;
+  background: transparent;
+}
+.app-page-estimate .estimate-flow .wizard-main-panel > .category-step,
+.app-page-estimate .estimate-flow .wizard-main-panel > .wizard-stage-shell {
+  min-height: 0;
+  padding: 28px;
+  border: 1px solid #ececec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(17, 24, 32, .04);
+}
+.estimate-doc-head, .facade-doc-head { display: flex; align-items: center; gap: 12px; }
+.estimate-doc-head > div { display: grid; gap: 3px; min-width: 0; }
+.estimate-doc-head strong { overflow: hidden; font-size: 18px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.estimate-doc-head small { display: flex; align-items: center; gap: 6px; color: #6b7280; font-size: 13px; font-weight: 550; }
+.estimate-doc-head small i { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.facade-pills button:disabled { opacity: .4; cursor: default; }
+.facade-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.facade-sheet { display: grid; gap: 18px; color: #171717; }
+.facade-doc-head { display: flex; align-items: center; gap: 12px; }
+.facade-doc-back, .facade-footer .back, .facade-footer .next { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; font: 650 14px/1 inherit; cursor: pointer; }
+.facade-doc-back { width: 40px; justify-content: center; padding: 0; border: 0; background: transparent; color: #171717; }
+.facade-doc-head > div { display: grid; gap: 3px; min-width: 0; }
+.facade-doc-head strong { overflow: hidden; font-size: 18px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.facade-doc-head small { display: flex; align-items: center; gap: 6px; color: #6b7280; font-size: 13px; font-weight: 550; }
+.facade-doc-head small i { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.facade-doc-head .plumbing-mode { margin-left: auto; }
+.facade-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.facade-pills button { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid #e6e6e6; border-radius: 999px; background: #fff; color: #3f3f46; font: 650 13px/1 inherit; cursor: pointer; }
+.facade-pills button.active { border-color: #111; background: #111; color: #fff; }
+.facade-pills button em { position: absolute; top: -7px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: #e11d2e; color: #fff; font-style: normal; font-size: 11px; font-weight: 750; }
+.facade-card { padding: 28px; border: 1px solid #ececec; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(17, 24, 32, .04); }
+.facade-card > header { margin-bottom: 22px; }
+.facade-card > header h2 { margin: 0; font-size: 16px; font-weight: 750; }
+.facade-card > header p { margin: 6px 0 0; color: #737373; font-size: 13px; }
+.facade-fields, .facade-card .plumbing-setting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; }
+.facade-card label, .facade-card .plumbing-toolkit-select { display: grid; gap: 7px; min-width: 0; }
+.facade-card label > span, .facade-card .plumbing-toolkit-select > span { color: #171717; font-size: 13px; font-weight: 700; }
+.facade-card .req { color: #e11d2e; font-style: normal; }
+.facade-card input, .facade-card textarea, .facade-card .app-select-trigger { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #171717; font: 500 14px/1.4 inherit; }
+.facade-card .app-select-trigger { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+.facade-card textarea { min-height: 96px; resize: vertical; }
+.facade-span { grid-column: 1 / -1; }
+.facade-note { display: flex; align-items: center; gap: 8px; margin: 0; color: #737373; font-size: 13px; }
+.facade-footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-top: 8px; }
+.facade-footer .back { justify-self: start; border: 1px solid #e5e5e5; background: #fff; color: #171717; }
+.facade-footer .back:disabled { opacity: .45; cursor: default; }
+.facade-footer .next { justify-self: end; border: 0; background: #111; color: #fff; }
+.facade-footer small { color: #737373; font-size: 13px; }
+.facade-card .plumbing-zone-card, .facade-card .facade-confirm { border-color: #ececec; box-shadow: none; }
+.facade-master { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.facade-zone-list, .facade-zone-editor { min-width: 0; }
+.facade-zone-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.facade-zone-row > button { display: grid; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid #cadbdf; border-radius: 10px; background: #fff; text-align: left; color: #14242b; }
+.facade-zone-row.active > button { border-color: #416b55; }
+.facade-zone-row small { color: #53666d; font-size: 11px; font-weight: 700; }
+.facade-zone-row span { display: flex; gap: 4px; }
+.facade-zone-row span button, .facade-system-actions button, .facade-confirm button, .facade-add-work > button, .facade-openings > button, .facade-line > button { height: 32px; padding: 0 8px; border: 1px solid #cadbdf; border-radius: 10px; background: #fff; color: #14242b; }
+.facade-mode-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.facade-mode-switch button, .facade-systems button { border: 1px solid #cadbdf; border-radius: 10px; background: #fff; color: #14242b; }
+.facade-mode-switch button { height: 36px; padding: 0 12px; font: 700 12px/1 inherit; }
+.facade-mode-switch button.active { border-color: #416b55; background: #f3f7f5; }
+.facade-systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.facade-systems button { display: grid; gap: 4px; min-height: 72px; padding: 10px; text-align: left; cursor: pointer; font: inherit; }
+.facade-systems button span { color: #53666d; font-size: 11px; font-weight: 650; }
+.facade-systems button.active { border-color: #111; background: #111; color: #fff; }
+.facade-systems button.active span { color: #d4d4d8; }
+.facade-systems button.active b { color: #fff; }
+.facade-wide { grid-column: 1 / -1; }
+.facade-error { color: #8d3b34; font-size: 12px; font-weight: 750; }
+.facade-confirm { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid #cadbdf; border-radius: 10px; background: #fff; }
+.facade-confirm span, .facade-system-actions, .facade-add-work, .facade-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.facade-opening, .facade-line, .facade-add-work { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(90px, .7fr)) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.facade-group { display: flex; justify-content: space-between; width: 100%; height: 40px; margin-top: 8px; padding: 0 12px; border: 1px solid #cadbdf; border-radius: 10px; background: #fff; color: #14242b; font: 750 13px/1 inherit; }
+.facade-issue { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding: 10px; border: 1px solid #cadbdf; border-radius: 10px; background: #fff; }
+.facade-issue.critical { border-color: #b4534a; }
+.facade-issue.warning { border-color: #b8883a; }
+.facade-review details { margin-top: 8px; }
+.facade-review summary { cursor: pointer; font-weight: 750; }
+@media (max-width: 860px) {
+  .facade-fields, .facade-card .plumbing-setting-grid, .facade-master, .facade-opening, .facade-line, .facade-add-work, .facade-dowels { grid-template-columns: 1fr; }
+  .facade-footer { grid-template-columns: 1fr; gap: 10px; }
+  .facade-footer small, .facade-footer .next { justify-self: start; }
+  .facade-sheet .facade-line.professional { grid-template-columns: 1fr; }
+}
+
+.facade-sheet .facade-master { grid-template-columns: 272px minmax(0, 1fr); gap: 28px; }
+.facade-sheet .facade-zone-row { margin: 0 0 8px; padding: 10px 8px 10px 14px; border: 1px solid #ececec; border-radius: 12px; background: #fff; }
+.facade-sheet .facade-zone-row.active { border-color: #111; box-shadow: inset 0 0 0 1px #111; }
+.facade-sheet .facade-zone-row > button { gap: 2px; padding: 2px 0; border: 0; background: transparent; }
+.facade-sheet .facade-zone-row > button b { font-size: 14px; font-weight: 700; }
+.facade-sheet .facade-zone-row small { color: #737373; font-size: 12px; font-weight: 600; }
+.facade-sheet .facade-zone-row span { gap: 2px; }
+.facade-sheet .facade-zone-row span button,
+.facade-sheet .facade-icon-button { width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #52525b; }
+.facade-sheet .facade-zone-row span button:hover,
+.facade-sheet .facade-icon-button:hover { background: #f4f4f5; color: #111; }
+.facade-sheet .plumbing-add-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.facade-sheet .plumbing-add-zone button { justify-content: center; height: 36px; border: 1px solid #e6e6e6; border-radius: 999px; background: #fff; color: #171717; font-size: 12px; font-weight: 650; }
+.facade-sheet .plumbing-add-zone button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.climate-sheet .plumbing-add-zone { grid-template-columns: 1fr; }
+.climate-sheet .plumbing-add-zone button { justify-content: flex-start; height: 36px; padding: 0 12px; white-space: nowrap; }
+.climate-sheet .plumbing-add-zone button svg { flex: 0 0 auto; }
+.climate-sheet .plumbing-empty,
+.joinery-sheet .plumbing-empty { min-height: 148px; border-color: #e4e4e7; background: #fafafa; color: #71717a; }
+.climate-sheet .plumbing-empty svg,
+.joinery-sheet .plumbing-empty svg { color: #a1a1aa; }
+.climate-sheet .plumbing-empty strong,
+.joinery-sheet .plumbing-empty strong { color: #18181b; font-size: 14px; font-weight: 650; }
+.joinery-sheet .facade-zone-list .plumbing-add-zone { grid-template-columns: 1fr; }
+.joinery-sheet .facade-zone-list .plumbing-add-zone button { justify-content: flex-start; height: 36px; padding: 0 12px; white-space: nowrap; }
+.joinery-sheet .facade-zone-list .plumbing-add-zone button svg { flex: 0 0 auto; }
+.joinery-sheet .joinery-extra-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.joinery-sheet .joinery-extra-add button { width: auto; white-space: nowrap; }
+.joinery-sheet .electrical-lines { display: grid; gap: 14px; margin-top: 8px; }
+.joinery-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; border-radius: 0; background: transparent; }
+.joinery-sheet .electrical-line header { display: grid; grid-template-columns: minmax(0, 1fr) 32px 32px; gap: 8px; align-items: center; }
+.joinery-sheet .electrical-line header input { min-height: 42px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 700; }
+.joinery-sheet .electrical-line header button { width: 32px; height: 42px; display: grid; place-items: center; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #52525b; cursor: pointer; }
+.joinery-sheet .electrical-line header button:last-child { color: #b54444; }
+.joinery-sheet .electrical-section-title,
+.web-sheet .electrical-section-title { margin: 18px 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.joinery-sheet .electrical-section-title h3,
+.web-sheet .electrical-section-title h3 { margin: 0; font-size: 15px; }
+.web-sheet .electrical-section-title button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: #111; font: inherit; font-weight: 650; cursor: pointer; }
+.web-sheet .facade-zone-list .plumbing-add-zone { grid-template-columns: 1fr; }
+.web-sheet .facade-zone-list .plumbing-add-zone button { justify-content: flex-start; height: 36px; padding: 0 12px; white-space: nowrap; }
+.web-sheet .facade-zone-list .plumbing-add-zone button svg { flex: 0 0 auto; }
+.web-sheet .plumbing-empty { min-height: 148px; border-color: #e4e4e7; background: #fafafa; color: #71717a; }
+.web-sheet .plumbing-empty svg { color: #a1a1aa; }
+.web-sheet .plumbing-empty strong { color: #18181b; font-size: 14px; font-weight: 650; }
+.web-sheet .web-kind-switch { display: flex; gap: 8px; margin-bottom: 16px; }
+.web-sheet .web-kind-switch button { height: 36px; padding: 0 14px; border: 1px solid #e5e5e5; border-radius: 999px; background: #fff; color: #171717; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.web-sheet .web-kind-switch button.active { border-color: #111; background: #111; color: #fff; }
+.web-sheet .facade-fields textarea { min-height: 88px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; resize: vertical; }
+.web-sheet .electrical-lines { display: grid; gap: 14px; }
+.web-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; border-radius: 0; background: transparent; }
+.web-sheet .electrical-line header { display: grid; grid-template-columns: minmax(0, 1fr) 32px 32px; gap: 8px; align-items: center; }
+.web-sheet .electrical-line header input { min-height: 42px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 700; }
+.web-sheet .electrical-line header button { width: 32px; height: 42px; display: grid; place-items: center; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #52525b; cursor: pointer; }
+.web-sheet .electrical-line header button:last-child { color: #b54444; }
+.hardware-sheet .electrical-section-title { margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hardware-sheet .electrical-section-title h3 { margin: 0; font-size: 15px; }
+.hardware-sheet .electrical-section-title button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: #111; font: inherit; font-weight: 650; cursor: pointer; }
+.hardware-sheet .facade-zone-list .plumbing-add-zone { grid-template-columns: 1fr; }
+.hardware-sheet .facade-zone-list .plumbing-add-zone button { justify-content: flex-start; height: 36px; padding: 0 12px; white-space: nowrap; }
+.hardware-sheet .facade-zone-list .plumbing-add-zone button svg { flex: 0 0 auto; }
+.hardware-sheet .plumbing-empty { min-height: 148px; border-color: #e4e4e7; background: #fafafa; color: #71717a; }
+.hardware-sheet .plumbing-empty svg { color: #a1a1aa; }
+.hardware-sheet .plumbing-empty strong { color: #18181b; font-size: 14px; font-weight: 650; }
+.hardware-sheet .facade-fields textarea { min-height: 88px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; resize: vertical; }
+.hardware-sheet .electrical-lines { display: grid; gap: 14px; }
+.hardware-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; border-radius: 0; background: transparent; }
+.hardware-sheet .electrical-line header { display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 8px; align-items: center; }
+.hardware-sheet .electrical-line header strong { font-size: 14px; }
+.hardware-sheet .electrical-line header button { width: 32px; height: 42px; display: grid; place-items: center; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #b54444; cursor: pointer; }
+.hardware-sheet .hardware-sale { margin: 0; color: #3f3f46; font-size: 13px; font-weight: 650; }
+.hardware-sheet .hardware-handover { margin-top: 18px; }
+.construction-sheet .facade-template-actions { margin-bottom: 12px; }
+.construction-sheet .facade-template-actions button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #e5e5e5; border-radius: 10px; background: #fff; cursor: pointer; }
+.construction-sheet .facade-template-actions button b { font-size: 13px; font-weight: 650; }
+.construction-sheet .construction-add-phase-row { align-items: end; margin-top: 16px; }
+.construction-sheet .construction-add-phase-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border: 0; border-radius: 10px; background: #111; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+.construction-sheet .construction-add-phase-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.construction-sheet .plumbing-empty { min-height: 148px; border-color: #e4e4e7; background: #fafafa; color: #71717a; }
+.construction-sheet .facade-fields textarea { min-height: 72px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; resize: vertical; }
+.construction-sheet .electrical-section-title { margin: 18px 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.construction-sheet .electrical-section-title h3 { margin: 0; font-size: 15px; }
+.construction-sheet .electrical-section-title button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: #111; font: inherit; font-weight: 650; cursor: pointer; }
+.construction-sheet .electrical-lines { display: grid; gap: 14px; }
+.construction-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; border-radius: 0; background: transparent; }
+.construction-sheet .electrical-line header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.construction-sheet .electrical-line header span { display: flex; gap: 6px; }
+.construction-sheet .electrical-line header button { width: 32px; height: 42px; display: grid; place-items: center; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #52525b; cursor: pointer; }
+.construction-sheet .electrical-line header button:last-child { color: #b54444; }
+.construction-sheet .construction-add-items.joinery-extra-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.construction-sheet .construction-add-items button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.construction-sheet .construction-add-items button.seed { border-color: #111; background: #111; color: #fff; }
+.construction-sheet .construction-resource-badge { grid-column: 1 / -1; justify-self: start; padding: 4px 10px; border-radius: 999px; background: #f4f4f5; font-size: 12px; font-weight: 650; color: #3f3f46; }
+.construction-sheet .hardware-sale { margin: 8px 0 0; color: #3f3f46; font-size: 13px; font-weight: 650; }
+.construction-sheet .construction-milestones-block { margin-top: 20px; }
+.construction-sheet .construction-sheet-geometry { margin-top: 16px; border-top: 1px solid #f1f1f1; padding-top: 12px; }
+.roof-sheet .facade-systems { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.roof-sheet .facade-measure-grid.roof-zone-grid { grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+.roof-sheet .roof-metrics { display: grid; grid-template-columns: repeat(4, minmax(100px, 1fr)); gap: 10px; margin-top: 12px; }
+.roof-sheet .roof-metrics label > span { color: #53666d; font-size: 11px; font-weight: 800; }
+.roof-sheet .roof-zone-technical { display: grid; grid-template-columns: repeat(2, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.roof-sheet .roof-formula { margin: 10px 0 0; color: #53666d; font-size: 12px; font-weight: 650; }
+.roof-sheet .roof-linked-qty { display: grid; gap: 6px; }
+.roof-sheet .roof-linked-qty span { color: #53666d; font-size: 11px; font-weight: 800; }
+.roof-sheet .roof-linked-qty b { font-size: 15px; color: #171717; }
+.roof-sheet .roof-positions-master { margin-bottom: 4px; }
+.roof-sheet .roof-handover-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid #f1f1f1; }
+.roof-sheet .roof-handover-block > h3 { margin: 0 0 12px; font-size: 15px; font-weight: 750; }
+.roof-sheet .plumbing-empty { min-height: 148px; border-color: #e4e4e7; background: #fafafa; color: #71717a; }
+.roof-sheet .plumbing-empty svg { color: #a1a1aa; }
+.roof-sheet .plumbing-empty strong { color: #18181b; font-size: 14px; font-weight: 650; }
+.roof-sheet .electrical-section-title { margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.roof-sheet .electrical-section-title h3 { margin: 0; font-size: 15px; }
+.roof-sheet .electrical-section-title button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: #111; font: inherit; font-weight: 650; cursor: pointer; }
+.roof-sheet .electrical-lines { display: grid; gap: 14px; }
+.roof-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; border-radius: 0; background: transparent; }
+.roof-sheet .electrical-line header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.roof-sheet .electrical-line header span { display: flex; gap: 6px; }
+.roof-sheet .electrical-line header button { width: 32px; height: 42px; display: grid; place-items: center; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #52525b; cursor: pointer; }
+.roof-sheet .construction-add-items.joinery-extra-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.roof-sheet .construction-add-items button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.roof-sheet .construction-resource-badge { grid-column: 1 / -1; justify-self: start; padding: 4px 10px; border-radius: 999px; background: #f4f4f5; font-size: 12px; font-weight: 650; color: #3f3f46; }
+.roof-sheet .facade-fields textarea { min-height: 72px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; resize: vertical; }
+@media (max-width: 900px) {
+  .roof-sheet .facade-systems { grid-template-columns: 1fr; }
+  .roof-sheet .facade-measure-grid.roof-zone-grid,
+  .roof-sheet .roof-metrics,
+  .roof-sheet .roof-zone-technical { grid-template-columns: 1fr 1fr; }
+}
+
+.paving-sheet .facade-systems { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.paving-sheet .facade-measure-grid.paving-zone-grid { grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+.paving-sheet .paving-handover-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid #f1f1f1; }
+.paving-sheet .paving-handover-block > h3 { margin: 0 0 12px; font-size: 15px; font-weight: 750; }
+.paving-sheet .paving-quantities-master { margin-bottom: 4px; }
+.paving-sheet .plumbing-zone-card.paving-zone-card > header input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; font-weight: 650; }
+.paving-sheet .paving-module-groups { display: grid; gap: 14px; margin-top: 18px; }
+.paving-sheet .paving-phase-extras { margin: 0; padding: 14px 16px; border: 1px solid #ececec; border-radius: 12px; background: #fafafa; }
+.paving-sheet .paving-phase-heading { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 750; color: #171717; }
+.paving-sheet .paving-phase-heading svg { color: #52525b; }
+.paving-sheet .paving-qty-phase { margin-top: 18px; }
+.paving-sheet .paving-qty-phase .electrical-section-title h3 { margin: 0; font-size: 15px; font-weight: 750; }
+.paving-sheet .paving-module-line { padding: 14px 0; border-bottom: 1px solid #f1f1f1; }
+.paving-sheet .paving-module-line header strong { font-size: 14px; font-weight: 700; }
+.paving-sheet .paving-module-line .finishing-calc-note { margin: 0 0 10px; }
+.paving-sheet .facade-fields.paving-qty-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 22px; }
+.paving-sheet .paving-module-line .facade-system-actions { margin-top: 10px; }
+.paving-sheet .paving-zone-pro { margin-top: 22px; }
+.paving-sheet .electrical-lines { display: grid; gap: 0; }
+.paving-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; background: transparent; }
+.paving-sheet .electrical-line header { display: block; }
+.paving-sheet .electrical-section-title { margin: 0 0 8px; }
+@media (max-width: 900px) {
+  .paving-sheet .facade-systems,
+  .paving-sheet .facade-measure-grid.paving-zone-grid,
+  .paving-sheet .facade-fields.paving-qty-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.solar-sheet .facade-systems { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.solar-sheet .facade-measure-grid.solar-zone-grid { grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+.solar-sheet .solar-handover-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid #f1f1f1; }
+.solar-sheet .solar-handover-block > h3 { margin: 0 0 12px; font-size: 15px; font-weight: 750; }
+.solar-sheet .roof-positions-master { margin-bottom: 4px; }
+.solar-sheet .plumbing-zone-card.solar-zone-card > header input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; font-weight: 650; }
+.solar-sheet .solar-zone-pro { margin-top: 22px; }
+.solar-sheet .plumbing-empty { min-height: 148px; border-color: #e4e4e7; background: #fafafa; color: #71717a; }
+.solar-sheet .plumbing-empty svg { color: #a1a1aa; }
+.solar-sheet .plumbing-empty strong { color: #18181b; font-size: 14px; font-weight: 650; }
+.solar-sheet .electrical-section-title { margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.solar-sheet .electrical-section-title h3 { margin: 0; font-size: 15px; font-weight: 750; }
+.solar-sheet .electrical-section-title button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; color: #fff; background: #111; font: inherit; font-weight: 650; cursor: pointer; }
+.solar-sheet .electrical-lines { display: grid; gap: 14px; }
+.solar-sheet .electrical-line.plumbing-route { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; padding: 14px 0; border: 0; border-bottom: 1px solid #f1f1f1; border-radius: 0; background: transparent; }
+.solar-sheet .electrical-line header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.solar-sheet .electrical-line header span { display: flex; gap: 6px; }
+.solar-sheet .electrical-line header button { width: 32px; height: 42px; display: grid; place-items: center; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #52525b; cursor: pointer; }
+.solar-sheet .construction-add-items { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.solar-sheet .construction-add-items button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.solar-sheet .facade-template-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.solar-sheet .solar-string-summary { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-top: 4px; }
+.solar-sheet .electrical-line.solar-string-invalid { border-bottom-color: #fecaca; }
+.solar-sheet .electrical-line.solar-string-invalid .finishing-calc-note em { color: #b91c1c; font-style: normal; font-weight: 650; }
+.solar-sheet .solar-price-field,
+.solar-sheet .hardware-sale { display: none; }
+.solar-sheet .facade-fields textarea { min-height: 72px; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; resize: vertical; }
+.solar-sheet .construction-milestones-block { margin-top: 22px; }
+@media (max-width: 900px) {
+  .solar-sheet .facade-systems,
+  .solar-sheet .facade-measure-grid.solar-zone-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.facade-sheet .plumbing-zone-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.facade-sheet .plumbing-zone-card > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0; padding: 0 0 16px; border: 0; background: transparent; }
+.facade-sheet .plumbing-zone-card > header > span { justify-self: end; padding: 6px 10px; border-radius: 999px; background: #f4f4f5; color: #3f3f46; font-size: 12px; font-weight: 650; }
+.facade-sheet .facade-measure-grid { grid-template-columns: 1fr 1fr; gap: 16px 22px; }
+.facade-readonly-measure output {
+  min-height: 42px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 650;
+}
+.facade-sheet .facade-mode-switch { display: flex; gap: 0; margin: 16px 0; padding: 4px; border-radius: 12px; background: #f4f4f5; }
+.facade-sheet .facade-mode-switch button { flex: 1 1 0; height: 36px; border: 0; border-radius: 9px; background: transparent; color: #3f3f46; font-weight: 650; }
+.facade-sheet .facade-mode-switch button.active { border-color: #111; background: #111; color: #fff; }
+.facade-sheet .finishing-calc-note { margin: 10px 0 0; color: #737373; font-size: 13px; line-height: 1.45; }
+.facade-sheet .facade-works .plumbing-setting-grid { margin-bottom: 8px; }
+.facade-sheet .facade-works .plumbing-setting-grid > label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.facade-sheet .facade-group { height: 44px; margin-top: 14px; padding: 0 14px; border: 1px solid #ececec; border-radius: 12px; background: #fafafa; font-weight: 700; }
+.facade-sheet .facade-group small { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #fff; color: #52525b; font-size: 12px; }
+.facade-sheet .facade-line { grid-template-columns: minmax(0, 1.5fr) 168px minmax(120px, 160px) 32px; align-items: center; gap: 16px; margin: 0; padding: 12px 4px; border-bottom: 1px solid #f1f1f1; }
+.facade-sheet .facade-line.professional { grid-template-columns: minmax(0, 1.3fr) 168px minmax(140px, 1fr) minmax(110px, 140px) 32px; }
+.facade-sheet .facade-line.finishing-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(118px, 132px) 148px minmax(100px, 1fr) minmax(88px, auto) 32px;
+  align-items: end;
+  gap: 12px 14px;
+  margin: 0;
+  padding: 12px 4px;
+  border-bottom: 1px solid #f1f1f1;
+}
+.facade-sheet .facade-line.finishing-line .plumbing-toolkit-select,
+.facade-sheet .facade-line.finishing-line .finishing-line-field,
+.facade-sheet .facade-line.finishing-line .facade-line-note {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.facade-sheet .facade-line.finishing-line .finishing-line-label,
+.facade-sheet .facade-line.finishing-line .plumbing-toolkit-select > span {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #53666d;
+}
+.facade-sheet .facade-line.finishing-line .plumbing-toolkit-select .app-select-trigger,
+.facade-sheet .facade-line.finishing-line .facade-line-note input,
+.facade-sheet .facade-line.finishing-line .facade-qty {
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+  box-sizing: border-box;
+}
+.facade-sheet .facade-line.finishing-line .plumbing-toolkit-select .app-select-trigger {
+  padding: 0 10px;
+  font-size: 13px;
+}
+.facade-sheet .facade-line.finishing-line .facade-line-note input {
+  width: 100%;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.facade-sheet .facade-line.finishing-line .facade-qty input {
+  min-height: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.facade-sheet .facade-line.finishing-line .facade-line-source {
+  grid-column: auto;
+  align-self: center;
+  padding-bottom: 11px;
+}
+.facade-sheet .facade-line.finishing-line .facade-icon-button {
+  align-self: center;
+  margin-bottom: 5px;
+}
+.estimate-flow .facade-sheet .facade-line.finishing-line .facade-qty input {
+  min-height: 0;
+  border: 0;
+  box-shadow: none;
+}
+.estimate-flow .facade-sheet .facade-line.finishing-line .facade-qty input:hover,
+.estimate-flow .facade-sheet .facade-line.finishing-line .facade-qty input:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+.facade-sheet .facade-review .facade-line:has(.facade-line-title) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.8fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid #f1f1f1;
+}
+.facade-sheet .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.facade-sheet .facade-line-title { display: grid; gap: 2px; min-width: 0; }
+.facade-sheet .facade-line-title strong { font-size: 14px; font-weight: 700; }
+.facade-sheet .facade-line-title small,
+.facade-sheet .facade-line-source { color: #737373; font-size: 12px; font-weight: 600; }
+.facade-sheet .facade-line-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.facade-sheet .facade-line-source button { height: auto; padding: 0; border: 0; background: transparent; color: #111; font-size: 12px; font-weight: 700; text-decoration: underline; }
+.facade-sheet .facade-qty { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; overflow: hidden; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; }
+.facade-sheet .facade-qty input { min-height: 40px; border: 0; border-radius: 0; }
+.facade-sheet .facade-qty b { padding: 0 10px; color: #737373; font-size: 12px; font-weight: 700; }
+.facade-sheet .facade-opening { grid-template-columns: minmax(120px, 1fr) repeat(3, minmax(90px, .7fr)) 32px; align-items: end; gap: 12px; }
+.facade-sheet .facade-add-inline,
+.facade-sheet .facade-add-work > button,
+.facade-sheet .facade-system-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #111; color: #fff; font-weight: 650; }
+.facade-sheet .facade-add-work { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-top: 16px; }
+.facade-sheet .facade-systems,
+.finishing-sheet .facade-systems { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.finishing-sheet .finishing-package-groups { display: grid; gap: 18px; margin-top: 16px; }
+.finishing-sheet .finishing-package-groups h3 { margin: 0 0 8px; color: #737373; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+@media (max-width: 860px) {
+  .finishing-sheet .facade-systems { grid-template-columns: 1fr; }
+}
+.facade-sheet .facade-systems button:not(.active),
+.finishing-sheet .facade-systems button:not(.active) {
+  min-height: 88px;
+  padding: 14px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  background: #fff;
+  color: #171717;
+}
+.facade-sheet .facade-systems button.active,
+.finishing-sheet .facade-systems button.active {
+  min-height: 88px;
+  padding: 14px;
+  border: 1px solid #111;
+  border-radius: 12px;
+  background: #111;
+  color: #fff;
+}
+.facade-sheet .facade-systems button:not(.active) span,
+.finishing-sheet .facade-systems button:not(.active) span { color: #737373; }
+.facade-sheet .facade-systems button.active span,
+.finishing-sheet .facade-systems button.active span { color: #d4d4d8; }
+.facade-sheet .facade-systems button:not(.active) b,
+.finishing-sheet .facade-systems button:not(.active) b { font-size: 13px; font-weight: 750; color: #171717; }
+.facade-sheet .facade-systems button.active b,
+.finishing-sheet .facade-systems button.active b { font-size: 13px; font-weight: 750; color: #fff; }
+.finishing-sheet .finishing-custom-items,
+.finishing-sheet .custom-items.fp-custom-items {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #f1f1f1;
+  gap: 16px;
+}
+.finishing-sheet .fp-custom-head h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 750;
+  color: #171717;
+}
+.finishing-sheet .fp-custom-head p {
+  margin: 0;
+  color: #737373;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.finishing-sheet .fp-custom-empty {
+  margin: 0;
+  color: #737373;
+  font-size: 13px;
+}
+.finishing-sheet .custom-items-works {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f1f1;
+  gap: 12px;
+}
+.finishing-sheet .custom-items-works-action {
+  display: flex;
+  justify-content: flex-start;
+}
+.facade-sheet .facade-fasteners { margin-top: 22px; padding-top: 18px; border-top: 1px solid #f1f1f1; }
+.facade-sheet .facade-fasteners h3 { margin: 0 0 12px; font-size: 15px; }
+.facade-sheet .facade-dowels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; margin-top: 14px; }
+.facade-sheet .facade-dowels > div { display: grid; gap: 8px; }
+.facade-sheet .facade-metrics,
+.facade-sheet .facade-metrics-money { display: grid; gap: 10px; margin-top: 12px; }
+.facade-sheet .facade-metrics { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); }
+.facade-sheet .facade-metrics-money { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.facade-sheet .facade-metrics span { display: grid; gap: 4px; min-height: 74px; padding: 14px; border: 1px solid #ececec; border-radius: 12px; background: #fafafa; }
+.facade-sheet .facade-metrics b { color: #111; font-size: 18px; font-weight: 750; }
+.facade-sheet .facade-metrics small { color: #737373; font-size: 12px; font-weight: 600; }
+.facade-sheet .facade-review h3 { margin: 18px 0 8px; font-size: 15px; }
+.facade-sheet .facade-issue { align-items: center; padding: 12px 14px; border-radius: 12px; }
+.facade-sheet .facade-issue button { height: 32px; padding: 0 12px; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; }
+

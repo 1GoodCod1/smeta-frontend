@@ -1,981 +1,634 @@
+import { Blocks, Building2, ClipboardCheck, Copy, Droplets, FileOutput, Layers3, ListChecks, Plus, Ruler, Shovel, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { sectionReachBlock, type CompositionSection } from '../composition';
+import type { EstimateResult, Locale } from '../types';
 import {
-  Calculator,
-  Check,
-  ChevronRight,
-  Droplets,
-  Footprints,
-  HelpCircle,
-  Layers,
-  Sparkles,
-  Truck,
-  Wrench,
-  Zap,
-} from 'lucide-react';
-import { useState } from 'react';
-import type { BlueprintConfig, Locale } from '../types';
+  applyPavingPreset,
+  collectPavingIssues,
+  createPavingZone,
+  getPavingProject,
+  migrateLegacyPavingProject,
+  pavingHasBillableWork,
+  pavingId,
+  pavingProjectMeasurements,
+  pavingProjectModules,
+  pavingSectionAdvanceBlock,
+  PAVING_MODULE_FIELDS,
+  PAVING_PRESETS,
+  type PavingModuleKey,
+  type PavingPresetKey,
+  type PavingProject,
+  type PavingQuantityKey,
+  type PavingZone,
+} from '../paving-project';
+import { SelectField } from './SelectField';
+import { mergeReviewIssues, ToolkitReviewCalculationStages, ToolkitReviewIssues, ToolkitReviewResultMoney, ToolkitReviewSection, ToolkitReviewShell } from './toolkit/CompositionReview';
+import { ToolkitCheckOption, ToolkitExtrasBlock, ToolkitFields, ToolkitSheet, ToolkitTotal, ToolkitTotalsBar } from './toolkit/ToolkitLayout';
+import { ToolkitTabs } from './toolkit/ToolkitTabs';
 
 type Props = {
   locale: Locale;
   diagnostic: Record<string, unknown>;
-  workModules: BlueprintConfig['workModules'];
-  onApplyDiagnostic: (patch: Record<string, unknown>) => void;
+  onApplyDiagnostic: (value: Record<string, unknown>) => void;
+  section: CompositionSection;
+  onSectionChange: (section: CompositionSection) => void;
+  result?: EstimateResult | null;
 };
 
-type TrafficLoad = 'pedestrian' | 'car' | 'heavy' | 'concrete';
-type PatternType = 'straight' | 'offset' | 'decorative';
+type Phase = { key: string; icon: typeof Shovel; modules: PavingModuleKey[] };
 
-const CALCULATOR_MODULE_KEYS = [
-  'excavation',
-  'geotextile',
-  'gravel',
-  'sand',
-  'concrete_base',
-  'borders',
-  'paving',
-  'compaction',
-] as const;
+const PHASES: Phase[] = [
+  { key: 'preparation', icon: Shovel, modules: ['removal', 'excavation'] },
+  { key: 'base', icon: Layers3, modules: ['geotextile', 'gravel', 'sand', 'concrete_base'] },
+  { key: 'surface', icon: Blocks, modules: ['borders', 'paving', 'steps'] },
+  { key: 'completion', icon: Droplets, modules: ['drainage', 'manholes', 'compaction'] },
+];
 
-function selectedModules(diagnostic: Record<string, unknown>): string[] {
-  return Array.isArray(diagnostic.enabledWorkModules)
-    ? diagnostic.enabledWorkModules.filter((key): key is string => typeof key === 'string')
-    : [];
-}
+const MODULE_LABELS: Record<Locale, Record<PavingModuleKey, string>> = {
+  ru: {
+    removal: 'Демонтаж покрытия', excavation: 'Земляные работы', geotextile: 'Геотекстиль', gravel: 'Щебёночное основание', sand: 'Подстилающий слой', concrete_base: 'Бетонное основание', borders: 'Бордюры', paving: 'Укладка брусчатки', steps: 'Ступени', drainage: 'Водоотвод', manholes: 'Люки и колодцы', compaction: 'Швы, уплотнение и сдача',
+  },
+  ro: {
+    removal: 'Demontarea suprafeței', excavation: 'Lucrări de terasament', geotextile: 'Geotextil', gravel: 'Strat de piatră', sand: 'Strat de poză', concrete_base: 'Pat de beton', borders: 'Borduri', paving: 'Montaj pavele', steps: 'Trepte', drainage: 'Drenaj', manholes: 'Cămine și capace', compaction: 'Rosturi, compactare și predare',
+  },
+};
 
-export function PavingToolkit({ locale, diagnostic, workModules, onApplyDiagnostic }: Props) {
-  const isRu = locale === 'ru';
-  const [activeTab, setActiveTab] = useState<'calc' | 'presets' | 'addons' | 'guide'>('calc');
-  const [appliedFeedback, setAppliedFeedback] = useState<string | null>(null);
+const PRESET_COPY: Record<Locale, Record<PavingPresetKey, [string, string]>> = {
+  ru: {
+    pedestrian_allee: ['Пешеходная дорожка', 'Щебень, песок, укладка, швы'],
+    car_parking: ['Парковка / въезд', 'Выемка, геотекстиль, основание, бордюры'],
+    full_replacement: ['Полная замена', 'Демонтаж, основание, укладка, водоотвод'],
+    resurface: ['Переукладка', 'Демонтаж, подстилающий слой, укладка'],
+    with_drainage: ['С акцентом на водоотвод', 'Лотки, люки, уплотнение'],
+  },
+  ro: {
+    pedestrian_allee: ['Alee pietonală', 'Piatră, nisip, montaj, rosturi'],
+    car_parking: ['Parcare / acces', 'Excavație, geotextil, bază, borduri'],
+    full_replacement: ['Înlocuire completă', 'Demontare, bază, montaj, drenaj'],
+    resurface: ['Remontare pavaj', 'Demontare, strat poză, montaj'],
+    with_drainage: ['Cu accent pe drenaj', 'Rigole, cămine, compactare'],
+  },
+};
 
-  // Calculator inputs
-  const currentArea = typeof diagnostic.pavementAreaM2 === 'number' && diagnostic.pavementAreaM2 > 0
-    ? diagnostic.pavementAreaM2
-    : 0;
-  const currentBorders = typeof diagnostic.borderLengthM === 'number' && diagnostic.borderLengthM > 0
-    ? diagnostic.borderLengthM
-    : 0;
-  const initiallyEnabled = selectedModules(diagnostic);
+const FIELD_LABELS: Record<Locale, Record<PavingQuantityKey, [string, string]>> = {
+  ru: {
+    oldPavingRemovalAreaM2: ['Старая брусчатка', 'м²'], oldConcreteRemovalAreaM2: ['Старый бетон', 'м²'], removalWasteM3: ['Отходы к вывозу', 'м³'],
+    mechanicalExcavationM3: ['Механизированная выемка', 'м³'], manualExcavationM3: ['Ручная выемка', 'м³'], soilHaulageM3: ['Грунт к вывозу', 'м³'], subgradePreparationAreaM2: ['Подготовка грунта', 'м²'],
+    geotextileAreaM2: ['Геотекстиль', 'м²'], gravelSupplyVolumeM3: ['Щебень к поставке', 'м³'], gravelCompactionVolumeM3: ['Щебень в уплотнённом слое', 'м³'], beddingSandVolumeM3: ['Песок/отсев к поставке', 'м³'], sandScreedingAreaM2: ['Выравнивание слоя', 'м²'],
+    concreteBaseFormworkM2: ['Опалубка', 'м²'], concreteBaseConcreteM3: ['Бетон', 'м³'], concreteBaseRebarKg: ['Арматура', 'кг'],
+    borderLengthM: ['Длина бордюров', 'м'], borderConcreteM3: ['Бетон бордюров', 'м³'], pavementAreaM2: ['Площадь укладки', 'м²'], paverSupplyAreaM2: ['Брусчатка к заказу', 'м²'], paverCutLengthM: ['Линия подрезки', 'м'],
+    stepsLengthM: ['Длина элементов ступеней', 'м'], stepFoundationConcreteM3: ['Бетон ступеней', 'м³'], stepCount: ['Количество ступеней', 'шт.'],
+    drainageChannelLengthM: ['Линейные лотки', 'м'], drainOutletCount: ['Точки отвода воды', 'шт.'], drainageConcreteM3: ['Бетон лотков', 'м³'], manholeAdjustmentCount: ['Регулировка люков', 'шт.'], manholeReplacementCount: ['Замена люков', 'шт.'],
+    jointSandAreaM2: ['Заполнение швов', 'м²'], finalCompactionAreaM2: ['Финишное уплотнение', 'м²'], cleaningAreaM2: ['Итоговая уборка', 'м²'], handoverHours: ['Контроль и сдача', 'ч'],
+  },
+  ro: {
+    oldPavingRemovalAreaM2: ['Pavaj vechi', 'm²'], oldConcreteRemovalAreaM2: ['Beton vechi', 'm²'], removalWasteM3: ['Deșeuri de evacuat', 'm³'],
+    mechanicalExcavationM3: ['Excavație mecanizată', 'm³'], manualExcavationM3: ['Excavație manuală', 'm³'], soilHaulageM3: ['Pământ de transportat', 'm³'], subgradePreparationAreaM2: ['Pregătirea terenului', 'm²'],
+    geotextileAreaM2: ['Geotextil', 'm²'], gravelSupplyVolumeM3: ['Piatră furnizată', 'm³'], gravelCompactionVolumeM3: ['Piatră compactată', 'm³'], beddingSandVolumeM3: ['Nisip/criblură furnizată', 'm³'], sandScreedingAreaM2: ['Nivelarea stratului', 'm²'],
+    concreteBaseFormworkM2: ['Cofraj', 'm²'], concreteBaseConcreteM3: ['Beton', 'm³'], concreteBaseRebarKg: ['Armătură', 'kg'],
+    borderLengthM: ['Lungime borduri', 'm'], borderConcreteM3: ['Beton pentru borduri', 'm³'], pavementAreaM2: ['Suprafață montată', 'm²'], paverSupplyAreaM2: ['Pavele comandate', 'm²'], paverCutLengthM: ['Linie de tăiere', 'm'],
+    stepsLengthM: ['Lungime elemente trepte', 'm'], stepFoundationConcreteM3: ['Beton trepte', 'm³'], stepCount: ['Număr trepte', 'buc.'],
+    drainageChannelLengthM: ['Rigole liniare', 'm'], drainOutletCount: ['Puncte evacuare', 'buc.'], drainageConcreteM3: ['Beton rigole', 'm³'], manholeAdjustmentCount: ['Reglare cămine', 'buc.'], manholeReplacementCount: ['Înlocuire cămine', 'buc.'],
+    jointSandAreaM2: ['Umplere rosturi', 'm²'], finalCompactionAreaM2: ['Compactare finală', 'm²'], cleaningAreaM2: ['Curățare finală', 'm²'], handoverHours: ['Control și predare', 'ore'],
+  },
+};
 
-  const [calcMode, setCalcMode] = useState<'area' | 'dimensions'>('area');
-  const [areaInput, setAreaInput] = useState<number>(currentArea);
-  const [lengthInput, setLengthInput] = useState<number>(0);
-  const [widthInput, setWidthInput] = useState<number>(0);
-  const [borderInput, setBorderInput] = useState<number>(currentBorders);
+const PHASE_LABELS: Record<Locale, Record<string, string>> = {
+  ru: {
+    preparation: 'Подготовка и демонтаж', base: 'Основание', surface: 'Брусчатка и элементы', completion: 'Водоотвод и завершение',
+  },
+  ro: {
+    preparation: 'Pregătire și demontare', base: 'Straturi suport', surface: 'Pavaj și elemente', completion: 'Drenaj și finalizare',
+  },
+};
 
-  const [trafficLoad, setTrafficLoad] = useState<TrafficLoad>('car');
-  const [patternType, setPatternType] = useState<PatternType>('offset');
+const STEP_COPY: Array<{ id: CompositionSection; icon: typeof Building2; ru: string; ro: string }> = [
+  { id: 1, icon: Building2, ru: 'Объект', ro: 'Obiect' },
+  { id: 2, icon: Ruler, ru: 'Зоны и замеры', ro: 'Zone și măsurători' },
+  { id: 3, icon: Layers3, ru: 'Примеры', ro: 'Exemple' },
+  { id: 4, icon: ListChecks, ru: 'Объёмы и сдача', ro: 'Cantități și predare' },
+  { id: 5, icon: FileOutput, ru: 'Проверка', ro: 'Verificare' },
+];
 
-  // Options
-  const [includeExcavation, setIncludeExcavation] = useState(initiallyEnabled.includes('excavation'));
-  const [includeGeotextile, setIncludeGeotextile] = useState(initiallyEnabled.includes('geotextile'));
-  const [includeGravel, setIncludeGravel] = useState(initiallyEnabled.includes('gravel'));
-  const [includeSand, setIncludeSand] = useState(initiallyEnabled.includes('sand'));
-  const [includeBorders, setIncludeBorders] = useState(initiallyEnabled.includes('borders'));
-  const [includePaving, setIncludePaving] = useState(initiallyEnabled.includes('paving'));
-  const [includeCompaction, setIncludeCompaction] = useState(initiallyEnabled.includes('compaction'));
+const bounded = (value: string, max = 10_000_000) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.min(max, Math.max(0, parsed)) : 0;
+};
 
-  // Addons inputs (steps & drainage)
-  const [stepCountInput, setStepCountInput] = useState<number>(0);
-  const [stepWidthInput, setStepWidthInput] = useState<number>(0);
-  const [drainLengthInput, setDrainLengthInput] = useState<number>(0);
-  const [drainOutletsInput, setDrainOutletsInput] = useState<number>(0);
+export function PavingToolkit({ locale, diagnostic, onApplyDiagnostic, section, onSectionChange, result }: Props) {
+  const ru = locale === 'ru';
+  const project = useMemo(
+    () => (diagnostic.pavingProject ? getPavingProject(diagnostic.pavingProject) : migrateLegacyPavingProject(diagnostic, locale)),
+    [diagnostic, locale],
+  );
+  const totals = pavingProjectMeasurements(project);
+  const issues = collectPavingIssues(project, ru);
+  const step = section;
+  const [selectedId, setSelectedId] = useState(project.zones[0]?.id ?? '');
+  const [zoneForPreset, setZoneForPreset] = useState(project.zones[0]?.id ?? '');
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [sectionBlockMessage, setSectionBlockMessage] = useState<string | null>(null);
+  const selected = project.zones.find((zone) => zone.id === selectedId) ?? project.zones[0];
+  const presetZone = project.zones.find((zone) => zone.id === zoneForPreset);
+  const incomplete = project.zones.filter((zone) => zone.enabledModules.includes('paving') && zone.quantities.pavementAreaM2 <= 0).length;
 
-  // Computed base area & borders
-  const effectiveArea = calcMode === 'dimensions'
-    ? Math.round(Math.max(0, lengthInput) * Math.max(0, widthInput) * 10) / 10
-    : Math.max(0, areaInput);
+  useEffect(() => {
+    if (!diagnostic.pavingProject) {
+      onApplyDiagnostic({ ...diagnostic, pavingProject: project, enabledWorkModules: pavingProjectModules(project) });
+    }
+  }, [diagnostic, onApplyDiagnostic, project]);
 
-  const measuredRectanglePerimeter = Math.round((Math.max(0, lengthInput) + Math.max(0, widthInput)) * 2 * 10) / 10;
+  useEffect(() => {
+    if (project.zones.length && !project.zones.some((zone) => zone.id === selectedId)) {
+      setSelectedId(project.zones[0]?.id ?? '');
+    }
+    if (!project.zones.some((zone) => zone.id === zoneForPreset)) {
+      setZoneForPreset(project.zones[0]?.id ?? '');
+    }
+  }, [project.zones, selectedId, zoneForPreset]);
 
-  const effectiveBorders = Math.max(0, borderInput);
+  const commit = (next: PavingProject) => onApplyDiagnostic({
+    ...diagnostic,
+    pavingProject: next,
+    enabledWorkModules: pavingProjectModules(next),
+  });
+  const patch = (next: Partial<PavingProject>) => commit({ ...project, ...next });
+  const updateZone = (id: string, next: PavingZone) => patch({ zones: project.zones.map((zone) => zone.id === id ? next : zone) });
 
-  // Thicknesses by traffic load
-  const gravelThicknessCm = trafficLoad === 'pedestrian' ? 12 : trafficLoad === 'car' ? 18 : trafficLoad === 'heavy' ? 25 : 10;
-  const sandThicknessCm = trafficLoad === 'pedestrian' ? 4 : trafficLoad === 'car' ? 5 : trafficLoad === 'heavy' ? 5 : 4;
-  const isConcreteBase = trafficLoad === 'concrete';
-
-  // Waste margin by pattern
-  const wasteMarginPct = patternType === 'straight' ? 0.05 : patternType === 'offset' ? 0.08 : 0.12;
-  const cutRatePerSqm = patternType === 'straight' ? 0.15 : patternType === 'offset' ? 0.35 : 0.75;
-
-  // Layer calculations
-  const paverSupplyArea = Math.round(effectiveArea * (1 + wasteMarginPct) * 10) / 10;
-  const paverCutLength = Math.round(effectiveArea * cutRatePerSqm * 10) / 10;
-
-  // Gravel: volume in compacted state and supplied volume with compaction factor 1.25
-  const gravelCompactedM3 = Math.round(effectiveArea * (gravelThicknessCm / 100) * 100) / 100;
-  const gravelSupplyM3 = Math.round(gravelCompactedM3 * 1.25 * 100) / 100;
-
-  // Bedding sand: supplied volume with compaction factor 1.15
-  const beddingSandM3 = Math.round(effectiveArea * (sandThicknessCm / 100) * 1.15 * 100) / 100;
-
-  // Concrete for borders foundation/lock (0.025 m3 per meter)
-  const borderConcreteM3 = Math.round(effectiveBorders * 0.025 * 100) / 100;
-
-  // Total excavation depth (cm)
-  const pavingThicknessCm = trafficLoad === 'pedestrian' ? 4 : trafficLoad === 'car' ? 6 : 8;
-  const totalSubgradeDepthCm = gravelThicknessCm + sandThicknessCm + pavingThicknessCm + (isConcreteBase ? 15 : 0);
-  const mechanicalExcavationM3 = Math.round(effectiveArea * (totalSubgradeDepthCm / 100) * 100) / 100;
-  const soilHaulageM3 = Math.round(mechanicalExcavationM3 * 1.25 * 100) / 100;
-
-  // Concrete base calculations (if selected)
-  const concreteBaseConcreteM3 = isConcreteBase ? Math.round(effectiveArea * 0.15 * 100) / 100 : 0;
-  const concreteBaseFormworkM2 = isConcreteBase ? Math.round(effectiveBorders * 0.15 * 10) / 10 : 0;
-  const concreteBaseRebarKg = isConcreteBase ? Math.round(effectiveArea * 6) : 0;
-  const hasCalculatorSelection = includeExcavation || includeGeotextile || includeGravel || includeSand
-    || includeBorders || includePaving || includeCompaction || isConcreteBase;
-  const canApplyCalculator = effectiveArea > 0 && hasCalculatorSelection;
-
-  const triggerFeedback = (message: string) => {
-    setAppliedFeedback(message);
-    window.setTimeout(() => setAppliedFeedback(null), 3500);
+  const goToSection = (target: CompositionSection) => {
+    if (target === step) return;
+    const block = sectionReachBlock(step, target, (current) => pavingSectionAdvanceBlock(project, current, ru));
+    if (block) {
+      setSectionBlockMessage(block);
+      return;
+    }
+    setSectionBlockMessage(null);
+    onSectionChange(target);
   };
 
-  const applyCalculatorToEstimate = () => {
-    if (!canApplyCalculator) return;
-    const modulesToEnable = new Set<string>();
-    const patch: Record<string, unknown> = {};
-
-    if (includeExcavation) {
-      modulesToEnable.add('excavation');
-      patch.mechanicalExcavationM3 = mechanicalExcavationM3;
-      // Manual excavation cannot be inferred from the mechanical volume.
-      patch.manualExcavationM3 = 0;
-      patch.soilHaulageM3 = soilHaulageM3;
-      patch.subgradePreparationAreaM2 = effectiveArea;
-    }
-
-    if (includeGeotextile) {
-      modulesToEnable.add('geotextile');
-      patch.geotextileAreaM2 = Math.round(effectiveArea * 1.1 * 10) / 10;
-    }
-
-    if (includeGravel) {
-      modulesToEnable.add('gravel');
-      patch.gravelSupplyVolumeM3 = gravelSupplyM3;
-      patch.gravelCompactionVolumeM3 = gravelCompactedM3;
-    }
-
-    if (includeSand) {
-      modulesToEnable.add('sand');
-      patch.beddingSandVolumeM3 = beddingSandM3;
-      patch.sandScreedingAreaM2 = effectiveArea;
-    }
-
-    if (isConcreteBase) {
-      modulesToEnable.add('concrete_base');
-      patch.concreteBaseConcreteM3 = concreteBaseConcreteM3;
-      patch.concreteBaseFormworkM2 = concreteBaseFormworkM2;
-      patch.concreteBaseRebarKg = concreteBaseRebarKg;
-    }
-
-    if (includeBorders) {
-      modulesToEnable.add('borders');
-      patch.borderLengthM = effectiveBorders;
-      patch.borderConcreteM3 = borderConcreteM3;
-    }
-
-    if (includePaving) {
-      modulesToEnable.add('paving');
-      patch.pavementAreaM2 = effectiveArea;
-      patch.paverSupplyAreaM2 = paverSupplyArea;
-      patch.paverCutLengthM = paverCutLength;
-    }
-
-    if (includeCompaction) {
-      modulesToEnable.add('compaction');
-      patch.jointSandAreaM2 = effectiveArea;
-      patch.finalCompactionAreaM2 = effectiveArea;
-      patch.cleaningAreaM2 = effectiveArea;
-      patch.handoverHours = Math.max(1, Math.round(effectiveArea / 50));
-    }
-
-    // Merge enabled modules with existing ones
-    const currentEnabled = selectedModules(diagnostic);
-    const managed = new Set<string>(CALCULATOR_MODULE_KEYS);
-    const nextEnabled = Array.from(new Set([
-      ...currentEnabled.filter((key) => !managed.has(key)),
-      ...modulesToEnable,
-    ]));
-    const nextDiagnostic: Record<string, unknown> = {
-      ...diagnostic,
-      ...patch,
-      enabledWorkModules: nextEnabled,
-    };
-
-    // An unchecked calculator option removes both its checkbox and stale values.
-    for (const module of workModules ?? []) {
-      if (!managed.has(module.key) || modulesToEnable.has(module.key)) continue;
-      for (const fieldKey of module.fieldKeys) delete nextDiagnostic[fieldKey];
-    }
-
-    onApplyDiagnostic(nextDiagnostic);
-
-    triggerFeedback(
-      isRu
-        ? `Применено! Рассчитано ${effectiveArea} м² брусчатки, ${gravelSupplyM3} м³ щебня, ${beddingSandM3} м³ песка.`
-        : `Aplicat! Calculat ${effectiveArea} m² pavaj, ${gravelSupplyM3} m³ balast, ${beddingSandM3} m³ nisip.`,
-    );
+  const addZone = (usage: PavingZone['usage'] = 'pedestrian') => {
+    const zone = createPavingZone(locale, usage);
+    const count = project.zones.filter((item) => item.usage === usage).length + 1;
+    const label = usageLabel(locale, usage);
+    zone.name = count > 1 ? `${label} ${count}` : label;
+    patch({ zones: [...project.zones, zone] });
+    setSelectedId(zone.id);
+    setZoneForPreset(zone.id);
   };
 
-  const applyPreset = (presetName: 'walkways' | 'parking' | 'heavy' | 'renovation') => {
-    const patch: Record<string, unknown> = {};
-    const modules: string[] = [];
-
-    if (presetName === 'walkways') {
-      modules.push('excavation', 'geotextile', 'gravel', 'sand', 'borders', 'paving', 'compaction');
-      patch.pavementAreaM2 = 40;
-      patch.paverSupplyAreaM2 = 42;
-      patch.paverCutLengthM = 8;
-      patch.borderLengthM = 28;
-      patch.borderConcreteM3 = 0.7;
-      patch.geotextileAreaM2 = 44;
-      patch.gravelSupplyVolumeM3 = 6;
-      patch.gravelCompactionVolumeM3 = 4.8;
-      patch.beddingSandVolumeM3 = 1.8;
-      patch.sandScreedingAreaM2 = 40;
-      patch.mechanicalExcavationM3 = 8;
-      patch.subgradePreparationAreaM2 = 40;
-      patch.soilHaulageM3 = 10;
-      patch.jointSandAreaM2 = 40;
-      patch.finalCompactionAreaM2 = 40;
-      patch.cleaningAreaM2 = 40;
-      patch.handoverHours = 1;
-      triggerFeedback(isRu ? 'Применён сценарий «Садовые дорожки и отмостка»' : 'S-a aplicat scenariul «Alei pietonale»');
-    } else if (presetName === 'parking') {
-      modules.push('excavation', 'geotextile', 'gravel', 'sand', 'borders', 'paving', 'drainage', 'compaction');
-      patch.pavementAreaM2 = 80;
-      patch.paverSupplyAreaM2 = 86.4;
-      patch.paverCutLengthM = 28;
-      patch.borderLengthM = 36;
-      patch.borderConcreteM3 = 0.9;
-      patch.geotextileAreaM2 = 88;
-      patch.gravelSupplyVolumeM3 = 20;
-      patch.gravelCompactionVolumeM3 = 16;
-      patch.beddingSandVolumeM3 = 4.6;
-      patch.sandScreedingAreaM2 = 80;
-      patch.mechanicalExcavationM3 = 24;
-      patch.subgradePreparationAreaM2 = 80;
-      patch.soilHaulageM3 = 30;
-      patch.drainageChannelLengthM = 6;
-      patch.drainOutletCount = 1;
-      patch.drainageConcreteM3 = 0.15;
-      patch.jointSandAreaM2 = 80;
-      patch.finalCompactionAreaM2 = 80;
-      patch.cleaningAreaM2 = 80;
-      patch.handoverHours = 2;
-      triggerFeedback(isRu ? 'Применён сценарий «Парковка и въезд для авто»' : 'S-a aplicat scenariul «Parcare auto»');
-    } else if (presetName === 'heavy') {
-      modules.push('excavation', 'geotextile', 'gravel', 'sand', 'concrete_base', 'borders', 'paving', 'drainage', 'compaction');
-      patch.pavementAreaM2 = 120;
-      patch.paverSupplyAreaM2 = 132;
-      patch.paverCutLengthM = 60;
-      patch.borderLengthM = 45;
-      patch.borderConcreteM3 = 1.35;
-      patch.geotextileAreaM2 = 132;
-      patch.gravelSupplyVolumeM3 = 18;
-      patch.gravelCompactionVolumeM3 = 14.4;
-      patch.concreteBaseConcreteM3 = 18;
-      patch.concreteBaseFormworkM2 = 7;
-      patch.concreteBaseRebarKg = 720;
-      patch.beddingSandVolumeM3 = 5.5;
-      patch.sandScreedingAreaM2 = 120;
-      patch.mechanicalExcavationM3 = 45;
-      patch.subgradePreparationAreaM2 = 120;
-      patch.soilHaulageM3 = 56;
-      patch.drainageChannelLengthM = 10;
-      patch.drainOutletCount = 2;
-      patch.drainageConcreteM3 = 0.25;
-      patch.jointSandAreaM2 = 120;
-      patch.finalCompactionAreaM2 = 120;
-      patch.cleaningAreaM2 = 120;
-      patch.handoverHours = 3;
-      triggerFeedback(isRu ? 'Применён сценарий «Тяжёлая площадка на бетонном основании»' : 'S-a aplicat scenariul «Platformă betonată»');
-    } else if (presetName === 'renovation') {
-      modules.push('removal', 'excavation', 'geotextile', 'gravel', 'sand', 'borders', 'paving', 'manholes', 'compaction');
-      patch.oldPavingRemovalAreaM2 = 50;
-      patch.removalWasteM3 = 6;
-      patch.pavementAreaM2 = 50;
-      patch.paverSupplyAreaM2 = 54;
-      patch.paverCutLengthM = 18;
-      patch.borderLengthM = 30;
-      patch.borderConcreteM3 = 0.75;
-      patch.geotextileAreaM2 = 55;
-      patch.gravelSupplyVolumeM3 = 9.5;
-      patch.gravelCompactionVolumeM3 = 7.5;
-      patch.beddingSandVolumeM3 = 2.9;
-      patch.sandScreedingAreaM2 = 50;
-      patch.mechanicalExcavationM3 = 8;
-      patch.subgradePreparationAreaM2 = 50;
-      patch.soilHaulageM3 = 10;
-      patch.manholeAdjustmentCount = 2;
-      patch.jointSandAreaM2 = 50;
-      patch.finalCompactionAreaM2 = 50;
-      patch.cleaningAreaM2 = 50;
-      patch.handoverHours = 2;
-      triggerFeedback(isRu ? 'Применён сценарий «Замена и реконструкция покрытия»' : 'S-a aplicat scenariul «Renovare pavaj»');
-    }
-
-    const nextDiagnostic: Record<string, unknown> = {
-      ...diagnostic,
-      enabledWorkModules: modules,
-    };
-    for (const module of workModules ?? []) {
-      for (const fieldKey of module.fieldKeys) delete nextDiagnostic[fieldKey];
-    }
-    Object.assign(nextDiagnostic, patch);
-    onApplyDiagnostic(nextDiagnostic);
-
-    setIncludeExcavation(modules.includes('excavation'));
-    setIncludeGeotextile(modules.includes('geotextile'));
-    setIncludeGravel(modules.includes('gravel'));
-    setIncludeSand(modules.includes('sand'));
-    setIncludeBorders(modules.includes('borders'));
-    setIncludePaving(modules.includes('paving'));
-    setIncludeCompaction(modules.includes('compaction'));
-  };
-
-  const applySteps = () => {
-    if (stepCountInput <= 0 || stepWidthInput <= 0) return;
-    const totalStepLength = Math.round(stepCountInput * stepWidthInput * 10) / 10;
-    const foundationConcrete = Math.round(totalStepLength * 0.25 * 0.2 * 100) / 100;
-    const currentEnabled = Array.isArray(diagnostic.enabledWorkModules)
-      ? diagnostic.enabledWorkModules.filter((k): k is string => typeof k === 'string')
-      : [];
-
-    onApplyDiagnostic({
-      ...diagnostic,
-      enabledWorkModules: Array.from(new Set([...currentEnabled, 'steps'])),
-      stepsLengthM: totalStepLength,
-      stepCount: stepCountInput,
-      stepFoundationConcreteM3: foundationConcrete,
+  const duplicateZone = (zone: PavingZone) => {
+    const id = pavingId('paving-zone');
+    patch({
+      zones: [...project.zones, {
+        ...zone,
+        id,
+        name: `${zone.name} · ${ru ? 'копия' : 'copie'}`,
+        enabledModules: [...zone.enabledModules],
+        quantities: { ...zone.quantities },
+      }],
     });
-
-    triggerFeedback(
-      isRu
-        ? `Ступени добавлены: ${totalStepLength} м ступеней, ${foundationConcrete} м³ бетона фундамента.`
-        : `Trepte adăugate: ${totalStepLength} m trepte, ${foundationConcrete} m³ beton fundație.`,
-    );
+    setSelectedId(id);
   };
 
-  const applyDrainage = () => {
-    if (drainLengthInput <= 0 || drainOutletsInput <= 0) return;
-    const concrete = Math.round(drainLengthInput * 0.025 * 100) / 100;
-    const currentEnabled = Array.isArray(diagnostic.enabledWorkModules)
-      ? diagnostic.enabledWorkModules.filter((k): k is string => typeof k === 'string')
-      : [];
-
-    onApplyDiagnostic({
-      ...diagnostic,
-      enabledWorkModules: Array.from(new Set([...currentEnabled, 'drainage'])),
-      drainageChannelLengthM: drainLengthInput,
-      drainOutletCount: drainOutletsInput,
-      drainageConcreteM3: concrete,
-    });
-
-    triggerFeedback(
-      isRu
-        ? `Водоотвод добавлен: ${drainLengthInput} м лотков, ${drainOutletsInput} точек сброса, ${concrete} м³ бетона.`
-        : `Drenaj adăugat: ${drainLengthInput} m rigole, ${drainOutletsInput} puncte evacuare.`,
-    );
+  const deleteZone = (zone: PavingZone) => {
+    patch({ zones: project.zones.filter((item) => item.id !== zone.id) });
+    setPendingDelete(null);
   };
+
+  const applyPreset = (key: PavingPresetKey) => {
+    if (!presetZone) return;
+    updateZone(presetZone.id, applyPavingPreset(presetZone, key));
+  };
+
+  const zoneSidebar = (showModuleCount: boolean) => project.zones.map((zone, index) => (
+    <div key={zone.id} className={`facade-zone-row ${zone.id === selected?.id ? 'active' : ''}`}>
+      <button type="button" onClick={() => setSelectedId(zone.id)}>
+        <b>{zone.name}</b>
+        <small>
+          {money(zone.quantities.pavementAreaM2)} m²
+          {showModuleCount ? ` · ${zone.enabledModules.length} ${ru ? 'эт.' : 'et.'}` : ''}
+        </small>
+      </button>
+      <span>
+        <button type="button" disabled={index === 0} onClick={() => patch({ zones: move(project.zones, index, index - 1) })} aria-label={ru ? 'Выше' : 'Mai sus'}>↑</button>
+        <button type="button" disabled={index === project.zones.length - 1} onClick={() => patch({ zones: move(project.zones, index, index + 1) })} aria-label={ru ? 'Ниже' : 'Mai jos'}>↓</button>
+        <button type="button" onClick={() => duplicateZone(zone)} aria-label={ru ? 'Дублировать зону' : 'Duplică zona'}><Copy size={14} /></button>
+        <button type="button" onClick={() => setPendingDelete(zone.id)} aria-label={ru ? 'Удалить зону' : 'Șterge zona'}><Trash2 size={14} /></button>
+      </span>
+    </div>
+  ));
 
   return (
-    <section className="paving-toolkit-container" aria-label="Инструменты для укладки брусчатки">
-      <div className="toolkit-header">
-        <div className="toolkit-title-group">
-          <div className="toolkit-icon-badge">
-            <Wrench size={18} />
-          </div>
-          <div>
-            <h3>{isRu ? 'Инструменты сметчика: Укладка брусчатки' : 'Instrumente devizier: Montaj pavaj'}</h3>
-            <p>{isRu ? 'Калькулятор пирога основания, готовые сценарии и нормы расхода' : 'Calculator straturi suport, scenarii rapide și norme tehnice'}</p>
-          </div>
-        </div>
-        <div className="toolkit-tabs">
-          <button
-            type="button"
-            className={`toolkit-tab-btn ${activeTab === 'calc' ? 'active' : ''}`}
-            onClick={() => setActiveTab('calc')}
-          >
-            <Calculator size={15} />
-            <span>{isRu ? 'Калькулятор пирога' : 'Calculator straturi'}</span>
-          </button>
-          <button
-            type="button"
-            className={`toolkit-tab-btn ${activeTab === 'presets' ? 'active' : ''}`}
-            onClick={() => setActiveTab('presets')}
-          >
-            <Zap size={15} />
-            <span>{isRu ? 'Готовые сценарии' : 'Scenarii rapide'}</span>
-          </button>
-          <button
-            type="button"
-            className={`toolkit-tab-btn ${activeTab === 'addons' ? 'active' : ''}`}
-            onClick={() => setActiveTab('addons')}
-          >
-            <Footprints size={15} />
-            <span>{isRu ? 'Ступени и водоотвод' : 'Trepte & Drenaj'}</span>
-          </button>
-          <button
-            type="button"
-            className={`toolkit-tab-btn ${activeTab === 'guide' ? 'active' : ''}`}
-            onClick={() => setActiveTab('guide')}
-          >
-            <HelpCircle size={15} />
-            <span>{isRu ? 'Нормы расхода' : 'Ghid & Norme'}</span>
-          </button>
-        </div>
-      </div>
-
-      {appliedFeedback && (
-        <div className="toolkit-feedback-toast" role="status">
-          <Check size={16} />
-          <span>{appliedFeedback}</span>
-        </div>
+    <ToolkitSheet className="paving-sheet">
+      <ToolkitTabs
+        locale={locale}
+        tabs={STEP_COPY}
+        step={step}
+        issues={issues}
+        blockMessage={sectionBlockMessage}
+        reachBlock={(target) => sectionReachBlock(step, target, (current) => pavingSectionAdvanceBlock(project, current, ru))}
+        onSelect={goToSection}
+        onBlocked={setSectionBlockMessage}
+      />
+      {step >= 2 && step <= 4 && (
+        <ToolkitTotalsBar>
+          <ToolkitTotal value={project.zones.length} label={ru ? 'зон' : 'zone'} />
+          <ToolkitTotal value={money(totals.pavementAreaM2)} label={ru ? 'м² укладки' : 'm² montaj'} accent />
+          <ToolkitTotal value={pavingProjectModules(project).length} label={ru ? 'этапов' : 'etape'} />
+          <ToolkitTotal value={incomplete} label={ru ? 'без площади' : 'fără suprafață'} />
+        </ToolkitTotalsBar>
       )}
-
-      {activeTab === 'calc' && (
-        <div className="toolkit-body">
-          <div className="toolkit-grid">
-            {/* Left Column: Parameters */}
-            <div className="toolkit-column">
-              <h4 className="toolkit-subheading">
-                <Layers size={15} />
-                <span>{isRu ? '1. Геометрия участка и бордюров' : '1. Geometria suprafeței'}</span>
-              </h4>
-
-              <div className="toolkit-mode-selector">
-                <button
-                  type="button"
-                  className={`mode-btn ${calcMode === 'area' ? 'active' : ''}`}
-                  onClick={() => setCalcMode('area')}
-                >
-                  {isRu ? 'Площадь напрямую (м²)' : 'Suprafață directă (m²)'}
-                </button>
-                <button
-                  type="button"
-                  className={`mode-btn ${calcMode === 'dimensions' ? 'active' : ''}`}
-                  onClick={() => setCalcMode('dimensions')}
-                >
-                  {isRu ? 'Размеры (Длина × Ширина)' : 'Dimensiuni (Lungime × Lățime)'}
-                </button>
+      <article className="facade-card">
+        {step === 1 && <ObjectStep project={project} locale={locale} onChange={patch} />}
+        {step === 2 && (
+          <div className="facade-master">
+            <aside className="facade-zone-list">
+              {zoneSidebar(false)}
+              <div className="plumbing-add-zone">
+                <button type="button" onClick={() => addZone('pedestrian')}><Plus size={14} />{ru ? 'Дорожка' : 'Alee'}</button>
+                <button type="button" onClick={() => addZone('car')}><Plus size={14} />{ru ? 'Парковка' : 'Parcare'}</button>
+                <button type="button" onClick={() => addZone('mixed')}><Plus size={14} />{ru ? 'Другая зона' : 'Altă zonă'}</button>
               </div>
-
-              {calcMode === 'area' ? (
-                <div className="toolkit-field-row">
-                  <label className="toolkit-input-label">
-                    <span>{isRu ? 'Площадь мощения (м²)' : 'Suprafață pavaj (m²)'}</span>
-                    <input
-                      type="number"
-                      min={1}
-                      step="any"
-                      value={areaInput}
-                      onChange={(e) => setAreaInput(Number(e.target.value) || 0)}
-                    />
-                  </label>
-                </div>
+            </aside>
+            <div className="facade-zone-editor">
+              {selected ? (
+                <ZoneGeometryEditor zone={selected} locale={locale} onChange={(next) => updateZone(selected.id, next)} />
               ) : (
-                <div className="toolkit-field-row-double">
-                  <label className="toolkit-input-label">
-                    <span>{isRu ? 'Длина (м)' : 'Lungime (m)'}</span>
-                    <input
-                      type="number"
-                      min={0.5}
-                      step="any"
-                      value={lengthInput}
-                      onChange={(e) => setLengthInput(Number(e.target.value) || 0)}
-                    />
-                  </label>
-                  <label className="toolkit-input-label">
-                    <span>{isRu ? 'Ширина (м)' : 'Lățime (m)'}</span>
-                    <input
-                      type="number"
-                      min={0.5}
-                      step="any"
-                      value={widthInput}
-                      onChange={(e) => setWidthInput(Number(e.target.value) || 0)}
-                    />
-                  </label>
-                </div>
+                <div className="plumbing-empty"><Blocks size={30} /><strong>{ru ? 'Добавьте первую зону' : 'Adăugați prima zonă'}</strong></div>
               )}
-
-              <div className="toolkit-field-row border-calc-row">
-                <label className="toolkit-input-label">
-                  <div className="label-with-action">
-                    <span>{isRu ? 'Длина бордюров (пог. м)' : 'Lungime borduri (m)'}</span>
-                    {calcMode === 'dimensions' && measuredRectanglePerimeter > 0 && (
-                      <button
-                        type="button"
-                        className="calc-helper-link"
-                        onClick={() => setBorderInput(measuredRectanglePerimeter)}
-                        title={isRu ? 'Периметр прямоугольника по введённым размерам' : 'Perimetrul dreptunghiului din dimensiunile introduse'}
-                      >
-                        {isRu ? `Взять периметр (${measuredRectanglePerimeter} м)` : `Preia perimetrul (${measuredRectanglePerimeter} m)`}
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={borderInput}
-                    onChange={(e) => setBorderInput(Number(e.target.value) || 0)}
-                  />
-                </label>
-              </div>
-
-              <h4 className="toolkit-subheading mt-3">
-                <Truck size={15} />
-                <span>{isRu ? '2. Назначение и тип нагрузки' : '2. Destinație și sarcină'}</span>
-              </h4>
-
-              <div className="toolkit-load-cards">
-                <button
-                  type="button"
-                  className={`load-card ${trafficLoad === 'pedestrian' ? 'active' : ''}`}
-                  onClick={() => setTrafficLoad('pedestrian')}
-                >
-                  <b>🚶 {isRu ? 'Пешеходная' : 'Pietonal'}</b>
-                  <small>{isRu ? 'Щебень 12 см · Песок 4 см · Плитка 4 см' : 'Piatră 12cm · Nisip 4cm'}</small>
-                </button>
-                <button
-                  type="button"
-                  className={`load-card ${trafficLoad === 'car' ? 'active' : ''}`}
-                  onClick={() => setTrafficLoad('car')}
-                >
-                  <b>🚗 {isRu ? 'Легковой авто' : 'Auto ușor'}</b>
-                  <small>{isRu ? 'Щебень 18 см · Песок 5 см · Брусчатка 6 см' : 'Piatră 18cm · Nisip 5cm'}</small>
-                </button>
-                <button
-                  type="button"
-                  className={`load-card ${trafficLoad === 'heavy' ? 'active' : ''}`}
-                  onClick={() => setTrafficLoad('heavy')}
-                >
-                  <b>🚛 {isRu ? 'Грузовой' : 'Trafic greu'}</b>
-                  <small>{isRu ? 'Щебень 25 см · Песок 5 см · Брусчатка 8 см' : 'Piatră 25cm · Nisip 5cm'}</small>
-                </button>
-                <button
-                  type="button"
-                  className={`load-card ${trafficLoad === 'concrete' ? 'active' : ''}`}
-                  onClick={() => setTrafficLoad('concrete')}
-                >
-                  <b>🏗️ {isRu ? 'Бетонная плита' : 'Pat beton'}</b>
-                  <small>{isRu ? 'Монолит 15 см · Арматура · Подушка' : 'Beton 15cm armat'}</small>
-                </button>
-              </div>
-
-              <h4 className="toolkit-subheading mt-3">
-                <Sparkles size={15} />
-                <span>{isRu ? '3. Схема раскладки и подрезка' : '3. Model montaj & tăieri'}</span>
-              </h4>
-
-              <div className="toolkit-pattern-buttons">
-                <button
-                  type="button"
-                  className={`pattern-btn ${patternType === 'straight' ? 'active' : ''}`}
-                  onClick={() => setPatternType('straight')}
-                >
-                  <span>{isRu ? 'Прямая укладка (+5% запас)' : 'Liniar (+5% rezervă)'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`pattern-btn ${patternType === 'offset' ? 'active' : ''}`}
-                  onClick={() => setPatternType('offset')}
-                >
-                  <span>{isRu ? 'Кирпичик / Ёлочка (+8% запас)' : 'Întrețesut (+8% rezervă)'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`pattern-btn ${patternType === 'decorative' ? 'active' : ''}`}
-                  onClick={() => setPatternType('decorative')}
-                >
-                  <span>{isRu ? 'Радиус / Диагональ (+12% запас)' : 'Diagonal / Decorativ (+12%)'}</span>
-                </button>
-              </div>
+              {pendingDelete && (
+                <DeleteNotice
+                  locale={locale}
+                  zone={project.zones.find((zone) => zone.id === pendingDelete)}
+                  onCancel={() => setPendingDelete(null)}
+                  onConfirm={() => {
+                    const zone = project.zones.find((row) => row.id === pendingDelete);
+                    if (zone) deleteZone(zone);
+                  }}
+                />
+              )}
             </div>
-
-            {/* Right Column: Live Calculated Breakdown */}
-            <div className="toolkit-column summary-column">
-              <h4 className="toolkit-subheading">
-                <Calculator size={15} />
-                <span>{isRu ? 'Расчёт материалов и объёмов пирога' : 'Calcul materiale & volume'}</span>
-              </h4>
-
-              <div className="toolkit-summary-cards">
-                <div className="summary-item">
-                  <div className="item-icon bg-blue">🧱</div>
-                  <div className="item-details">
-                    <span>{isRu ? 'Брусчатка к заказу' : 'Pavele comandate'}</span>
-                    <strong>{paverSupplyArea} м²</strong>
-                    <small>{isRu ? `Укладка ${effectiveArea} м² + запас ${(wasteMarginPct * 100).toFixed(0)}%` : `Suprafață ${effectiveArea} m² + rezervă`}</small>
-                  </div>
-                </div>
-
-                <div className="summary-item">
-                  <div className="item-icon bg-amber">🪨</div>
-                  <div className="item-details">
-                    <span>{isRu ? 'Щебёночное основание' : 'Balast / Piatră spartă'}</span>
-                    <strong>{gravelSupplyM3} м³</strong>
-                    <small>{isRu ? `Слой ${gravelThicknessCm} см, в уплотнении ${gravelCompactedM3} м³ (k=1.25)` : `Grosime ${gravelThicknessCm} cm`}</small>
-                  </div>
-                </div>
-
-                <div className="summary-item">
-                  <div className="item-icon bg-yellow">🏖️</div>
-                  <div className="item-details">
-                    <span>{isRu ? 'Песок подстилающий' : 'Nisip de poză'}</span>
-                    <strong>{beddingSandM3} м³</strong>
-                    <small>{isRu ? `Слой ${sandThicknessCm} см под укладку брусчатки` : `Strat ${sandThicknessCm} cm`}</small>
-                  </div>
-                </div>
-
-                <div className="summary-item">
-                  <div className="item-icon bg-slate">🚧</div>
-                  <div className="item-details">
-                    <span>{isRu ? 'Бордюры и бетонный замок' : 'Borduri & Beton'}</span>
-                    <strong>{effectiveBorders} м / {borderConcreteM3} м³</strong>
-                    <small>{isRu ? 'Бетонный упор 0.025 м³/п.м' : 'Reazem beton 0.025 m³/m'}</small>
-                  </div>
-                </div>
-
-                <div className="summary-item">
-                  <div className="item-icon bg-emerald">🚜</div>
-                  <div className="item-details">
-                    <span>{isRu ? 'Земляные работы (корыто)' : 'Săpături & Terasamente'}</span>
-                    <strong>{mechanicalExcavationM3} м³</strong>
-                    <small>{isRu ? `Глубина корыта ~${totalSubgradeDepthCm} см, вывоз ${soilHaulageM3} м³` : `Adâncime ~${totalSubgradeDepthCm} cm`}</small>
-                  </div>
-                </div>
-
-                {isConcreteBase && (
-                  <div className="summary-item">
-                    <div className="item-icon bg-indigo">🏗️</div>
-                    <div className="item-details">
-                      <span>{isRu ? 'Бетонное монолитное основание' : 'Pat beton armat'}</span>
-                      <strong>{concreteBaseConcreteM3} м³ бетон / {concreteBaseRebarKg} кг арматура</strong>
-                      <small>{isRu ? `Плита 15 см, опалубка ${concreteBaseFormworkM2} м²` : 'Grosime 15 cm'}</small>
-                    </div>
-                  </div>
+          </div>
+        )}
+        {step === 3 && (
+          <section className="facade-system-step">
+            <div className="plumbing-setting-grid">
+              <ToolkitSelect
+                label={ru ? 'Зона для примера' : 'Zona pentru exemplu'}
+                value={zoneForPreset}
+                options={project.zones.map((zone) => [zone.id, zone.name] as const)}
+                onChange={setZoneForPreset}
+              />
+            </div>
+            <p className="finishing-calc-note">
+              {ru
+                ? 'Примеры добавляют этапы работ к выбранной зоне. Уже включённые этапы не отключаются.'
+                : 'Exemplele adaugă etape de lucru zonei selectate. Etapele deja activate rămân.'}
+            </p>
+            <div className="facade-systems">
+              {(Object.keys(PAVING_PRESETS) as PavingPresetKey[]).map((key) => (
+                <button key={key} type="button" disabled={!presetZone} onClick={() => applyPreset(key)}>
+                  <b>{PRESET_COPY[locale][key][0]}</b>
+                  <span>{PRESET_COPY[locale][key][1]}</span>
+                </button>
+              ))}
+            </div>
+            {!project.zones.length && (
+              <div className="plumbing-empty"><Layers3 size={30} /><strong>{ru ? 'Сначала добавьте зону' : 'Adăugați mai întâi o zonă'}</strong></div>
+            )}
+          </section>
+        )}
+        {step === 4 && (
+          <>
+            <div className="facade-master paving-quantities-master">
+              <aside className="facade-zone-list">{zoneSidebar(true)}</aside>
+              <div className="facade-zone-editor">
+                {selected ? (
+                  <ZoneQuantitiesEditor
+                    zone={selected}
+                    mode={project.mode}
+                    locale={locale}
+                    onChange={(next) => updateZone(selected.id, next)}
+                  />
+                ) : (
+                  <div className="plumbing-empty"><ListChecks size={30} /><strong>{ru ? 'Добавьте зону на шаге «Зоны»' : 'Adăugați o zonă la pasul „Zone”'}</strong></div>
                 )}
               </div>
-
-              <div className="toolkit-options-toggles">
-                <span className="toggles-header">{isRu ? 'Включаемые разделы в смету:' : 'Module incluse în deviz:'}</span>
-                <div className="toggles-row">
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includeExcavation} onChange={(e) => setIncludeExcavation(e.target.checked)} />
-                    <span>{isRu ? 'Земляные работы' : 'Săpături'}</span>
-                  </label>
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includeGeotextile} onChange={(e) => setIncludeGeotextile(e.target.checked)} />
-                    <span>{isRu ? 'Геотекстиль' : 'Geotextil'}</span>
-                  </label>
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includeGravel} onChange={(e) => setIncludeGravel(e.target.checked)} />
-                    <span>{isRu ? 'Щебень' : 'Piatră'}</span>
-                  </label>
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includeSand} onChange={(e) => setIncludeSand(e.target.checked)} />
-                    <span>{isRu ? 'Песок' : 'Nisip'}</span>
-                  </label>
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includeBorders} onChange={(e) => setIncludeBorders(e.target.checked)} />
-                    <span>{isRu ? 'Бордюры' : 'Borduri'}</span>
-                  </label>
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includePaving} onChange={(e) => setIncludePaving(e.target.checked)} />
-                    <span>{isRu ? 'Брусчатка' : 'Montaj'}</span>
-                  </label>
-                  <label className="toggle-chip">
-                    <input type="checkbox" checked={includeCompaction} onChange={(e) => setIncludeCompaction(e.target.checked)} />
-                    <span>{isRu ? 'Трамбовка & Швы' : 'Rosturi'}</span>
-                  </label>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="toolkit-apply-btn"
-                onClick={applyCalculatorToEstimate}
-                disabled={!canApplyCalculator}
-              >
-                <Check size={18} />
-                <span>{isRu ? 'Применить расчёт в смету' : 'Aplică calculul în deviz'}</span>
-              </button>
             </div>
-          </div>
-        </div>
-      )}
+            {project.mode === 'pro' && <DocumentsStep project={project} locale={locale} onChange={patch} />}
+          </>
+        )}
+        {step === 5 && <PavingReview project={project} locale={locale} result={result} onJump={goToSection} />}
+      </article>
+      <p className="finishing-calc-note">
+        {ru
+          ? 'Объёмы вводятся здесь; цены за единицы — на шаге «Цены».'
+          : 'Cantitățile se introduc aici; prețurile unitare — la pasul „Prețuri”.'}
+      </p>
+    </ToolkitSheet>
+  );
+}
 
-      {activeTab === 'presets' && (
-        <div className="toolkit-body">
-          <div className="presets-grid">
-            <div className="preset-card">
-              <div className="preset-card-header">
-                <span className="preset-icon">🏡</span>
-                <div>
-                  <h4>{isRu ? 'Садовые дорожки и отмостка' : 'Alei pietonale & trotuar'}</h4>
-                  <small>{isRu ? 'Пешеходная зона · 40 м² мощения · 28 м бордюра' : 'Pietonal · 40 m² pavaj · 28 m bordură'}</small>
-                </div>
-              </div>
-              <ul className="preset-features">
-                <li>✓ {isRu ? 'Щебёночное основание 12 см (6 м³ поставка)' : 'Piatră spartă 12 cm'}</li>
-                <li>✓ {isRu ? 'Песчаная подушка 4 см (1.8 м³)' : 'Nisip de poză 4 cm'}</li>
-                <li>✓ {isRu ? 'Геотекстиль 44 м² с нахлёстами' : 'Geotextil 44 m²'}</li>
-                <li>✓ {isRu ? 'Тротуарный бордюр на бетонный замок 0.7 м³' : 'Borduri cu beton de poză'}</li>
-                <li>✓ {isRu ? 'Брусчатка 40 мм (заказ 42 м²)' : 'Pavele 40 mm'}</li>
-                <li>✓ {isRu ? 'Просыпка швов и вибротрамбовка' : 'Umplere rosturi și compactare'}</li>
-              </ul>
-              <button
-                type="button"
-                className="preset-apply-btn"
-                onClick={() => applyPreset('walkways')}
-              >
-                <span>{isRu ? 'Применить сценарий' : 'Aplică scenariul'}</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
+function ObjectStep({ project, locale, onChange }: { project: PavingProject; locale: Locale; onChange: (patch: Partial<PavingProject>) => void }) {
+  const ru = locale === 'ru';
+  return (
+    <ToolkitFields>
+      <Text label={ru ? 'Объект' : 'Obiect'} value={project.title} onChange={(title) => onChange({ title })} />
+      <Text label={ru ? 'Адрес / объект' : 'Adresă / obiect'} value={project.location} onChange={(location) => onChange({ location })} />
+      <ToolkitSelect
+        label={ru ? 'Сценарий' : 'Scenariu'}
+        value={project.workType}
+        options={ru
+          ? [['new', 'Новое мощение'], ['replacement', 'Полная замена'], ['repair', 'Частичный ремонт'], ['relaying', 'Переукладка существующей']]
+          : [['new', 'Pavaj nou'], ['replacement', 'Înlocuire completă'], ['repair', 'Reparație parțială'], ['relaying', 'Remontarea pavajului existent']]}
+        onChange={(workType) => onChange({ workType: workType as PavingProject['workType'] })}
+      />
+      <Text label={ru ? 'Населённый пункт' : 'Localitate'} value={project.locality} onChange={(locality) => onChange({ locality })} />
+      <Num label={ru ? 'Выезд за город, км' : 'Deplasare în afara orașului, km'} value={project.outsideCityKm} onChange={(outsideCityKm) => onChange({ outsideCityKm })} />
+      <ToolkitSelect
+        label={ru ? 'Основание для количеств' : 'Sursa cantităților'}
+        value={project.measurementStatus}
+        options={documentStatusOptions(locale)}
+        onChange={(measurementStatus) => onChange({ measurementStatus: measurementStatus as PavingProject['measurementStatus'] })}
+      />
+    </ToolkitFields>
+  );
+}
 
-            <div className="preset-card highlighted">
-              <div className="preset-card-badge">{isRu ? 'Популярный' : 'Popular'}</div>
-              <div className="preset-card-header">
-                <span className="preset-icon">🚗</span>
-                <div>
-                  <h4>{isRu ? 'Парковка и заезд для автомобиля' : 'Parcare & acces auto'}</h4>
-                  <small>{isRu ? 'Легковой автотранспорт · 80 м² мощения · 36 м бордюра' : 'Auto ușor · 80 m² · 36 m bordură'}</small>
-                </div>
-              </div>
-              <ul className="preset-features">
-                <li>✓ {isRu ? 'Усиленный щебень 18-20 см (20 м³ поставка)' : 'Piatră compactată 18-20 cm'}</li>
-                <li>✓ {isRu ? 'Песчаная подушка 5 см (4.6 м³)' : 'Nisip 5 cm'}</li>
-                <li>✓ {isRu ? 'Плотный дорожный геотекстиль 88 м²' : 'Geotextil dens 88 m²'}</li>
-                <li>✓ {isRu ? 'Бордюры с бетонным замком 0.9 м³' : 'Borduri reazem beton'}</li>
-                <li>✓ {isRu ? 'Брусчатка 60 мм (заказ 86.4 м²)' : 'Pavele 60 mm (86.4 m²)'}</li>
-                <li>✓ {isRu ? 'Линейный водоотвод 6 м с дождеприёмником' : 'Rigolă 6 m cu evacuare'}</li>
-                <li>✓ {isRu ? 'Виброплита с полиуретановым ковриком' : 'Compactare mecanică'}</li>
-              </ul>
-              <button
-                type="button"
-                className="preset-apply-btn"
-                onClick={() => applyPreset('parking')}
-              >
-                <span>{isRu ? 'Применить сценарий' : 'Aplică scenariul'}</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="preset-card">
-              <div className="preset-card-header">
-                <span className="preset-icon">🏗️</span>
-                <div>
-                  <h4>{isRu ? 'Тяжёлая площадка (бетонное основание)' : 'Platformă betonată (trafic greu)'}</h4>
-                  <small>{isRu ? 'Грузовой транспорт · 120 м² · Монолитная плита' : 'Camioane · 120 m² · Pat beton armat'}</small>
-                </div>
-              </div>
-              <ul className="preset-features">
-                <li>✓ {isRu ? 'Монолитная бетонная плита 15 см (18 м³ бетона)' : 'Beton armat 15 cm'}</li>
-                <li>✓ {isRu ? 'Армирование плиты (720 кг арматуры)' : 'Armătură 720 kg'}</li>
-                <li>✓ {isRu ? 'Опалубка по контуру 7 м²' : 'Cofraj perimetral'}</li>
-                <li>✓ {isRu ? 'Щебёночная подушка под бетоном 18 м³' : 'Strat piatră sub beton'}</li>
-                <li>✓ {isRu ? 'Дорожный бордюр 45 м с замком 1.35 м³' : 'Borduri carosabile'}</li>
-                <li>✓ {isRu ? 'Брусчатка 80 мм (заказ 132 м²)' : 'Pavele 80 mm (132 m²)'}</li>
-                <li>✓ {isRu ? 'Усиленный водоотвод 10 м' : 'Drenaj carosabil 10 m'}</li>
-              </ul>
-              <button
-                type="button"
-                className="preset-apply-btn"
-                onClick={() => applyPreset('heavy')}
-              >
-                <span>{isRu ? 'Применить сценарий' : 'Aplică scenariul'}</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="preset-card">
-              <div className="preset-card-header">
-                <span className="preset-icon">🔄</span>
-                <div>
-                  <h4>{isRu ? 'Замена старого покрытия' : 'Renovare pavaj existent'}</h4>
-                  <small>{isRu ? 'Демонтаж · 50 м² · Регулировка люков' : 'Demontare 50 m² · Ajustare cămine'}</small>
-                </div>
-              </div>
-              <ul className="preset-features">
-                <li>✓ {isRu ? 'Демонтаж старой плитки/асфальта 50 м²' : 'Demontare suprafață 50 m²'}</li>
-                <li>✓ {isRu ? 'Вывоз строительного мусора 6 м³' : 'Evacuare deșeuri 6 m³'}</li>
-                <li>✓ {isRu ? 'Коррекция корыта и укладка геотекстиля' : 'Pregătire teren și geotextil'}</li>
-                <li>✓ {isRu ? 'Свежая подушка: щебень 9.5 м³ + песок 2.9 м³' : 'Straturi suport refăcute'}</li>
-                <li>✓ {isRu ? 'Новые бордюры 30 м и брусчатка 54 м²' : 'Borduri noi și pavele'}</li>
-                <li>✓ {isRu ? 'Регулировка 2 люков/колодцев в уровень' : 'Reglare 2 cămine la cotă'}</li>
-              </ul>
-              <button
-                type="button"
-                className="preset-apply-btn"
-                onClick={() => applyPreset('renovation')}
-              >
-                <span>{isRu ? 'Применить сценарий' : 'Aplică scenariul'}</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'addons' && (
-        <div className="toolkit-body">
-          <div className="addons-grid">
-            {/* Steps Calculator */}
-            <div className="addon-tool-card">
-              <div className="addon-header">
-                <div className="item-icon bg-indigo">🪜</div>
-                <div>
-                  <h4>{isRu ? 'Калькулятор ступеней из брусчатки' : 'Calculator trepte din pavaj'}</h4>
-                  <p>{isRu ? 'Расчёт длины ступеней и бетона фундамента' : 'Calcul lungime trepte și fundație'}</p>
-                </div>
-              </div>
-
-              <div className="addon-inputs">
-                <label className="toolkit-input-label">
-                  <span>{isRu ? 'Количество ступеней' : 'Număr trepte'}</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={stepCountInput}
-                    onChange={(e) => setStepCountInput(Math.max(0, Number(e.target.value) || 0))}
-                  />
-                </label>
-                <label className="toolkit-input-label">
-                  <span>{isRu ? 'Ширина лестницы / марша (м)' : 'Lățime treaptă (m)'}</span>
-                  <input
-                    type="number"
-                    min={0.5}
-                    step="0.1"
-                    value={stepWidthInput}
-                    onChange={(e) => setStepWidthInput(Math.max(0, Number(e.target.value) || 0))}
-                  />
-                </label>
-              </div>
-
-              <div className="addon-calc-result">
-                <div>
-                  <span>{isRu ? 'Общая длина ступеней:' : 'Lungime totală trepte:'}</span>
-                  <b>{Math.round(stepCountInput * stepWidthInput * 10) / 10} м</b>
-                </div>
-                <div>
-                  <span>{isRu ? 'Бетон фундамента ступеней:' : 'Beton fundație:'}</span>
-                  <b>{Math.round(stepCountInput * stepWidthInput * 0.25 * 0.2 * 100) / 100} м³</b>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="addon-apply-btn"
-                onClick={applySteps}
-                disabled={stepCountInput <= 0 || stepWidthInput <= 0}
-              >
-                <Check size={16} />
-                <span>{isRu ? 'Добавить ступени в смету' : 'Adaugă trepte în deviz'}</span>
-              </button>
-            </div>
-
-            {/* Drainage Calculator */}
-            <div className="addon-tool-card">
-              <div className="addon-header">
-                <div className="item-icon bg-cyan">
-                  <Droplets size={20} />
-                </div>
-                <div>
-                  <h4>{isRu ? 'Калькулятор водоотвода и ливнёвки' : 'Calculator rigole & drenaj'}</h4>
-                  <p>{isRu ? 'Линейные лотки, точки сброса и бетонная обойма' : 'Rigole liniare și puncte evacuare'}</p>
-                </div>
-              </div>
-
-              <div className="addon-inputs">
-                <label className="toolkit-input-label">
-                  <span>{isRu ? 'Длина водоотводных лотков (м)' : 'Lungime rigole liniare (m)'}</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={drainLengthInput}
-                    onChange={(e) => setDrainLengthInput(Math.max(0, Number(e.target.value) || 0))}
-                  />
-                </label>
-                <label className="toolkit-input-label">
-                  <span>{isRu ? 'Точки водосброса / дождеприёмники (шт)' : 'Puncte evacuare (buc)'}</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={drainOutletsInput}
-                    onChange={(e) => setDrainOutletsInput(Math.max(0, Number(e.target.value) || 0))}
-                  />
-                </label>
-              </div>
-
-              <div className="addon-calc-result">
-                <div>
-                  <span>{isRu ? 'Бетон для обоймы лотков:' : 'Beton fixare rigole:'}</span>
-                  <b>{Math.round(drainLengthInput * 0.025 * 100) / 100} м³</b>
-                </div>
-                <div>
-                  <span>{isRu ? 'Ориентир уклона водосброса:' : 'Pantă recomandată:'}</span>
-                  <b>1 – 2% (1-2 см/м)</b>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="addon-apply-btn"
-                onClick={applyDrainage}
-                disabled={drainLengthInput <= 0 || drainOutletsInput <= 0}
-              >
-                <Check size={16} />
-                <span>{isRu ? 'Добавить водоотвод в смету' : 'Adaugă drenaj în deviz'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'guide' && (
-        <div className="toolkit-body">
-          <div className="guide-container">
-            <div className="guide-card">
-              <h5>{isRu ? '📐 Толщина брусчатки и назначение' : 'Grosime pavele și destinație'}</h5>
-              <ul>
-                <li><b>40 мм:</b> {isRu ? 'Пешеходные зоны, садовые дорожки, отмостка вокруг дома.' : 'Zone pietonale, alei de grădină.'}</li>
-                <li><b>60 мм:</b> {isRu ? 'Парковки легковых авто, въезды во двор, средняя нагрузка.' : 'Parcare auto ușor, curți rezidențiale.'}</li>
-                <li><b>80 мм:</b> {isRu ? 'Грузовой транспорт, коммерческие площадки, АЗС, тяжёлый трафик.' : 'Camioane, platforme comerciale.'}</li>
-              </ul>
-            </div>
-
-            <div className="guide-card">
-              <h5>{isRu ? '🪨 Нормы расхода сыпучих материалов' : 'Norme consum agregate'}</h5>
-              <ul>
-                <li><b>{isRu ? 'Коэффициент уплотнения щебня:' : 'Coeficient compactare piatră:'}</b> 1.25 – 1.30. {isRu ? 'На 1 м³ плотного слоя требуется заказывать ~1.25 м³ щебня.' : 'Comandă = Volum × 1.25.'}</li>
-                <li><b>{isRu ? 'Песчаная подушка:' : 'Nisip de poză:'}</b> {isRu ? 'Оптимально 4–5 см мытого песка или отсева фракции 0-4 мм.' : 'Grosime 4-5 cm nisip spălat.'}</li>
-                <li><b>{isRu ? 'Песок для швов:' : 'Nisip pentru rosturi:'}</b> {isRu ? '3–5 кг сухого кварцевого песка на 1 м² брусчатки.' : '3-5 kg nisip cuarțos per m².'}</li>
-              </ul>
-            </div>
-
-            <div className="guide-card">
-              <h5>{isRu ? '🚧 Бордюры и бетонный замок' : 'Borduri și reazem de beton'}</h5>
-              <ul>
-                <li>{isRu ? 'Бордюры обязательно монтируются на бетонный замок (обойму) толщиной не менее 8–10 см.' : 'Bordurile se așază obligatoriu pe pat de beton.'}</li>
-                <li><b>{isRu ? 'Расход бетона на бордюр:' : 'Consum beton per metru:'}</b> 0.02 – 0.03 м³ бетона марки M150–M200 на 1 погонный метр.</li>
-                <li>{isRu ? 'Без бетонного упора брусчатка по краям разойдётся в первый же сезон.' : 'Fără reazem perimetral pavajul se deplasează.'}</li>
-              </ul>
-            </div>
-
-            <div className="guide-card">
-              <h5>{isRu ? '✂️ Запас на подрезку и рисунок' : 'Rezervă tăiere și model'}</h5>
-              <ul>
-                <li><b>{isRu ? 'Прямая укладка шов-в-шов:' : 'Model liniar:'}</b> {isRu ? '+5% к площади.' : '+5% la suprafață.'}</li>
-                <li><b>{isRu ? 'Со смещением / Кирпичик:' : 'Model întrețesut:'}</b> {isRu ? '+7–8% к площади.' : '+7-8% la suprafață.'}</li>
-                <li><b>{isRu ? 'Диагональная / Круговой узор:' : 'Model circular / diagonal:'}</b> {isRu ? '+12–15% к площади (много клиновидных подрезок).' : '+12-15% la suprafață.'}</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      )}
+function DocumentsStep({ project, locale, onChange }: { project: PavingProject; locale: Locale; onChange: (patch: Partial<PavingProject>) => void }) {
+  const ru = locale === 'ru';
+  return (
+    <section className="paving-handover-block">
+      <h3>{ru ? 'Документы и контроль' : 'Documente și control'}</h3>
+      <div className="facade-fields">
+        <ToolkitSelect label={ru ? 'Спецификация брусчатки' : 'Specificația pavajului'} value={project.specificationStatus} options={documentStatusOptions(locale)} onChange={(specificationStatus) => onChange({ specificationStatus: specificationStatus as PavingProject['specificationStatus'] })} />
+        <ToolkitSelect label={ru ? 'План водоотвода' : 'Planul de drenaj'} value={project.drainagePlanStatus} options={documentStatusOptions(locale)} onChange={(drainagePlanStatus) => onChange({ drainagePlanStatus: drainagePlanStatus as PavingProject['drainagePlanStatus'] })} />
+        <ToolkitSelect label={ru ? 'Разрешение / согласование' : 'Autorizație / coordonare'} value={project.permitStatus} options={documentStatusOptions(locale)} onChange={(permitStatus) => onChange({ permitStatus: permitStatus as PavingProject['permitStatus'] })} />
+      </div>
+      <ToolkitExtrasBlock title={ru ? 'Приёмка' : 'Recepție'}>
+        <ToolkitCheckOption checked={project.materialCertificatesIncluded} onChange={() => onChange({ materialCertificatesIncluded: !project.materialCertificatesIncluded })} label={ru ? 'Документы материалов' : 'Documentele materialelor'} />
+        <ToolkitCheckOption checked={project.hiddenWorksRecordsIncluded} onChange={() => onChange({ hiddenWorksRecordsIncluded: !project.hiddenWorksRecordsIncluded })} label={ru ? 'Акты скрытых работ' : 'Procese-verbale lucrări ascunse'} />
+        <ToolkitCheckOption checked={project.photoRecordsIncluded} onChange={() => onChange({ photoRecordsIncluded: !project.photoRecordsIncluded })} label={ru ? 'Фотофиксация слоёв' : 'Fotografierea straturilor'} />
+        <ToolkitCheckOption checked={project.handoverIncluded} onChange={() => onChange({ handoverIncluded: !project.handoverIncluded })} label={ru ? 'Контроль и сдача' : 'Control și predare'} />
+      </ToolkitExtrasBlock>
     </section>
   );
+}
+
+function PavingReview({ project, locale, result, onJump }: { project: PavingProject; locale: Locale; result?: EstimateResult | null; onJump: (section: CompositionSection) => void }) {
+  const ru = locale === 'ru';
+  const issues = mergeReviewIssues(collectPavingIssues(project, ru), result);
+  const totals = pavingProjectMeasurements(project);
+  const modules = pavingProjectModules(project);
+  return (
+    <ToolkitReviewShell>
+      <ToolkitReviewSection title={ru ? 'Обзор' : 'Rezumat'}>
+        <div className="facade-metrics">
+          <span><b>{project.title || project.location || (ru ? 'Объект' : 'Obiect')}</b><small>{ru ? 'Паваж' : 'Pavaj'}</small></span>
+          <span><b>{project.zones.length}</b><small>{ru ? 'зон' : 'zone'}</small></span>
+          <span><b>{modules.length}</b><small>{ru ? 'этапов' : 'etape'}</small></span>
+          <span><b>{money(totals.pavementAreaM2)}</b><small>m²</small></span>
+        </div>
+        {result && pavingHasBillableWork(project) && <ToolkitReviewResultMoney locale={locale} result={result} />}
+      </ToolkitReviewSection>
+      {result && <ToolkitReviewCalculationStages locale={locale} result={result} />}
+      <ToolkitReviewSection title={ru ? 'Зоны' : 'Zone'}>
+        <div className="facade-table">
+          {project.zones.map((zone) => (
+            <div key={zone.id} className="facade-line">
+              <div className="facade-line-title">
+                <strong>{zone.name}</strong>
+                <small>{money(zone.quantities.pavementAreaM2)} m² · {zone.enabledModules.length} {ru ? 'эт.' : 'et.'}</small>
+              </div>
+            </div>
+          ))}
+          {!project.zones.length && <p className="plumbing-inline-empty">{ru ? 'Зон нет.' : 'Nu sunt zone.'}</p>}
+        </div>
+      </ToolkitReviewSection>
+      <ToolkitReviewIssues locale={locale} issues={issues} onJump={onJump} />
+    </ToolkitReviewShell>
+  );
+}
+
+function ZoneGeometryEditor({ zone, locale, onChange }: { zone: PavingZone; locale: Locale; onChange: (zone: PavingZone) => void }) {
+  const ru = locale === 'ru';
+  const q = (key: PavingQuantityKey, value: number) => onChange({ ...zone, quantities: { ...zone.quantities, [key]: value } });
+  const toggle = (module: PavingModuleKey) => onChange({
+    ...zone,
+    enabledModules: zone.enabledModules.includes(module)
+      ? zone.enabledModules.filter((item) => item !== module)
+      : [...zone.enabledModules, module],
+  });
+  const applyDimensions = () => q('pavementAreaM2', Math.round(zone.lengthM * zone.widthM * 100) / 100);
+
+  return (
+    <article className="plumbing-zone-card facade-zone paving-zone-card">
+      <header>
+        <input aria-label={ru ? 'Название зоны' : 'Denumirea zonei'} value={zone.name} maxLength={120} onChange={(event) => onChange({ ...zone, name: event.target.value })} />
+        <span>{usageLabel(locale, zone.usage)} · {zone.enabledModules.length}</span>
+      </header>
+      <div className="facade-measure-grid paving-zone-grid">
+        <ToolkitSelect label={ru ? 'Назначение' : 'Destinație'} value={zone.usage} options={ru ? [['pedestrian', 'Пешеходная'], ['car', 'Легковой транспорт'], ['heavy', 'Тяжёлый транспорт'], ['mixed', 'Смешанная']] : [['pedestrian', 'Pietonal'], ['car', 'Autoturisme'], ['heavy', 'Trafic greu'], ['mixed', 'Mixt']]} onChange={(usage) => onChange({ ...zone, usage: usage as PavingZone['usage'] })} />
+        <ToolkitSelect label={ru ? 'Источник площади' : 'Sursa suprafeței'} value={zone.areaSource} options={ru ? [['measurement', 'Замер'], ['dimensions', 'Длина × ширина'], ['project', 'Проект']] : [['measurement', 'Măsurare'], ['dimensions', 'Lungime × lățime'], ['project', 'Proiect']]} onChange={(areaSource) => onChange({ ...zone, areaSource: areaSource as PavingZone['areaSource'] })} />
+        {zone.areaSource === 'dimensions' && (
+          <>
+            <Num label={ru ? 'Длина, м' : 'Lungime, m'} value={zone.lengthM} onChange={(lengthM) => onChange({ ...zone, lengthM })} />
+            <Num label={ru ? 'Ширина, м' : 'Lățime, m'} value={zone.widthM} onChange={(widthM) => onChange({ ...zone, widthM })} />
+            <div className="facade-span facade-system-actions">
+              <button type="button" disabled={zone.lengthM <= 0 || zone.widthM <= 0} onClick={applyDimensions}>
+                {ru ? `Применить ${Math.round(zone.lengthM * zone.widthM * 100) / 100} м²` : `Aplică ${Math.round(zone.lengthM * zone.widthM * 100) / 100} m²`}
+              </button>
+            </div>
+          </>
+        )}
+        <Num label={ru ? 'Подтверждённая площадь, м²' : 'Suprafață confirmată, m²'} value={zone.quantities.pavementAreaM2} onChange={(value) => q('pavementAreaM2', value)} />
+      </div>
+      <div className="paving-module-groups">
+        {PHASES.map((phase) => (
+          <ToolkitExtrasBlock
+            key={phase.key}
+            className="paving-phase-extras"
+            title={(
+              <span className="paving-phase-heading">
+                <phase.icon size={16} aria-hidden />
+                {PHASE_LABELS[locale][phase.key]}
+              </span>
+            )}
+          >
+            {phase.modules.map((module) => (
+              <ToolkitCheckOption
+                key={module}
+                checked={zone.enabledModules.includes(module)}
+                onChange={() => toggle(module)}
+                label={MODULE_LABELS[locale][module]}
+              />
+            ))}
+          </ToolkitExtrasBlock>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+function ZoneQuantitiesEditor({ zone, mode, locale, onChange }: { zone: PavingZone; mode: PavingProject['mode']; locale: Locale; onChange: (zone: PavingZone) => void }) {
+  const ru = locale === 'ru';
+  const q = (key: PavingQuantityKey, value: number) => onChange({ ...zone, quantities: { ...zone.quantities, [key]: value } });
+  const applyOrder = () => q('paverSupplyAreaM2', Math.round(zone.quantities.pavementAreaM2 * (1 + zone.confirmedWastePct / 100) * 100) / 100);
+  const enabled = new Set(zone.enabledModules);
+
+  return (
+    <>
+      {!zone.enabledModules.length && (
+        <p className="plumbing-inline-empty">{ru ? 'На шаге «Примеры» или «Зоны» включите этапы работ.' : 'La „Exemple” sau „Zone” activați etapele de lucru.'}</p>
+      )}
+      {PHASES.map((phase) => {
+        const activeModules = phase.modules.filter((module) => enabled.has(module));
+        if (!activeModules.length) return null;
+        return (
+          <section className="paving-qty-phase" key={phase.key}>
+            <div className="electrical-section-title">
+              <h3>
+                <span className="paving-phase-heading"><phase.icon size={16} aria-hidden />{PHASE_LABELS[locale][phase.key]}</span>
+              </h3>
+            </div>
+            <div className="electrical-lines">
+              {activeModules.map((module) => (
+                <ModuleQuantities
+                  key={module}
+                  module={module}
+                  zone={zone}
+                  mode={mode}
+                  locale={locale}
+                  onQuantity={q}
+                  onZone={onChange}
+                  onApplyOrder={applyOrder}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+      {mode === 'pro' && (
+        <section className="paving-handover-block paving-zone-pro">
+          <h3>{ru ? 'Проектные данные зоны' : 'Datele de proiect ale zonei'}</h3>
+          <div className="facade-fields">
+            <Text label={ru ? 'Источник количеств' : 'Sursa cantităților'} value={zone.quantitySource} onChange={(quantitySource) => onChange({ ...zone, quantitySource })} />
+            <Text label={ru ? 'Грунт / состояние основания' : 'Teren / starea suportului'} value={zone.soilCondition} onChange={(soilCondition) => onChange({ ...zone, soilCondition })} />
+            <Num label={ru ? 'Подтверждённый уклон, %' : 'Pantă confirmată, %'} max={100} value={zone.slopePct} onChange={(slopePct) => onChange({ ...zone, slopePct })} />
+            <Text label={ru ? 'Направление водоотвода' : 'Direcția scurgerii'} value={zone.slopeDirection} onChange={(slopeDirection) => onChange({ ...zone, slopeDirection })} />
+            <Text label={ru ? 'Тип брусчатки' : 'Tipul pavelei'} value={zone.paverType} onChange={(paverType) => onChange({ ...zone, paverType })} />
+            <Text label={ru ? 'Производитель' : 'Producător'} value={zone.manufacturer} onChange={(manufacturer) => onChange({ ...zone, manufacturer })} />
+            <Text label={ru ? 'Модель / формат' : 'Model / format'} value={zone.model} onChange={(model) => onChange({ ...zone, model })} />
+            <Num label={ru ? 'Толщина изделия, мм' : 'Grosimea produsului, mm'} max={1000} value={zone.thicknessMm} onChange={(thicknessMm) => onChange({ ...zone, thicknessMm })} />
+            <Text label={ru ? 'Рисунок укладки' : 'Model de montaj'} value={zone.layingPattern} onChange={(layingPattern) => onChange({ ...zone, layingPattern })} />
+            <Text label={ru ? 'Примечание' : 'Notă'} value={zone.notes} onChange={(notes) => onChange({ ...zone, notes })} className="facade-span" />
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+function ModuleQuantities({ module, zone, mode, locale, onQuantity, onZone, onApplyOrder }: {
+  module: PavingModuleKey;
+  zone: PavingZone;
+  mode: PavingProject['mode'];
+  locale: Locale;
+  onQuantity: (key: PavingQuantityKey, value: number) => void;
+  onZone: (zone: PavingZone) => void;
+  onApplyOrder: () => void;
+}) {
+  const ru = locale === 'ru';
+  const visible = PAVING_MODULE_FIELDS[module].filter((key) => key !== 'pavementAreaM2' && (mode === 'pro' || key !== 'manualExcavationM3'));
+  return (
+    <article className="electrical-line plumbing-route paving-module-line">
+      <header>
+        <strong>{MODULE_LABELS[locale][module]}</strong>
+      </header>
+      <p className="finishing-calc-note">{ru ? 'Введите измеренные количества' : 'Introduceți cantitățile măsurate'}</p>
+      <div className="facade-fields paving-qty-grid">
+        {visible.map((key) => (
+          <Num
+            key={key}
+            label={`${FIELD_LABELS[locale][key][0]}, ${FIELD_LABELS[locale][key][1]}`}
+            integer={['stepCount', 'drainOutletCount', 'manholeAdjustmentCount', 'manholeReplacementCount'].includes(key)}
+            value={zone.quantities[key]}
+            onChange={(value) => onQuantity(key, value)}
+          />
+        ))}
+        {module === 'paving' && (
+          <Num label={ru ? 'Подтверждённый запас, %' : 'Rezervă confirmată, %'} max={100} value={zone.confirmedWastePct} onChange={(confirmedWastePct) => onZone({ ...zone, confirmedWastePct })} />
+        )}
+        {mode === 'pro' && module === 'gravel' && (
+          <>
+            <Num label={ru ? 'Толщина по проекту, см' : 'Grosime conform proiectului, cm'} max={500} value={zone.gravelThicknessCm} onChange={(gravelThicknessCm) => onZone({ ...zone, gravelThicknessCm })} />
+            <Num label={ru ? 'Коэффициент поставщика, ×' : 'Coeficient furnizor, ×'} max={10} value={zone.gravelSupplyFactor} onChange={(gravelSupplyFactor) => onZone({ ...zone, gravelSupplyFactor })} />
+          </>
+        )}
+        {mode === 'pro' && module === 'sand' && (
+          <Num label={ru ? 'Толщина по проекту, см' : 'Grosime conform proiectului, cm'} max={500} value={zone.sandThicknessCm} onChange={(sandThicknessCm) => onZone({ ...zone, sandThicknessCm })} />
+        )}
+      </div>
+      {module === 'paving' && (
+        <div className="facade-system-actions">
+          <button type="button" disabled={zone.quantities.pavementAreaM2 <= 0 || zone.confirmedWastePct <= 0} onClick={onApplyOrder}>
+            {ru ? 'Рассчитать заказ по подтверждённому запасу' : 'Calculează comanda după rezerva confirmată'}
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function DeleteNotice({ locale, zone, onCancel, onConfirm }: { locale: Locale; zone?: PavingZone; onCancel: () => void; onConfirm: () => void }) {
+  const ru = locale === 'ru';
+  if (!zone) return null;
+  return (
+    <div className="facade-confirm">
+      <strong>{ru ? `Удалить «${zone.name}»?` : `Ștergeți „${zone.name}”?`}</strong>
+      <p>{ru ? 'Все объёмы этой зоны будут удалены.' : 'Toate cantitățile zonei vor fi șterse.'}</p>
+      <span>
+        <button type="button" onClick={onConfirm}>{ru ? 'Удалить' : 'Șterge'}</button>
+        <button type="button" onClick={onCancel}>{ru ? 'Отмена' : 'Anulează'}</button>
+      </span>
+    </div>
+  );
+}
+
+function move<T>(items: T[], from: number, to: number): T[] {
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+function ToolkitSelect({ label, value, options, onChange }: { label: string; value: string; options: ReadonlyArray<readonly [string, string]>; onChange: (value: string) => void }) {
+  return <SelectField className="plumbing-toolkit-select" label={label} value={value} options={options.map(([key, text]) => ({ value: key, label: text }))} onChange={onChange} />;
+}
+
+function Text({ label, value, onChange, className }: { label: string; value: string; onChange: (value: string) => void; className?: string }) {
+  return <label className={className}><span>{label}</span><input value={value} maxLength={240} onChange={(event) => onChange(event.target.value)} /></label>;
+}
+
+function Num({ label, value, max = 10_000_000, integer = false, onChange }: { label: string; value: number; max?: number; integer?: boolean; onChange: (value: number) => void }) {
+  return (
+    <label>
+      <span>{label}</span>
+      <input type="number" min="0" max={max} step={integer ? '1' : '0.01'} value={value || ''} placeholder="0" onChange={(event) => onChange(integer ? Math.round(bounded(event.target.value, max)) : bounded(event.target.value, max))} />
+    </label>
+  );
+}
+
+function usageLabel(locale: Locale, usage: PavingZone['usage']) {
+  return ({ ru: { pedestrian: 'Дорожка', car: 'Парковка', heavy: 'Тяжёлая площадка', mixed: 'Другая зона' }, ro: { pedestrian: 'Alee', car: 'Parcare', heavy: 'Platformă grea', mixed: 'Altă zonă' } } as const)[locale][usage];
+}
+
+function documentStatusOptions(locale: Locale): ReadonlyArray<readonly [string, string]> {
+  return locale === 'ru'
+    ? [['unknown', 'Не указано'], ['not_required', 'Не требуется'], ['required_missing', 'Требуется, отсутствует'], ['available', 'Имеется']]
+    : [['unknown', 'Neindicat'], ['not_required', 'Nu este necesar'], ['required_missing', 'Necesar, lipsește'], ['available', 'Disponibil']];
+}
+
+function money(value: number) {
+  return new Intl.NumberFormat('ro-MD', { maximumFractionDigits: 2 }).format(value);
 }

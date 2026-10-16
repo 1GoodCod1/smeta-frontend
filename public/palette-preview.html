@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORMA — варианты цветовой системы</title>
+  <style>
+    @font-face{font-family:Manrope;src:url('/fonts/manrope-cyrillic.woff2') format('woff2');font-display:swap}
+    *{box-sizing:border-box}
+    :root{color:#171817;background:#ecece9;font-family:Manrope,Arial,sans-serif;font-synthesis:none}
+    body{margin:0;background:linear-gradient(145deg,#ecece9,#f8f7f4 45%,#e8e7e3);min-height:100vh}
+    header{max-width:1500px;margin:auto;padding:58px 38px 32px;display:flex;align-items:end;justify-content:space-between;gap:30px}
+    .eyebrow{margin:0 0 10px;color:#747671;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    h1{margin:0;font-size:clamp(34px,5vw,68px);line-height:.94;letter-spacing:-.06em}
+    header p:last-child{max-width:440px;margin:0;color:#666963;font-size:13px;line-height:1.65}
+    main{max-width:1500px;margin:auto;padding:14px 38px 76px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .palette{--bg:#f7f6f2;--surface:#fff;--ink:#171817;--muted:#71736e;--accent:#e95b4f;--accent2:#ffb19d;--soft:#f8e4df;--line:#dddcd6;position:relative;min-height:380px;padding:26px;overflow:hidden;border:1px solid rgba(0,0,0,.08);border-radius:28px;background:var(--bg);color:var(--ink);box-shadow:0 18px 46px rgba(25,27,24,.07)}
+    .palette::before{position:absolute;right:-110px;top:-145px;width:330px;height:330px;border-radius:50%;background:radial-gradient(circle,var(--soft),transparent 68%);content:'';pointer-events:none}
+    .p2{--bg:#f2f1ec;--surface:#fff;--ink:#17211d;--muted:#68716c;--accent:#167c5a;--accent2:#82c5a9;--soft:#dceee6;--line:#d5dbd6}
+    .p3{--bg:#f1f0ed;--surface:#fbfbfa;--ink:#17191a;--muted:#687075;--accent:#2e6b62;--accent2:#86b6aa;--soft:#dce9e5;--line:#d3d9d7}
+    .p4{--bg:#f5f0e8;--surface:#fffdf9;--ink:#251d19;--muted:#786d66;--accent:#a85631;--accent2:#d9a477;--soft:#f0dfce;--line:#dfd4ca}
+    .p5{--bg:#f1f1ef;--surface:#fdfdfc;--ink:#18191b;--muted:#707277;--accent:#525967;--accent2:#a3a9b4;--soft:#e0e2e6;--line:#d6d7da}
+    .p6{--bg:#f5f2e9;--surface:#fffefa;--ink:#202018;--muted:#747266;--accent:#6c742c;--accent2:#b6b877;--soft:#eaead2;--line:#dcdbcb}
+    .p7{--bg:#f2efec;--surface:#fdfcfb;--ink:#211d1b;--muted:#746d68;--accent:#d16b38;--accent2:#eda16d;--soft:#f5dfd0;--line:#ded6d1}
+    .p8{--bg:#eef0ed;--surface:#fbfcfb;--ink:#17201f;--muted:#687270;--accent:#176c70;--accent2:#66afb0;--soft:#d6e8e7;--line:#d2dbda}
+    .p9{--bg:#f4fbfd;--surface:#fff;--ink:#11151b;--muted:#697585;--accent:#18b8df;--accent2:#73dcf2;--soft:#dff7fc;--line:#d6e5e9}
+    .p10{--bg:#f1f7f8;--surface:#fff;--ink:#12191c;--muted:#68757a;--accent:#078daa;--accent2:#58c1d4;--soft:#dceff2;--line:#d3e0e3}
+    .palette-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:23px}
+    .number{width:35px;height:35px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--accent);color:#fff;font-size:11px;font-weight:900}
+    .palette-title{flex:1}.palette-title h2{margin:1px 0 6px;font-size:21px;line-height:1.1;letter-spacing:-.035em}.palette-title p{margin:0;color:var(--muted);font-size:11px}
+    .tag{padding:7px 10px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:9px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+    .preview{position:relative;display:grid;grid-template-columns:1.35fr .65fr;gap:12px}
+    .total,.quality{min-height:176px;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+    .total{display:flex;flex-direction:column;background:linear-gradient(140deg,var(--ink),color-mix(in srgb,var(--ink) 82%,var(--accent)));color:#fff}
+    .total small,.quality small{font-size:8px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;opacity:.58}
+    .total strong{margin:22px 0 auto;font-size:43px;line-height:1;letter-spacing:-.06em}.total strong span{font-size:12px;letter-spacing:0;opacity:.6}
+    .stats{display:flex;gap:6px}.stats i{height:28px;flex:1;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.07)}
+    .quality{display:flex;flex-direction:column}.score{margin:18px 0 7px;font-size:32px;font-weight:850;letter-spacing:-.06em}.state{color:var(--accent);font-size:11px;font-weight:800}.bar{height:6px;margin-top:auto;overflow:hidden;border-radius:20px;background:var(--line)}.bar i{display:block;width:82%;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+    .actions{position:relative;margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:10px}.field,.button{height:46px;border-radius:13px}.field{border:1px solid var(--line);background:var(--surface)}.button{padding:0 22px;border:0;background:var(--accent);color:#fff;font:800 11px Manrope;box-shadow:0 8px 18px color-mix(in srgb,var(--accent) 24%,transparent)}
+    .swatches{position:relative;margin-top:18px;display:flex;align-items:center;gap:8px}.swatches i{width:23px;height:23px;border:1px solid rgba(0,0,0,.07);border-radius:50%}.hex{margin-left:auto;color:var(--muted);font-size:9px;font-weight:750;letter-spacing:.04em}
+    footer{max-width:1500px;margin:auto;padding:0 38px 42px;color:#777;font-size:11px}
+    @media(max-width:900px){header{align-items:start;flex-direction:column}main{grid-template-columns:1fr}.palette{min-height:0}}
+    @media(max-width:560px){header,main,footer{padding-left:16px;padding-right:16px}.palette{padding:18px;border-radius:21px}.preview{grid-template-columns:1fr}.quality{min-height:135px}.tag{display:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">FORMA / Color direction</p><h1>Цветовая система</h1></div>
+    <p>Восемь направлений для всего продукта. Каждый вариант показывает фон приложения, поверхности, основной акцент, состояния и контраст итоговой карточки.</p>
+  </header>
+  <main id="palettes"></main>
+  <footer>Выберите номер варианта. После выбора палитра будет перенесена на весь интерфейс и PDF.</footer>
+  <script>
+    const palettes = [
+      ['01','Graphite Coral','Тепло, уверенно, выразительно','Текущая эволюция',['#F7F6F2','#FFFFFF','#171817','#E95B4F','#FFB19D']],
+      ['02','Forest Stone','Профессионально и спокойно','Рекомендую',['#F2F1EC','#FFFFFF','#17211D','#167C5A','#82C5A9']],
+      ['03','Mineral Teal','Архитектурно и технологично','Сдержанный',['#F1F0ED','#FBFBFA','#17191A','#2E6B62','#86B6AA']],
+      ['04','Copper Sand','Строительный премиум','Тёплый',['#F5F0E8','#FFFDF9','#251D19','#A85631','#D9A477']],
+      ['05','Steel Mono','Строго и универсально','Нейтральный',['#F1F1EF','#FDFDFC','#18191B','#525967','#A3A9B4']],
+      ['06','Olive Draft','Инженерно и натурально','Необычный',['#F5F2E9','#FFFEFA','#202018','#6C742C','#B6B877']],
+      ['07','Signal Clay','Энергично без кислотности','Контрастный',['#F2EFEC','#FDFCFB','#211D1B','#D16B38','#EDA16D']],
+      ['08','Deep Petrol','Современно и надёжно','Digital',['#EEF0ED','#FBFCFB','#17201F','#176C70','#66AFB0']],
+      ['09','Arctic Cyan','Ярко и технологично — как на примере','Tech',['#F4FBFD','#FFFFFF','#11151B','#18B8DF','#73DCF2']],
+      ['10','Industrial Cyan','Та же идея, но серьёзнее для FORMA','Рекомендую',['#F1F7F8','#FFFFFF','#12191C','#078DAA','#58C1D4']]
+    ];
+    document.querySelector('#palettes').innerHTML = palettes.map((p,i)=>`<article class="palette p${i+1}">
+      <div class="palette-head"><span class="number">${p[0]}</span><div class="palette-title"><h2>${p[1]}</h2><p>${p[2]}</p></div><span class="tag">${p[3]}</span></div>
+      <div class="preview"><section class="total"><small>Итого · MDL</small><strong>12 480<span>,00</span></strong><div class="stats"><i></i><i></i><i></i></div></section><section class="quality"><small>Полнота сметы</small><div class="score">82%</div><div class="state">● Готова</div><div class="bar"><i></i></div></section></div>
+      <div class="actions"><div class="field"></div><button class="button">Продолжить</button></div>
+      <div class="swatches">${p[4].map(c=>`<i style="background:${c}" title="${c}"></i>`).join('')}<span class="hex">${p[4][3]}</span></div>
+    </article>`).join('');
+  </script>
+</body>
+</html>

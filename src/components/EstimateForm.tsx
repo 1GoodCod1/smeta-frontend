@@ -1,21 +1,28 @@
 import { BadgeDollarSign, ChevronDown, ListChecks, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useMemo } from 'react';
-import type { BlueprintConfig, CalculationSettings, CustomEstimateItem, CustomField, Locale, Room } from '../types';
+import type { BlueprintConfig, CalculationSettings, CustomEstimateItem, CustomField, EstimateResult, Locale, Room } from '../types';
 import type { MessageKey } from '../i18n';
 import { optionLabel } from '../i18n';
 import { DynamicField } from './DynamicField';
 import { RoomEditor } from './RoomEditor';
-import { EstimatorPrices } from './EstimatorPrices';
+import { CategoryPricesStep } from './CategoryPricesStep';
 import { PavingToolkit } from './PavingToolkit';
-import { ConstructionToolkit } from './ConstructionToolkit';
-import { SolarToolkit } from './SolarToolkit';
+import { ConstructionPricingEditor, ConstructionToolkit } from './ConstructionToolkit';
+import { SolarPricingEditor, SolarToolkit } from './SolarToolkit';
 import { FacadeToolkit } from './FacadeToolkit';
+import { FacadePricesStep } from './FacadePricesStep';
+import { FinishingPricesStep } from './FinishingPricesStep';
+import type { CompositionSection } from '../composition';
 import { SelectField } from './SelectField';
 import { CustomEstimateItems } from './CustomEstimateItems';
 import { PlumbingToolkit } from './PlumbingToolkit';
 import { ElectricalToolkit } from './ElectricalToolkit';
 import { FinishingToolkit } from './FinishingToolkit';
 import { ClimateToolkit } from './ClimateToolkit';
+import { ItHardwareToolkit } from './ItHardwareToolkit';
+import { WebProjectPricingEditor, WebProjectToolkit } from './WebProjectToolkit';
+import { RoofPricingEditor, RoofToolkit } from './RoofToolkit';
+import { WindowsDoorsPricingEditor, WindowsDoorsToolkit } from './WindowsDoorsToolkit';
 
 type Props = {
   view?: 'all' | 'estimate' | 'prices' | 'options';
@@ -36,6 +43,14 @@ type Props = {
   onUnitPrices: (prices: Record<string, number>) => void;
   onCustomItems: (items: CustomEstimateItem[]) => void;
   onClear: () => void;
+  projectTitle?: string;
+  onProjectTitle?: (value: string) => void;
+  result?: EstimateResult | null;
+  savedAt?: string;
+  onLeave?: () => void;
+  onExport?: () => void;
+  compositionSection?: CompositionSection;
+  onCompositionSection?: (section: CompositionSection) => void;
 };
 
 export function EstimateForm(props: Props) {
@@ -52,7 +67,15 @@ export function EstimateForm(props: Props) {
   const isFinishing = props.categorySlug === 'lucrari-finisaj';
   const isFacade = props.categorySlug === 'fatade';
   const isClimate = props.categorySlug === 'clima';
-  const usesStructuredToolkit = isPlumbing || isElectrical || isFinishing || isFacade || isClimate;
+  const isItHardware = props.categorySlug === 'it-hardware';
+  const isItWeb = props.categorySlug === 'it-web';
+  const isConstruction = props.categorySlug === 'constructii';
+  const isRoof = props.categorySlug === 'acoperis';
+  const isWindowsDoors = props.categorySlug === 'okna-dveri';
+  const isSolar = props.categorySlug === 'panouri-solare';
+  const isPaving = props.categorySlug === 'pavaj';
+  const usesDirectProjectPricing = isItHardware || isItWeb || isConstruction || isRoof || isWindowsDoors || isSolar;
+  const usesStructuredToolkit = isPlumbing || isElectrical || isFinishing || isFacade || isClimate || isItHardware || isItWeb || isConstruction || isRoof || isWindowsDoors || isSolar || isPaving;
   const enabled = Array.isArray(diagnostic.enabledWorkModules)
     ? diagnostic.enabledWorkModules.filter((item): item is string => typeof item === 'string')
     : [];
@@ -91,7 +114,7 @@ export function EstimateForm(props: Props) {
   };
 
   return (
-    <main className={`estimate-form estimate-view-${view}`}>
+    <main className={`estimate-form estimate-view-${view} ${showPrices && !usesDirectProjectPricing ? 'toolkit-prices-form facade-prices-form' : ''} ${isSolar?'solar-estimate-form':''} ${isWindowsDoors?'joinery-estimate-form':''} ${isItWeb?'web-estimate-form':''}`}>
       {showEstimate && <>
       {view === 'all' && (
       <div className="category-hero">
@@ -107,71 +130,147 @@ export function EstimateForm(props: Props) {
       </div>
       )}
 
-      {props.categorySlug === 'pavaj' && (
+      {isPaving && props.compositionSection != null && props.onCompositionSection && (
         <PavingToolkit
           locale={locale}
           diagnostic={diagnostic}
-          workModules={config.workModules}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
         />
       )}
 
-      {props.categorySlug === 'constructii' && (
+      {isConstruction && props.compositionSection != null && props.onCompositionSection && (
         <ConstructionToolkit
           locale={locale}
           diagnostic={diagnostic}
-          workModules={config.workModules}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
         />
       )}
 
-      {props.categorySlug === 'panouri-solare' && (
+      {isRoof && props.compositionSection != null && props.onCompositionSection && (
+        <RoofToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
+        />
+      )}
+
+      {isWindowsDoors && props.compositionSection != null && props.onCompositionSection && (
+        <WindowsDoorsToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
+        />
+      )}
+
+      {isSolar && props.compositionSection != null && props.onCompositionSection && (
         <SolarToolkit
           locale={locale}
           diagnostic={diagnostic}
-          workModules={config.workModules}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
         />
       )}
 
-      {props.categorySlug === 'fatade' && (
+      {props.categorySlug === 'fatade' && props.compositionSection != null && props.onCompositionSection && (
         <FacadeToolkit
           locale={locale}
           diagnostic={diagnostic}
-          workModules={config.workModules}
           onApplyDiagnostic={props.onDiagnostic}
+          projectTitle={props.projectTitle}
+          onProjectTitle={props.onProjectTitle}
+          settings={props.settings}
+          result={props.result}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          workModules={config.workModules}
         />
       )}
 
-      {isClimate && (
+      {isClimate && props.compositionSection != null && props.onCompositionSection && (
         <ClimateToolkit
           locale={locale}
           diagnostic={diagnostic}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          customItems={props.customItems}
+          onCustomItems={props.onCustomItems}
+          result={props.result}
         />
       )}
 
-      {isPlumbing && (
+      {isPlumbing && props.compositionSection != null && props.onCompositionSection && (
         <PlumbingToolkit
           locale={locale}
           diagnostic={diagnostic}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          customItems={props.customItems}
+          onCustomItems={props.onCustomItems}
+          result={props.result}
         />
       )}
 
-      {isElectrical && (
+      {isElectrical && props.compositionSection != null && props.onCompositionSection && (
         <ElectricalToolkit
           locale={locale}
           diagnostic={diagnostic}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          customItems={props.customItems}
+          onCustomItems={props.onCustomItems}
+          result={props.result}
         />
       )}
 
-      {isFinishing && (
+      {isFinishing && props.compositionSection != null && props.onCompositionSection && (
         <FinishingToolkit
           locale={locale}
           diagnostic={diagnostic}
           onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
+          customItems={props.customItems}
+          onCustomItems={props.onCustomItems}
+        />
+      )}
+
+      {isItHardware && props.compositionSection != null && props.onCompositionSection && (
+        <ItHardwareToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
+        />
+      )}
+
+      {isItWeb && props.compositionSection != null && props.onCompositionSection && (
+        <WebProjectToolkit
+          locale={locale}
+          diagnostic={diagnostic}
+          onApplyDiagnostic={props.onDiagnostic}
+          section={props.compositionSection}
+          onSectionChange={props.onCompositionSection}
+          result={props.result}
         />
       )}
 
@@ -223,28 +322,85 @@ export function EstimateForm(props: Props) {
           </div>
         </details>
       );})}
-      <CustomEstimateItems locale={locale} mode="structure" items={props.customItems} onChange={props.onCustomItems} />
+      {!usesStructuredToolkit && (
+        <CustomEstimateItems locale={locale} mode="structure" items={props.customItems} onChange={props.onCustomItems} />
+      )}
       </>}
 
       {showPrices && <>
-        <EstimatorPrices categorySlug={props.categorySlug} config={config} locale={locale} enabledModules={enabled} activeRuleKeys={props.requiredPriceKeys} values={props.unitPrices} t={t} onChange={props.onUnitPrices} />
-        <CustomEstimateItems locale={locale} mode="pricing" items={props.customItems} onChange={props.onCustomItems} />
+        {isFacade ? (
+          <FacadePricesStep
+            locale={locale}
+            categorySlug={props.categorySlug ?? 'fatade'}
+            config={config}
+            diagnostic={diagnostic}
+            enabledModules={enabled}
+            requiredPriceKeys={props.requiredPriceKeys?.length ? props.requiredPriceKeys : undefined}
+            unitPrices={props.unitPrices}
+            t={t}
+            onApplyDiagnostic={props.onDiagnostic}
+            onUnitPrices={props.onUnitPrices}
+            customItemsSlot={
+              <CustomEstimateItems locale={locale} mode="pricing" variant="sheet" items={props.customItems} onChange={props.onCustomItems} />
+            }
+          />
+        ) : isFinishing ? (
+          <FinishingPricesStep
+            locale={locale}
+            categorySlug={props.categorySlug ?? 'lucrari-finisaj'}
+            config={config}
+            diagnostic={diagnostic}
+            enabledModules={enabled}
+            requiredPriceKeys={props.requiredPriceKeys?.length ? props.requiredPriceKeys : undefined}
+            unitPrices={props.unitPrices}
+            t={t}
+            onApplyDiagnostic={props.onDiagnostic}
+            onUnitPrices={props.onUnitPrices}
+            customItemsSlot={
+              <CustomEstimateItems locale={locale} mode="pricing" variant="sheet" items={props.customItems} onChange={props.onCustomItems} />
+            }
+          />
+        ) : usesDirectProjectPricing ? (
+          <>
+            <CustomEstimateItems locale={locale} mode="pricing" items={props.customItems} onChange={props.onCustomItems} />
+            {isSolar&&<SolarPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
+            {isWindowsDoors&&<WindowsDoorsPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
+            {isItWeb&&<WebProjectPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
+            {isConstruction&&<ConstructionPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
+            {isRoof&&<RoofPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
+            {isItHardware && <section className="form-section it-direct-pricing-note"><BadgeDollarSign size={22} /><div><strong>{locale === 'ru' ? 'Цены указаны в IT-конструкторе' : 'Prețurile sunt indicate în constructorul IT'}</strong></div></section>}
+          </>
+        ) : (
+          <CategoryPricesStep
+            locale={locale}
+            categorySlug={props.categorySlug ?? ''}
+            config={config}
+            enabledModules={enabled}
+            requiredPriceKeys={props.requiredPriceKeys?.length ? props.requiredPriceKeys : undefined}
+            unitPrices={props.unitPrices}
+            t={t}
+            onUnitPrices={props.onUnitPrices}
+            customItemsSlot={
+              <CustomEstimateItems locale={locale} mode="pricing" variant="sheet" items={props.customItems} onChange={props.onCustomItems} />
+            }
+          />
+        )}
       </>}
 
-      {showOptions && <div className="options-configurator">
+      {showOptions && <><div className="options-configurator">
       <section className="form-section options-main">
         <div className="section-title"><span><SlidersHorizontal size={16} /></span><h3>{t.conditions}</h3></div>
         <div className="fields-grid compact-fields">
-          {showAccessDifficulty && <SelectField label={t.access} value={props.settings.accessDifficulty} options={['easy','medium','difficult'].map((value) => ({ value, label: t[value as MessageKey] ?? optionLabel(value, locale) }))} onChange={(value) => props.onSettings({ ...props.settings, accessDifficulty: value as CalculationSettings['accessDifficulty'] })} />}
-          {showUrgency && <SelectField label={t.urgency} value={props.settings.urgency} options={['normal','urgent','emergency'].map((value) => ({ value, label: t[value as MessageKey] ?? optionLabel(value, locale) }))} onChange={(value) => props.onSettings({ ...props.settings, urgency: value as CalculationSettings['urgency'] })} />}
-          {showSiteFloor && <NumberSetting label={t.floor} value={props.settings.siteFloor} max={200} onChange={(siteFloor) => props.onSettings({ ...props.settings, siteFloor })} />}
-          <NumberSetting label={t.margin} value={props.settings.marginPct} max={50} suffix="%" onChange={(marginPct) => props.onSettings({ ...props.settings, marginPct })} />
+          {showAccessDifficulty && !usesDirectProjectPricing && <SelectField label={t.access} value={props.settings.accessDifficulty} options={['easy','medium','difficult'].map((value) => ({ value, label: t[value as MessageKey] ?? optionLabel(value, locale) }))} onChange={(value) => props.onSettings({ ...props.settings, accessDifficulty: value as CalculationSettings['accessDifficulty'] })} />}
+          {showUrgency && !usesDirectProjectPricing && <SelectField label={t.urgency} value={props.settings.urgency} options={['normal','urgent','emergency'].map((value) => ({ value, label: t[value as MessageKey] ?? optionLabel(value, locale) }))} onChange={(value) => props.onSettings({ ...props.settings, urgency: value as CalculationSettings['urgency'] })} />}
+          {showSiteFloor && !usesDirectProjectPricing && <NumberSetting label={t.floor} value={props.settings.siteFloor} max={200} onChange={(siteFloor) => props.onSettings({ ...props.settings, siteFloor })} />}
+          {!usesDirectProjectPricing && <NumberSetting label={t.margin} value={props.settings.marginPct} max={50} suffix="%" onChange={(marginPct) => props.onSettings({ ...props.settings, marginPct })} />}
           <NumberSetting label={t.reserve} value={props.settings.riskReservePct} max={30} suffix="%" onChange={(riskReservePct) => props.onSettings({ ...props.settings, riskReservePct })} />
           <SelectField label={t.vat} value={String(props.settings.vatRate)} options={[{ value: '0', label: '0%' }, { value: '20', label: '20%' }]} onChange={(value) => props.onSettings({ ...props.settings, vatRate: Number(value) })} />
         </div>
       </section>
 
-      <section className="form-section options-extra">
+      {!usesDirectProjectPricing && <section className="form-section options-extra">
         <div className="section-title"><span><BadgeDollarSign size={16} /></span><h3>{config.estimatorOnlyPricing ? t.additionalSettings : t.customPricing}</h3></div>
         <div className="fields-grid compact-fields">
           {!config.estimatorOnlyPricing && <NumberSetting label={t.customTotal} value={Number(diagnostic.customLaborTotal ?? 0)} max={10000000} suffix="MDL" onChange={(value) => updateField('customLaborTotal', value)} />}
@@ -258,8 +414,8 @@ export function EstimateForm(props: Props) {
           />
           <label className="toggle-field inline-toggle"><span><strong>{t.materials}</strong></span><button type="button" role="switch" aria-checked={diagnostic.materialIncluded !== false} className={`switch ${diagnostic.materialIncluded !== false ? 'on' : ''}`} onClick={() => updateField('materialIncluded', diagnostic.materialIncluded === false)}><span /><b>{diagnostic.materialIncluded !== false ? t.yes : t.no}</b></button></label>
         </div>
-      </section>
-      </div>}
+      </section>}
+      </div></>}
 
     </main>
   );
