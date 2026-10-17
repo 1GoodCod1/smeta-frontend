@@ -689,6 +689,17 @@ export function App() {
                   <button type="button" className="project-compact-new" title={locale === 'ru' ? 'Новый проект' : 'Proiect nou'} onClick={createProject}><Plus size={16} /></button>
                 </div>
               } />
+              <div className="facade-footer estimate-stage-footer category-stage-footer">
+                <button type="button" className="back" onClick={wizardBack}><ArrowLeft size={16} />{wizard.back}</button>
+                <small>{wizardFooterHint}</small>
+                <button
+                  type="button"
+                  className="next"
+                  disabled={wizardNextDisabled}
+                  title={wizardNextTitle}
+                  onClick={wizardNext}
+                >{wizardNextLabel}<ArrowRight size={16} /></button>
+              </div>
             </section>
           ) : (
             <section className={`wizard-stage-shell ${wizardStep === 2 ? 'wizard-prices' : ''} ${wizardStep === 4 ? 'wizard-result' : ''}`}>
@@ -702,7 +713,7 @@ export function App() {
 
             </section>
           )}
-          <div className="facade-footer estimate-stage-footer">
+          {wizardStep > 0 && <div className="facade-footer estimate-stage-footer">
             <button type="button" className="back" onClick={wizardBack}><ArrowLeft size={16} />{wizard.back}</button>
             <small>{wizardFooterHint}</small>
             {wizardStep < 4 && <button
@@ -712,7 +723,7 @@ export function App() {
               title={wizardNextTitle}
               onClick={wizardNext}
             >{wizardNextLabel}<ArrowRight size={16} /></button>}
-          </div>
+          </div>}
         </section>
       </div>}
 

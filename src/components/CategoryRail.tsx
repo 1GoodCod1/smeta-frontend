@@ -75,6 +75,9 @@ export function CategoryRail({
             <span className="category-copy">
               <strong>{category.name}</strong>
             </span>
+            {variant === 'screen' && selected === category.slug && (
+              <span className="category-selected">{ru ? 'Выбрано' : 'Selectat'}</span>
+            )}
             <ChevronRight className="category-arrow" size={15} aria-hidden="true" />
           </button>
         ))}
