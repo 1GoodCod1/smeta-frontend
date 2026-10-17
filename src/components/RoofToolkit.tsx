@@ -4,14 +4,14 @@ import { sectionReachBlock, type CompositionSection } from '../composition';
 import type { EstimateResult, Locale } from '../types';
 import {
   ROOF_BASES, ROOF_LABELS, ROOF_PHASES, ROOF_UNITS, collectRoofIssues, createRoofItem, createRoofMilestone, createRoofZone,
-  getRoofProject, roofBasisQuantity, roofBasisUnit, roofConfirmedAreaM2, roofHasBillableWork, roofId, roofItemQuantity,
-  roofItemTotal, roofPackage, roofSectionAdvanceBlock, roofTotals, roofZoneArea,
+  getRoofProject, roofBasisQuantity, roofBasisUnit, roofConfirmedAreaM2, roofId, roofItemQuantity,
+  roofItemStorageKey, roofPackage, roofSectionAdvanceBlock, roofSystemFromZones, roofZoneArea,
   type RoofDocumentStatus, type RoofItem, type RoofMilestone, type RoofPackageKey, type RoofPhaseType, type RoofProject,
   type RoofQuantityBasis, type RoofResourceType, type RoofUnit, type RoofZone,
 } from '../roof-project';
 import { SelectField } from './SelectField';
 import { EstimatorPriceList, type EstimatorPriceEntry } from './EstimatorPrices';
-import { mergeReviewIssues, ToolkitReviewCalculationStages, ToolkitReviewIssues, ToolkitReviewResultMoney, ToolkitReviewSection, ToolkitReviewShell } from './toolkit/CompositionReview';
+import { mergeReviewIssues, ToolkitReviewIssues, ToolkitReviewSection, ToolkitReviewShell } from './toolkit/CompositionReview';
 import { ToolkitCheckOption, ToolkitExtrasBlock, ToolkitFields, ToolkitSheet, ToolkitTotal, ToolkitTotalsBar } from './toolkit/ToolkitLayout';
 import { ToolkitTabs } from './toolkit/ToolkitTabs';
 
@@ -31,7 +31,7 @@ const STEP_COPY: Array<{ id: CompositionSection; icon: typeof Building2; ru: str
   { id: 1, icon: Building2, ru: 'Объект', ro: 'Obiect' },
   { id: 2, icon: Ruler, ru: 'Зоны и замеры', ro: 'Zone și măsurători' },
   { id: 3, icon: Layers3, ru: 'Примеры', ro: 'Exemple' },
-  { id: 4, icon: ListChecks, ru: 'Позиции и сдача', ro: 'Poziții și predare' },
+  { id: 4, icon: ListChecks, ru: 'Позиции', ro: 'Poziții' },
   { id: 5, icon: FileOutput, ru: 'Проверка', ro: 'Verificare' },
 ];
 
@@ -39,7 +39,6 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
   const ru = locale === 'ru';
   const labels = ROOF_LABELS[locale];
   const project = useMemo(() => getRoofProject(diagnostic.roofProject, locale), [diagnostic.roofProject, locale]);
-  const totals = roofTotals(project);
   const issues = collectRoofIssues(project, ru);
   const step = section;
   const [selectedId, setSelectedId] = useState(project.zones[0]?.id ?? '');
@@ -65,7 +64,7 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
     }
   }, [project.zones, selectedId, zoneForPackage]);
 
-  const commit = (next: RoofProject) => onApplyDiagnostic({ ...diagnostic, roofProject: next, enabledWorkModules: [] });
+  const commit = (next: RoofProject) => onApplyDiagnostic({ ...diagnostic, roofProject: { ...next, mode: 'pro', roofSystem: roofSystemFromZones(next.zones) }, enabledWorkModules: [] });
   const patch = (next: Partial<RoofProject>) => commit({ ...project, ...next });
 
   const goToSection = (target: CompositionSection) => {
@@ -112,9 +111,9 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
     const keys: RoofPackageKey[] = key === 'replacement'
       ? (project.workType === 'repair' ? ['local_repair'] : [key, ...(selectedZone?.existingCovering === 'asbestos_cement' ? ['asbestos_replacement' as const] : [])])
       : [key];
-    const signatures = new Set(project.items.map((item) => [item.zoneId, item.phaseType, item.resourceType, item.name, item.quantityBasis].join('|')));
+    const signatures = new Set(project.items.map((item) => item.templateKey ? `${item.zoneId}|${item.templateKey}` : [item.zoneId, item.phaseType, item.resourceType, item.name, item.quantityBasis].join('|')));
     const additions = keys.flatMap((packageKey) => roofPackage(packageKey, zoneForPackage, locale)).filter(
-      (item) => !signatures.has([item.zoneId, item.phaseType, item.resourceType, item.name, item.quantityBasis].join('|')),
+      (item) => !signatures.has(item.templateKey ? `${item.zoneId}|${item.templateKey}` : [item.zoneId, item.phaseType, item.resourceType, item.name, item.quantityBasis].join('|')),
     );
     if (additions.length) patch({ items: [...project.items, ...additions] });
   };
@@ -161,7 +160,7 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
           <ToolkitTotal value={project.zones.length} label={ru ? 'зон' : 'zone'} />
           <ToolkitTotal value={project.items.length} label={ru ? 'позиций' : 'poziții'} />
           <ToolkitTotal value={money(roofConfirmedAreaM2(project))} label={ru ? 'м² подтверждено' : 'm² confirmați'} accent />
-          <ToolkitTotal value={money(totals.total)} label="MDL" />
+          <ToolkitTotal value={project.items.filter((item) => roofItemQuantity(item, project.zones) > 0).length} label={ru ? 'с объёмом' : 'cu cantitate'} />
         </ToolkitTotalsBar>
       )}
       <article className="facade-card">
@@ -228,9 +227,9 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
                 <b>{ru ? 'Водосток' : 'Evacuare apă'}</b>
                 <span>{ru ? 'Желоба, трубы, воронки' : 'Jgheaburi, burlane, receptoare'}</span>
               </button>
-              <button type="button" disabled={!selectedZone} onClick={() => addPackage('replacement')}>
-                <b>{ru ? 'Замена и сдача' : 'Înlocuire și predare'}</b>
-                <span>{ru ? 'Демонтаж, вывоз и контроль' : 'Demontare, evacuare și control'}</span>
+              <button type="button" disabled={!selectedZone} onClick={() => addPackage(project.workType === 'new' ? 'handover' : 'replacement')}>
+                <b>{project.workType === 'new' ? (ru ? 'Контроль и сдача' : 'Control și predare') : project.workType === 'repair' ? (ru ? 'Локальный ремонт' : 'Reparație locală') : (ru ? 'Замена и сдача' : 'Înlocuire și predare')}</b>
+                <span>{project.workType === 'new' ? (ru ? 'Финальная проверка и передача' : 'Verificare finală și predare') : project.workType === 'repair' ? (ru ? 'Диагностика, ремонт и контроль' : 'Diagnostic, reparație și control') : (ru ? 'Демонтаж, вывоз и контроль' : 'Demontare, evacuare și control')}</span>
               </button>
             </div>
             {!project.items.length && (
@@ -275,17 +274,10 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
                 )}
               </div>
             </div>
-            <DocumentsStep project={project} locale={locale} onChange={patch} />
-            <MilestonesStep project={project} locale={locale} onChange={patch} />
           </>
         )}
         {step === 5 && <RoofReview project={project} locale={locale} result={result} onJump={goToSection} />}
       </article>
-      <p className="finishing-calc-note">
-        {ru
-          ? 'Объёмы считаются из геометрии зоны, цены вводятся на шаге «Цены».'
-          : 'Cantitățile vin din geometria zonei, prețurile se introduc la pasul „Prețuri”.'}
-      </p>
     </ToolkitSheet>
   );
 }
@@ -293,13 +285,17 @@ export function RoofToolkit({ locale, diagnostic, onApplyDiagnostic, section, on
 export function RoofPricingEditor({ locale, diagnostic, onApplyDiagnostic }: DiagnosticProps) {
   const project = getRoofProject(diagnostic.roofProject, locale);
   const labels = ROOF_LABELS[locale];
+  const ru = locale === 'ru';
+  const activeItems = project.items.filter((item) => roofItemQuantity(item, project.zones) > 0);
+  const activeIds = new Set(activeItems.map((item) => item.id));
   const entries: EstimatorPriceEntry[] = [];
   const values: Record<string, number> = {};
-  for (const item of project.items) {
+  for (const item of activeItems) {
     const zone = project.zones.find((candidate) => candidate.id === item.zoneId);
     const key = `item:${item.id}`;
     entries.push({
       key,
+      storageKey: roofItemStorageKey(item),
       description: [zone?.name, labels.phases[item.phaseType], item.name || labels.resources[item.resourceType]].filter(Boolean).join(' — '),
       unit: labels.units[item.unit],
       kind: item.resourceType === 'labor' || item.resourceType === 'subcontract' ? 'labor' : 'material',
@@ -308,10 +304,60 @@ export function RoofPricingEditor({ locale, diagnostic, onApplyDiagnostic }: Dia
   }
   const apply = (next: Record<string, number>) => onApplyDiagnostic({
     ...diagnostic,
-    roofProject: { ...project, items: project.items.map((item) => ({ ...item, unitPriceMdl: next[`item:${item.id}`] ?? 0 })) },
+    roofProject: { ...project, items: project.items.map((item) => activeIds.has(item.id) ? { ...item, unitPriceMdl: next[`item:${item.id}`] ?? 0 } : item) },
     enabledWorkModules: [],
   });
-  return <EstimatorPriceList categorySlug="acoperis" locale={locale} entries={entries} values={values} onChange={apply} groupByKind />;
+  const updateItem = (id: string, patch: Partial<RoofItem>) => onApplyDiagnostic({
+    ...diagnostic,
+    roofProject: { ...project, items: project.items.map((item) => item.id === id ? { ...item, ...patch } : item) },
+    enabledWorkModules: [],
+  });
+  return <>
+    <EstimatorPriceList categorySlug="acoperis" locale={locale} entries={entries} values={values} onChange={apply} groupByKind />
+    {activeItems.length > 0 && <section className="form-section roof-price-sources">
+      <div className="section-title"><span><ListChecks size={16} /></span><h3>{ru ? 'Источники и закупочные цены' : 'Surse și prețuri de achiziție'}</h3></div>
+      <div className="electrical-lines">
+        {activeItems.map((item) => <article key={item.id} className="electrical-line plumbing-route">
+          <header><strong>{item.name || labels.resources[item.resourceType]}</strong><small>{money(roofItemQuantity(item, project.zones))} {labels.units[item.unit]}</small></header>
+          <div className="facade-fields">
+            <Choice label={ru ? 'Источник цены' : 'Sursa prețului'} value={item.priceSource} options={ru ? [['unknown', 'Не указан'], ['supplier_offer', 'Предложение поставщика'], ['catalog', 'Каталог'], ['contract', 'Договор'], ['estimator', 'Цена сметчика']] : [['unknown', 'Neindicată'], ['supplier_offer', 'Ofertă furnizor'], ['catalog', 'Catalog'], ['contract', 'Contract'], ['estimator', 'Preț devizier']]} onChange={(priceSource) => updateItem(item.id, { priceSource: priceSource as RoofItem['priceSource'] })} />
+            <Text label={ru ? 'Поставщик' : 'Furnizor'} value={item.supplier} onChange={(supplier) => updateItem(item.id, { supplier })} />
+            <DateInput label={ru ? 'Дата предложения' : 'Data ofertei'} value={item.quoteDate} onChange={(quoteDate) => updateItem(item.id, { quoteDate })} />
+            <Choice label={ru ? 'Валюта закупки' : 'Valuta achiziției'} value={item.sourceCurrency} options={(['MDL', 'EUR', 'USD', 'RON'] as const).map((value) => [value, value] as const)} onChange={(sourceCurrency) => updateItem(item.id, { sourceCurrency: sourceCurrency as RoofItem['sourceCurrency'], sourceExchangeRate: sourceCurrency === 'MDL' ? 1 : item.sourceExchangeRate })} />
+            <Num label={ru ? 'Закупка за ед.' : 'Achiziție / unitate'} value={item.sourceUnitPrice} max={100_000_000} onChange={(sourceUnitPrice) => updateItem(item.id, { sourceUnitPrice })} />
+            {item.sourceCurrency !== 'MDL' && <Num label={ru ? 'Курс в MDL' : 'Curs în MDL'} value={item.sourceExchangeRate} max={100_000} step={0.0001} onChange={(sourceExchangeRate) => updateItem(item.id, { sourceExchangeRate })} />}
+          </div>
+        </article>)}
+      </div>
+    </section>}
+  </>;
+}
+
+export function RoofConditionsEditor({ locale, diagnostic, onApplyDiagnostic }: DiagnosticProps) {
+  const project = getRoofProject(diagnostic.roofProject, locale);
+  const ru = locale === 'ru';
+  const patch = (next: Partial<RoofProject>) => onApplyDiagnostic({
+    ...diagnostic,
+    roofProject: { ...project, ...next, mode: 'pro', roofSystem: roofSystemFromZones(next.zones ?? project.zones) },
+    enabledWorkModules: [],
+  });
+  const activeItems = project.items.filter((item) => roofItemQuantity(item, project.zones) > 0);
+  return <div className="roof-conditions-editor">
+    <section className="form-section roof-commercial-conditions">
+      <div className="section-title"><span><FileOutput size={16} /></span><h3>{ru ? 'Сроки и коммерческие условия' : 'Termene și condiții comerciale'}</h3></div>
+      <div className="fields-grid compact-fields">
+        <Num label={ru ? 'Срок выполнения, дней' : 'Termen total, zile'} value={project.totalDurationDays} max={3650} integer onChange={(totalDurationDays) => patch({ totalDurationDays })} />
+        <Num label={ru ? 'Предложение действительно, дней' : 'Oferta valabilă, zile'} value={project.quoteValidDays} max={365} integer onChange={(quoteValidDays) => patch({ quoteValidDays })} />
+        <Num label={ru ? 'Гарантия, месяцев' : 'Garanție, luni'} value={project.warrantyMonths} max={600} integer onChange={(warrantyMonths) => patch({ warrantyMonths })} />
+      </div>
+    </section>
+    <DocumentsStep project={project} locale={locale} onChange={patch} />
+    {activeItems.length > 0 && <section className="roof-handover-block">
+      <h3>{ru ? 'Критерии приёмки позиций' : 'Criterii de acceptare a pozițiilor'}</h3>
+      <div className="electrical-lines">{activeItems.map((item) => <article key={item.id} className="electrical-line plumbing-route"><header><strong>{item.name || '—'}</strong></header><label className="facade-span"><span>{ru ? 'Критерий приёмки' : 'Criteriu de acceptare'}</span><textarea value={item.acceptanceCriteria} maxLength={1200} onChange={(event) => patch({ items: project.items.map((row) => row.id === item.id ? { ...row, acceptanceCriteria: event.target.value } : row) })} /></label></article>)}</div>
+    </section>}
+    <MilestonesStep project={project} locale={locale} onChange={patch} />
+  </div>;
 }
 
 function ObjectStep({ project, locale, onChange }: { project: RoofProject; locale: Locale; onChange: (patch: Partial<RoofProject>) => void }) {
@@ -321,11 +367,7 @@ function ObjectStep({ project, locale, onChange }: { project: RoofProject; local
       <Text label={ru ? 'Название объекта' : 'Denumirea obiectului'} value={project.title} onChange={(title) => onChange({ title })} />
       <Text label={ru ? 'Адрес / населённый пункт' : 'Adresă / localitate'} value={project.location} onChange={(location) => onChange({ location })} />
       <Choice label={ru ? 'Тип работ' : 'Tip lucrări'} value={project.workType} options={ru ? [['new', 'Новая крыша'], ['replacement', 'Полная замена'], ['repair', 'Локальный ремонт']] : [['new', 'Acoperiș nou'], ['replacement', 'Înlocuire completă'], ['repair', 'Reparație locală']]} onChange={(workType) => onChange({ workType: workType as RoofProject['workType'] })} />
-      <Choice label={ru ? 'Система объекта' : 'Sistem obiect'} value={project.roofSystem} options={ru ? [['pitched', 'Скатная'], ['flat', 'Плоская'], ['mixed', 'Смешанная']] : [['pitched', 'Înclinat'], ['flat', 'Plat'], ['mixed', 'Mixt']]} onChange={(roofSystem) => onChange({ roofSystem: roofSystem as RoofProject['roofSystem'] })} />
       <Num label={ru ? 'Высота здания, м' : 'Înălțimea clădirii, m'} value={project.buildingHeightM} max={1000} onChange={(buildingHeightM) => onChange({ buildingHeightM })} />
-      <Num label={ru ? 'Срок выполнения, дней' : 'Termen total, zile'} value={project.totalDurationDays} max={3650} onChange={(totalDurationDays) => onChange({ totalDurationDays })} />
-      <Num label={ru ? 'Предложение действительно, дней' : 'Oferta valabilă, zile'} value={project.quoteValidDays} max={365} integer onChange={(quoteValidDays) => onChange({ quoteValidDays })} />
-      <Num label={ru ? 'Гарантия, месяцев' : 'Garanție, luni'} value={project.warrantyMonths} max={600} integer onChange={(warrantyMonths) => onChange({ warrantyMonths })} />
     </ToolkitFields>
   );
 }
@@ -335,25 +377,31 @@ function DocumentsStep({ project, locale, onChange }: { project: RoofProject; lo
   const statuses: ReadonlyArray<readonly [string, string]> = ru
     ? [['unknown', 'Не определено'], ['not_required', 'Не требуется'], ['required_missing', 'Требуется, но нет'], ['available', 'Получено / имеется']]
     : [['unknown', 'Neclar'], ['not_required', 'Nu este necesar'], ['required_missing', 'Necesar, lipsește'], ['available', 'Disponibil']];
-  const checks: Array<[keyof RoofProject, string]> = [
-    ['snowWindLoadsConfirmed', ru ? 'Снеговые и ветровые нагрузки проверены' : 'Încărcările din zăpadă și vânt verificate'],
-    ['thermalDesignConfirmed', ru ? 'Теплотехническое решение подтверждено' : 'Soluția termo-higrometrică confirmată'],
-    ['drainageDesignConfirmed', ru ? 'Водоотвод рассчитан и согласован' : 'Evacuarea apelor verificată'],
-    ['fireSolutionConfirmed', ru ? 'Противопожарное решение подтверждено' : 'Soluția de securitate la incendiu confirmată'],
-    ['materialCompatibilityConfirmed', ru ? 'Совместимость всех слоёв подтверждена' : 'Compatibilitatea straturilor confirmată'],
-    ['manufacturerInstructionsIncluded', ru ? 'Инструкция выбранной системы учтена' : 'Instrucțiunile sistemului sunt incluse'],
-    ['asbestosHandlingIncluded', ru ? 'Безопасное снятие асбестоцемента учтено' : 'Demontarea sigură a azbocimentului inclusă'],
-    ['asbestosTransportIncluded', ru ? 'Упаковка и специальный транспорт учтены' : 'Ambalarea și transportul special incluse'],
-    ['asbestosDisposalEvidenceIncluded', ru ? 'Подтверждение законной передачи отходов включено' : 'Dovada predării legale a deșeurilor inclusă'],
-    ['fallProtectionPlanIncluded', ru ? 'Доступ и защита от падения учтены' : 'Accesul și protecția împotriva căderii incluse'],
-    ['temporaryWeatherProtectionIncluded', ru ? 'Временная защита от осадков учтена' : 'Protecția provizorie contra precipitațiilor inclusă'],
-    ['substrateAccepted', ru ? 'Состояние основания принято' : 'Starea suportului acceptată'],
-    ['moistureAccepted', ru ? 'Влажность основания принята' : 'Umiditatea suportului acceptată'],
-    ['hiddenWorksRecordsIncluded', ru ? 'Акты скрытых работ включены' : 'Procesele-verbale pentru lucrări ascunse incluse'],
-    ['materialCertificatesIncluded', ru ? 'Документы качества материалов включены' : 'Documentele de calitate incluse'],
-    ['photoRecordsIncluded', ru ? 'Фотофиксация включена' : 'Înregistrarea foto inclusă'],
-    ['watertightnessTestIncluded', ru ? 'Проверка герметичности включена' : 'Verificarea etanșeității inclusă'],
-    ['handoverIncluded', ru ? 'Сдача и передача включены' : 'Recepția și predarea incluse'],
+  const activeItems = project.items.filter((item) => roofItemQuantity(item, project.zones) > 0);
+  const phases = new Set(activeItems.map((item) => item.phaseType));
+  const any = activeItems.length > 0;
+  const hasLayers = ['underlay', 'vapor_control', 'insulation', 'covering', 'waterproofing'].some((phase) => phases.has(phase as RoofPhaseType));
+  const hasSubstrateWork = ['underlay', 'covering', 'waterproofing'].some((phase) => phases.has(phase as RoofPhaseType));
+  const hasAsbestos = project.zones.some((zone) => zone.existingCovering === 'asbestos_cement');
+  const checks: Array<[keyof RoofProject, string, boolean]> = [
+    ['snowWindLoadsConfirmed', ru ? 'Снеговые и ветровые нагрузки проверены' : 'Încărcările din zăpadă și vânt verificate', ['structure', 'deck', 'covering'].some((phase) => phases.has(phase as RoofPhaseType))],
+    ['thermalDesignConfirmed', ru ? 'Теплотехническое решение подтверждено' : 'Soluția termo-higrometrică confirmată', phases.has('insulation') || phases.has('vapor_control')],
+    ['drainageDesignConfirmed', ru ? 'Водоотвод рассчитан и согласован' : 'Evacuarea apelor verificată', project.zones.some((zone) => zone.system === 'flat') || phases.has('drainage')],
+    ['fireSolutionConfirmed', ru ? 'Противопожарное решение подтверждено' : 'Soluția de securitate la incendiu confirmată', ['structure', 'deck', 'insulation', 'covering', 'fire_protection'].some((phase) => phases.has(phase as RoofPhaseType))],
+    ['materialCompatibilityConfirmed', ru ? 'Совместимость всех слоёв подтверждена' : 'Compatibilitatea straturilor confirmată', hasLayers],
+    ['manufacturerInstructionsIncluded', ru ? 'Инструкция выбранной системы учтена' : 'Instrucțiunile sistemului sunt incluse', hasLayers],
+    ['asbestosHandlingIncluded', ru ? 'Безопасное снятие асбестоцемента учтено' : 'Demontarea sigură a azbocimentului inclusă', hasAsbestos],
+    ['asbestosTransportIncluded', ru ? 'Упаковка и специальный транспорт учтены' : 'Ambalarea și transportul special incluse', hasAsbestos],
+    ['asbestosDisposalEvidenceIncluded', ru ? 'Подтверждение законной передачи отходов включено' : 'Dovada predării legale a deșeurilor inclusă', hasAsbestos],
+    ['fallProtectionPlanIncluded', ru ? 'Доступ и защита от падения учтены' : 'Accesul și protecția împotriva căderii incluse', any],
+    ['temporaryWeatherProtectionIncluded', ru ? 'Временная защита от осадков учтена' : 'Protecția provizorie contra precipitațiilor inclusă', project.workType === 'replacement' && phases.has('demolition')],
+    ['substrateAccepted', ru ? 'Состояние основания принято' : 'Starea suportului acceptată', hasSubstrateWork],
+    ['moistureAccepted', ru ? 'Влажность основания принята' : 'Umiditatea suportului acceptată', hasSubstrateWork],
+    ['hiddenWorksRecordsIncluded', ru ? 'Акты скрытых работ включены' : 'Procesele-verbale pentru lucrări ascunse incluse', any],
+    ['materialCertificatesIncluded', ru ? 'Документы качества материалов включены' : 'Documentele de calitate incluse', activeItems.some((item) => item.resourceType === 'material')],
+    ['photoRecordsIncluded', ru ? 'Фотофиксация включена' : 'Înregistrarea foto inclusă', any],
+    ['watertightnessTestIncluded', ru ? 'Проверка герметичности включена' : 'Verificarea etanșeității inclusă', phases.has('covering') || phases.has('waterproofing')],
+    ['handoverIncluded', ru ? 'Сдача и передача включены' : 'Recepția și predarea incluse', any],
   ];
   return (
     <section className="roof-handover-block">
@@ -365,7 +413,7 @@ function DocumentsStep({ project, locale, onChange }: { project: RoofProject; lo
         <Choice label={ru ? 'Проверка на асбест' : 'Verificare azbest'} value={project.asbestosSurveyStatus} options={statuses} onChange={(asbestosSurveyStatus) => onChange({ asbestosSurveyStatus: asbestosSurveyStatus as RoofDocumentStatus })} />
       </div>
       <ToolkitExtrasBlock title={ru ? 'Контроль системы и приёмки' : 'Control sistem și recepție'}>
-        {checks.map(([key, label]) => (
+        {checks.filter(([, , relevant]) => relevant).map(([key, label]) => (
           <ToolkitCheckOption key={key} checked={project[key] === true} onChange={() => onChange({ [key]: !project[key] })} label={label} />
         ))}
       </ToolkitExtrasBlock>
@@ -406,7 +454,6 @@ function MilestonesStep({ project, locale, onChange }: { project: RoofProject; l
 function RoofReview({ project, locale, result, onJump }: { project: RoofProject; locale: Locale; result?: EstimateResult | null; onJump: (section: CompositionSection) => void }) {
   const ru = locale === 'ru';
   const issues = mergeReviewIssues(collectRoofIssues(project, ru), result);
-  const totals = roofTotals(project);
   return (
     <ToolkitReviewShell>
       <ToolkitReviewSection title={ru ? 'Обзор' : 'Rezumat'}>
@@ -415,11 +462,8 @@ function RoofReview({ project, locale, result, onJump }: { project: RoofProject;
           <span><b>{project.zones.length}</b><small>{ru ? 'зон' : 'zone'}</small></span>
           <span><b>{project.items.length}</b><small>{ru ? 'позиций' : 'poziții'}</small></span>
           <span><b>{money(roofConfirmedAreaM2(project))}</b><small>m²</small></span>
-          <span><b>{money(totals.total)}</b><small>MDL</small></span>
         </div>
-        {result && roofHasBillableWork(project) && <ToolkitReviewResultMoney locale={locale} result={result} />}
       </ToolkitReviewSection>
-      {result && <ToolkitReviewCalculationStages locale={locale} result={result} />}
       <ToolkitReviewSection title={ru ? 'Зоны' : 'Zone'}>
         <div className="facade-table">
           {project.zones.map((zone) => (
@@ -428,9 +472,7 @@ function RoofReview({ project, locale, result, onJump }: { project: RoofProject;
                 <strong>{zone.name}</strong>
                 <small>{money(roofZoneArea(zone))} m² · {project.items.filter((item) => item.zoneId === zone.id).length} {ru ? 'поз.' : 'poz.'}</small>
               </div>
-              <span className="facade-line-source">
-                {money(project.items.filter((item) => item.zoneId === zone.id).reduce((sum, item) => sum + roofItemTotal(item, project.zones), 0))} MDL
-              </span>
+              <span className="facade-line-source">{project.items.filter((item) => item.zoneId === zone.id && roofItemQuantity(item, project.zones) > 0).length} {ru ? 'с объёмом' : 'cu cantitate'}</span>
             </div>
           ))}
           {!project.zones.length && <p className="plumbing-inline-empty">{ru ? 'Зон нет.' : 'Nu sunt zone.'}</p>}
@@ -532,7 +574,6 @@ function ItemCard({ item, project, locale, onChange, onDuplicate, onDelete }: { 
   const labels = ROOF_LABELS[locale];
   const base = roofBasisQuantity(item, project.zones);
   const qty = roofItemQuantity(item, project.zones);
-  const total = roofItemTotal(item, project.zones);
   return (
     <article className={`electrical-line plumbing-route construction-item-card roof-item ${item.resourceType}`}>
       <header>
@@ -548,33 +589,28 @@ function ItemCard({ item, project, locale, onChange, onDuplicate, onDelete }: { 
         <Choice label={ru ? 'Зона' : 'Zona'} value={item.zoneId} options={project.zones.map((zone) => [zone.id, zone.name])} onChange={(zoneId) => onChange({ ...item, zoneId })} />
         <Choice label={ru ? 'Раздел' : 'Capitol'} value={item.phaseType} options={ROOF_PHASES.map((phase) => [phase, labels.phases[phase]])} onChange={(phaseType) => onChange({ ...item, phaseType: phaseType as RoofPhaseType })} />
         <Choice label={ru ? 'Тип' : 'Tip'} value={item.resourceType} options={Object.entries(labels.resources)} onChange={(resourceType) => onChange({ ...item, resourceType: resourceType as RoofResourceType, reservePct: resourceType === 'material' ? item.reservePct : 0 })} />
-        <Choice label={ru ? 'Источник количества' : 'Baza cantității'} value={item.quantityBasis} options={ROOF_BASES.map((basis) => [basis, labels.bases[basis]])} onChange={(value) => { const quantityBasis = value as RoofQuantityBasis; onChange({ ...item, quantityBasis, unit: quantityBasis === 'manual' ? item.unit : roofBasisUnit(quantityBasis) }); }} />
+        <Choice label={ru ? 'Источник количества' : 'Baza cantității'} value={item.quantityBasis} options={ROOF_BASES.map((basis) => [basis, labels.bases[basis]] as const)} onChange={(value) => { const quantityBasis = value as RoofQuantityBasis; onChange({ ...item, quantityBasis, quantityFactor: 1, unit: quantityBasis === 'manual' ? item.unit : roofBasisUnit(quantityBasis) }); }} />
         {item.quantityBasis === 'manual' ? (
           <>
             <Num label={ru ? 'Количество' : 'Cantitate'} value={item.quantity} max={100_000_000} onChange={(quantity) => onChange({ ...item, quantity })} />
             <Choice label={ru ? 'Ед.' : 'U.M.'} value={item.unit} options={ROOF_UNITS.map((unit) => [unit, labels.units[unit]])} onChange={(unit) => onChange({ ...item, unit: unit as RoofUnit })} />
           </>
         ) : (
-          <div className="roof-linked-qty">
-            <span>{ru ? 'Связано с геометрией' : 'Legat de geometrie'}</span>
-            <b>{money(base)} {labels.units[item.unit]}</b>
-          </div>
+          <>
+            <div className="roof-linked-qty">
+              <span>{ru ? 'База из геометрии' : 'Bază din geometrie'}</span>
+              <b>{money(base)} {labels.units[roofBasisUnit(item.quantityBasis)]}</b>
+            </div>
+            <Num label={`${ru ? 'Расход / коэффициент' : 'Consum / coeficient'}, ${labels.units[item.unit]}/${labels.units[roofBasisUnit(item.quantityBasis)]}`} value={item.quantityFactor} max={1_000_000} step={0.0001} onChange={(quantityFactor) => onChange({ ...item, quantityFactor })} />
+            <Choice label={ru ? 'Итоговая ед.' : 'U.M. finală'} value={item.unit} options={ROOF_UNITS.map((unit) => [unit, labels.units[unit]] as const)} onChange={(unit) => onChange({ ...item, unit: unit as RoofUnit })} />
+          </>
         )}
         {item.resourceType === 'material' && <Num label={ru ? 'Запас / раскрой, %' : 'Rezervă / debitare, %'} value={item.reservePct} max={100} onChange={(reservePct) => onChange({ ...item, reservePct })} />}
-        <Num label={ru ? 'Цена за ед., MDL' : 'Preț unitar, MDL'} value={item.unitPriceMdl} max={100_000_000} onChange={(unitPriceMdl) => onChange({ ...item, unitPriceMdl })} />
         <Choice label={ru ? 'Источник объёма' : 'Sursa cantității'} value={item.quantitySource} options={ru ? [['unknown', 'Не указан'], ['drawings', 'Проект / чертежи'], ['measurement', 'Обмер'], ['manufacturer', 'Система производителя'], ['estimate', 'Предварительная оценка']] : [['unknown', 'Neindicată'], ['drawings', 'Proiect / planșe'], ['measurement', 'Măsurare'], ['manufacturer', 'Sistem producător'], ['estimate', 'Estimare preliminară']]} onChange={(quantitySource) => onChange({ ...item, quantitySource: quantitySource as RoofItem['quantitySource'] })} />
-        <Choice label={ru ? 'Источник цены' : 'Sursa prețului'} value={item.priceSource} options={ru ? [['unknown', 'Не указан'], ['supplier_offer', 'Предложение поставщика'], ['catalog', 'Кatalog'], ['contract', 'Договор'], ['estimator', 'Цена сметчика']] : [['unknown', 'Neindicată'], ['supplier_offer', 'Ofertă furnizor'], ['catalog', 'Catalog'], ['contract', 'Contract'], ['estimator', 'Preț devizier']]} onChange={(priceSource) => onChange({ ...item, priceSource: priceSource as RoofItem['priceSource'] })} />
-        <Text label={ru ? 'Поставщик' : 'Furnizor'} value={item.supplier} onChange={(supplier) => onChange({ ...item, supplier })} />
-        <Text label={ru ? 'Дата предложения' : 'Data ofertei'} value={item.quoteDate} onChange={(quoteDate) => onChange({ ...item, quoteDate })} />
-        <Choice label={ru ? 'Валюта закупки' : 'Valuta achiziției'} value={item.sourceCurrency} options={['MDL', 'EUR', 'USD', 'RON'].map((value) => [value, value])} onChange={(sourceCurrency) => onChange({ ...item, sourceCurrency: sourceCurrency as RoofItem['sourceCurrency'], sourceExchangeRate: sourceCurrency === 'MDL' ? 1 : item.sourceExchangeRate })} />
-        <Num label={ru ? 'Закупка за ед.' : 'Achiziție / unitate'} value={item.sourceUnitPrice} max={100_000_000} onChange={(sourceUnitPrice) => onChange({ ...item, sourceUnitPrice })} />
-        {item.sourceCurrency !== 'MDL' && <Num label={ru ? 'Курс в MDL' : 'Curs în MDL'} value={item.sourceExchangeRate} max={100_000} step={0.0001} onChange={(sourceExchangeRate) => onChange({ ...item, sourceExchangeRate })} />}
         <label className="facade-span"><span>{ru ? 'Описание состава / узла' : 'Descriere sistem / detaliu'}</span><textarea value={item.description} maxLength={1200} onChange={(event) => onChange({ ...item, description: event.target.value })} /></label>
-        <label className="facade-span"><span>{ru ? 'Критерий приёмки' : 'Criteriu de acceptare'}</span><textarea value={item.acceptanceCriteria} maxLength={1200} onChange={(event) => onChange({ ...item, acceptanceCriteria: event.target.value })} /></label>
       </div>
       <p className="hardware-sale">
-        {item.resourceType === 'material' && item.reservePct > 0 ? `${money(qty)} ${labels.units[item.unit]} · ` : ''}
-        {ru ? 'Сумма' : 'Total'}: {money(total)} MDL
+        {ru ? 'Итоговый объём' : 'Cantitate finală'}: {money(qty)} {labels.units[item.unit]}
       </p>
     </article>
   );
@@ -607,10 +643,13 @@ function ToolkitSelect({ label, value, options, onChange }: { label: string; val
 }
 
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: ReadonlyArray<readonly string[]>; onChange: (value: string) => void }) {
-  return <ToolkitSelect label={label} value={value} options={options} onChange={onChange} />;
+  return <ToolkitSelect label={label} value={value} options={options.map(([optionValue, optionLabel]) => [optionValue, optionLabel] as const)} onChange={onChange} />;
 }
 function Text({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return <label><span>{label}</span><input value={value} maxLength={240} onChange={(event) => onChange(event.target.value)} /></label>;
+}
+function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <label><span>{label}</span><input type="date" value={value} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function Num({ label, value, max, integer, step = 0.01, onChange }: { label: string; value: number; max: number; integer?: boolean; step?: number; onChange: (value: number) => void }) {
   return <label><span>{label}</span><input type="number" min="0" max={max} step={integer ? 1 : step} value={value || ''} placeholder="0" onChange={(event) => { const next = bounded(event.target.value, max); onChange(integer ? Math.round(next) : next); }} /></label>;

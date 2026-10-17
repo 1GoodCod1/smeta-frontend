@@ -6,9 +6,12 @@ import { optionLabel } from '../i18n';
 import { DynamicField } from './DynamicField';
 import { RoomEditor } from './RoomEditor';
 import { CategoryPricesStep } from './CategoryPricesStep';
+import { EstimateCalculationWarnings } from './EstimateCalculationWarnings';
+import { PavingPricesStep } from './PavingPricesStep';
 import { PavingToolkit } from './PavingToolkit';
 import { ConstructionPricingEditor, ConstructionToolkit } from './ConstructionToolkit';
-import { SolarPricingEditor, SolarToolkit } from './SolarToolkit';
+import { SolarToolkit } from './SolarToolkit';
+import { SolarPricesStep } from './SolarPricesStep';
 import { FacadeToolkit } from './FacadeToolkit';
 import { FacadePricesStep } from './FacadePricesStep';
 import { FinishingPricesStep } from './FinishingPricesStep';
@@ -21,7 +24,7 @@ import { FinishingToolkit } from './FinishingToolkit';
 import { ClimateToolkit } from './ClimateToolkit';
 import { ItHardwareToolkit } from './ItHardwareToolkit';
 import { WebProjectPricingEditor, WebProjectToolkit } from './WebProjectToolkit';
-import { RoofPricingEditor, RoofToolkit } from './RoofToolkit';
+import { RoofConditionsEditor, RoofPricingEditor, RoofToolkit } from './RoofToolkit';
 import { WindowsDoorsPricingEditor, WindowsDoorsToolkit } from './WindowsDoorsToolkit';
 
 type Props = {
@@ -114,7 +117,7 @@ export function EstimateForm(props: Props) {
   };
 
   return (
-    <main className={`estimate-form estimate-view-${view} ${showPrices && !usesDirectProjectPricing ? 'toolkit-prices-form facade-prices-form' : ''} ${isSolar?'solar-estimate-form':''} ${isWindowsDoors?'joinery-estimate-form':''} ${isItWeb?'web-estimate-form':''}`}>
+    <main className={`estimate-form estimate-view-${view} ${showPrices && !usesDirectProjectPricing ? 'toolkit-prices-form facade-prices-form' : ''} ${isSolar?'solar-estimate-form':''} ${isWindowsDoors?'joinery-estimate-form':''} ${isItWeb?'web-estimate-form':''} ${isRoof?'roof-estimate-form':''}`}>
       {showEstimate && <>
       {view === 'all' && (
       <div className="category-hero">
@@ -344,6 +347,23 @@ export function EstimateForm(props: Props) {
               <CustomEstimateItems locale={locale} mode="pricing" variant="sheet" items={props.customItems} onChange={props.onCustomItems} />
             }
           />
+        ) : isPaving ? (
+          <PavingPricesStep
+            locale={locale}
+            categorySlug={props.categorySlug ?? 'pavaj'}
+            config={config}
+            diagnostic={diagnostic}
+            enabledModules={enabled}
+            requiredPriceKeys={props.requiredPriceKeys?.length ? props.requiredPriceKeys : undefined}
+            unitPrices={props.unitPrices}
+            t={t}
+            onApplyDiagnostic={props.onDiagnostic}
+            onUnitPrices={props.onUnitPrices}
+            warningsSlot={<EstimateCalculationWarnings locale={locale} result={props.result} variant="compact" />}
+            customItemsSlot={
+              <CustomEstimateItems locale={locale} mode="pricing" variant="sheet" items={props.customItems} onChange={props.onCustomItems} />
+            }
+          />
         ) : isFinishing ? (
           <FinishingPricesStep
             locale={locale}
@@ -362,13 +382,46 @@ export function EstimateForm(props: Props) {
           />
         ) : usesDirectProjectPricing ? (
           <>
+            {isSolar ? (
+              <SolarPricesStep
+                locale={locale}
+                categorySlug={props.categorySlug ?? 'panouri-solare'}
+                diagnostic={diagnostic}
+                t={t}
+                onApplyDiagnostic={props.onDiagnostic}
+                warningsSlot={<EstimateCalculationWarnings locale={locale} result={props.result} max={8} variant="compact" />}
+                customItemsSlot={
+                  <CustomEstimateItems locale={locale} mode="pricing" variant="sheet" items={props.customItems} onChange={props.onCustomItems} />
+                }
+              />
+            ) : (
+              <>
+            {(isConstruction || isPaving) && <EstimateCalculationWarnings locale={locale} result={props.result} max={8} variant="compact" />}
+            {isConstruction && (
+              <section className="form-section it-direct-pricing-note">
+                <BadgeDollarSign size={22} />
+                <div>
+                  <strong>{locale === 'ru' ? 'Цены по позициям строительства' : 'Prețuri pe pozițiile de construcție'}</strong>
+                  <p>{locale === 'ru' ? 'Документы (CU, autorizație) и график оплаты — во вкладке «Документы и оплата» в составе сметы.' : 'Documentele (CU, autorizație) și graficul de plată — la „Documente & plăți” în conținutul devizului.'}</p>
+                </div>
+              </section>
+            )}
             <CustomEstimateItems locale={locale} mode="pricing" items={props.customItems} onChange={props.onCustomItems} />
-            {isSolar&&<SolarPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
             {isWindowsDoors&&<WindowsDoorsPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
             {isItWeb&&<WebProjectPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
             {isConstruction&&<ConstructionPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
             {isRoof&&<RoofPricingEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic}/>}
-            {isItHardware && <section className="form-section it-direct-pricing-note"><BadgeDollarSign size={22} /><div><strong>{locale === 'ru' ? 'Цены указаны в IT-конструкторе' : 'Prețurile sunt indicate în constructorul IT'}</strong></div></section>}
+            {isItHardware && (
+              <section className="form-section it-direct-pricing-note">
+                <BadgeDollarSign size={22} />
+                <div>
+                  <strong>{locale === 'ru' ? 'Цены — в составе сметы (комплектация и работы)' : 'Prețurile — în conținutul devizului (componente și servicii)'}</strong>
+                  <p>{locale === 'ru' ? 'Отдельный прайс-лист не нужен: закупка, наценка и услуги задаются на вкладках «Комплектация» и «Работы». Здесь можно добавить только доп. позиции.' : 'Nu este nevoie de listă separată: achiziția, adaosul și serviciile se indică la „Componente” și „Servicii”. Aici puteți adăuga doar poziții suplimentare.'}</p>
+                </div>
+              </section>
+            )}
+              </>
+            )}
           </>
         ) : (
           <CategoryPricesStep
@@ -388,6 +441,19 @@ export function EstimateForm(props: Props) {
       </>}
 
       {showOptions && <><div className="options-configurator">
+      {(isPaving || isConstruction || isSolar) && <EstimateCalculationWarnings locale={locale} result={props.result} max={8} variant="compact" />}
+      {isConstruction && (
+        <section className="form-section it-direct-pricing-note">
+          <SlidersHorizontal size={22} />
+          <div>
+            <strong>{locale === 'ru' ? 'Условия расчёта' : 'Condiții de calcul'}</strong>
+            <p>{locale === 'ru'
+              ? 'Наценка уже в ценах позиций. Резерв и НДС применяются к итогу. Юридические условия — в составе сметы.'
+              : 'Adaosul este deja în prețurile pozițiilor. Rezerva și TVA se aplică la total. Condițiile juridice — în conținutul devizului.'}</p>
+          </div>
+        </section>
+      )}
+      {isRoof && <RoofConditionsEditor locale={locale} diagnostic={diagnostic} onApplyDiagnostic={props.onDiagnostic} />}
       <section className="form-section options-main">
         <div className="section-title"><span><SlidersHorizontal size={16} /></span><h3>{t.conditions}</h3></div>
         <div className="fields-grid compact-fields">

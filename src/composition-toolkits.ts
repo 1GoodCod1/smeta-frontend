@@ -39,14 +39,14 @@ import {
   webSectionAdvanceBlock,
 } from './web-project';
 import {
-  getItProject,
   itHasBillableWork,
   itSectionAdvanceBlock,
+  resolveItProject,
 } from './it-hardware';
 import {
   constructionHasBillableWork,
   constructionSectionAdvanceBlock,
-  getConstructionProject,
+  resolveConstructionProject,
 } from './construction-project';
 import {
   getRoofProject,
@@ -233,14 +233,14 @@ const hardwareToolkit: CompositionToolkit = {
   slug: 'it-hardware',
   sectionCount: COMPOSITION_SECTION_COUNT,
   advanceBlock(diagnostic, section, locale) {
-    return itSectionAdvanceBlock(getItProject(diagnostic.itProject, locale), section, locale === 'ru');
+    return itSectionAdvanceBlock(resolveItProject(diagnostic, locale), section, locale === 'ru');
   },
   reachBlock(diagnostic, from, to, locale) {
-    const project = getItProject(diagnostic.itProject, locale);
+    const project = resolveItProject(diagnostic, locale);
     return sectionReachBlock(from, to, (section) => itSectionAdvanceBlock(project, section, locale === 'ru'));
   },
   isReady(diagnostic, locale) {
-    return itHasBillableWork(getItProject(diagnostic.itProject, locale));
+    return itHasBillableWork(resolveItProject(diagnostic, locale));
   },
   readSection(draft) {
     return draft.compositionSection;
@@ -254,14 +254,14 @@ const constructionToolkit: CompositionToolkit = {
   slug: 'constructii',
   sectionCount: COMPOSITION_SECTION_COUNT,
   advanceBlock(diagnostic, section, locale) {
-    return constructionSectionAdvanceBlock(getConstructionProject(diagnostic.constructionProject, locale), section, locale === 'ru');
+    return constructionSectionAdvanceBlock(resolveConstructionProject(diagnostic, locale), section, locale === 'ru');
   },
   reachBlock(diagnostic, from, to, locale) {
-    const project = getConstructionProject(diagnostic.constructionProject, locale);
+    const project = resolveConstructionProject(diagnostic, locale);
     return sectionReachBlock(from, to, (section) => constructionSectionAdvanceBlock(project, section, locale === 'ru'));
   },
   isReady(diagnostic, locale) {
-    return constructionHasBillableWork(getConstructionProject(diagnostic.constructionProject, locale));
+    return constructionHasBillableWork(resolveConstructionProject(diagnostic, locale));
   },
   readSection(draft) {
     return draft.compositionSection;

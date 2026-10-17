@@ -131,7 +131,7 @@ export function SelectField({
             if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
           }}
         >
-          <span id={`${id}-value`} className={!selected ? 'placeholder' : ''}>{selected?.label ?? placeholder}</span>
+          <span id={`${id}-value`} className={!selected ? 'placeholder' : ''} title={selected?.label}>{selected?.label ?? placeholder}</span>
           <ChevronDown size={17} aria-hidden="true" />
         </button>
 

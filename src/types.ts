@@ -139,6 +139,29 @@ export type EstimateResult = {
   /** Delivery duration entered explicitly by the estimator; never system-derived. */
   durationDays: number | null;
   projectSummary?: null | {
+    type: 'construction';
+    title: string;
+    location: string;
+    objectType: 'house' | 'multi_residential' | 'commercial' | 'industrial' | 'civil_works' | 'other';
+    workType: 'new' | 'extension' | 'reconstruction' | 'repair';
+    customerType: 'private' | 'business' | 'public';
+    grossAreaM2: number;
+    floors: number;
+    quoteValidDays: number;
+    phaseCount: number;
+    documents: {
+      projectStatus: 'missing' | 'concept' | 'execution' | 'verified';
+      geotechnicalStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      topographicStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      urbanismCertificateStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      buildingPermitStatus: 'unknown' | 'not_required' | 'required_missing' | 'available';
+      landRightsConfirmed: boolean;
+      technicalSupervisorAssigned: boolean;
+      responsibleTechnicalExecutorAssigned: boolean;
+      authorSupervisionIncluded: boolean;
+    };
+    milestones: Array<{ name: string; paymentPct: number; durationDays: number; acceptance: string }>;
+  } | {
     type: 'roof';
     title: string;
     location: string;
@@ -204,6 +227,15 @@ export type EstimateResult = {
     grossAreaM2: number;
     handoverIncluded: boolean;
     outsideCityKm: number;
+  } | {
+    type: 'paving';
+    title: string;
+    location: string;
+    workType: 'new' | 'replacement' | 'repair' | 'relaying';
+    zoneCount: number;
+    pavementAreaM2: number;
+    outsideCityKm: number;
+    handoverIncluded: boolean;
   };
   stages: EstimateStage[];
   resourceTotals?: { labor: number; material: number; equipment: number; subcontract: number };

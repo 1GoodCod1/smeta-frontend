@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { sectionReachBlock, type CompositionSection } from '../composition';
 import type { EstimateResult, Locale } from '../types';
 import {
-  collectItIssues, createItDevice, createItEquipment, createItService, equipmentSaleUnit, getItProject, IT_LABELS,
-  itHasBillableWork, itId, itModules, itSectionAdvanceBlock, itServiceLines, itTotals,
+  appendItDesktopBuildTemplate, appendItLaptopServiceTemplate, appendItNetworkSiteTemplate,
+  collectItIssues, createItDevice, createItEquipment, createItServiceWithGuide, equipmentSaleUnit, hasLegacyItHardwareDiagnostic, IT_LABELS,
+  IT_SERVICE_GUIDE_MDL, itBarTotals, itCompositionEstimateMismatch, itHasBillableWork, itId, itSectionAdvanceBlock, itServiceLines,
+  patchItDeviceIdentity, resolveItProject, stripItHardwareLegacyDiagnostic, itTotals,
   type ItDevice, type ItDeviceType, type ItEquipmentLine, type ItEquipmentType, type ItProject, type ItServiceLine, type ItServiceType,
 } from '../it-hardware';
 import { SelectField } from './SelectField';
@@ -23,6 +25,7 @@ type Props = {
 
 const NETWORK_TYPES = new Set<ItEquipmentType>(['router', 'firewall', 'switch', 'access_point', 'controller', 'rack', 'patch_panel', 'network_cable', 'fiber_cable', 'data_outlet', 'patch_cord', 'sfp']);
 const GENERAL = 'general';
+const ONBOARDING_KEY = 'forma-it-hardware-onboarding-v1';
 
 const STEP_COPY: Array<{ id: CompositionSection; icon: typeof Building2; ru: string; ro: string }> = [
   { id: 1, icon: Building2, ru: 'Объект', ro: 'Obiect' },
@@ -35,24 +38,36 @@ const STEP_COPY: Array<{ id: CompositionSection; icon: typeof Building2; ru: str
 export function ItHardwareToolkit({ locale, diagnostic, onApplyDiagnostic, section = 1, onSectionChange, result }: Props) {
   const ru = locale === 'ru';
   const labels = IT_LABELS[locale];
-  const project = useMemo(() => getItProject(diagnostic.itProject, locale), [diagnostic.itProject, locale]);
+  const project = useMemo(() => resolveItProject(diagnostic, locale), [diagnostic, locale]);
   const [selectedId, setSelectedId] = useState('');
   const [serviceTarget, setServiceTarget] = useState(GENERAL);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [sectionBlockMessage, setSectionBlockMessage] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    try { return localStorage.getItem(ONBOARDING_KEY) !== '1'; } catch { return true; }
+  });
+  const legacyMigrated = useMemo(() => hasLegacyItHardwareDiagnostic(diagnostic), [diagnostic]);
   const step = section;
   const selected = project.devices.find((device) => device.id === selectedId) ?? project.devices[0];
   const issues = collectItIssues(project, ru);
-  const totals = itTotals(project);
+  const barTotals = itBarTotals(project, result);
+  const totalsMismatch = itCompositionEstimateMismatch(project, result);
 
   useEffect(() => {
-    if (!diagnostic.itProject) onApplyDiagnostic({ ...diagnostic, itProject: project, enabledWorkModules: itModules(project) });
-  }, [diagnostic, onApplyDiagnostic, project]);
+    const needsProject = !diagnostic.itProject || legacyMigrated;
+    if (needsProject) {
+      onApplyDiagnostic(stripItHardwareLegacyDiagnostic({ ...diagnostic, itProject: project, enabledWorkModules: [] }));
+    }
+  }, [diagnostic, legacyMigrated, onApplyDiagnostic, project]);
   useEffect(() => {
     if (project.devices.length && !project.devices.some((device) => device.id === selectedId)) setSelectedId(project.devices[0]?.id ?? '');
   }, [project.devices, selectedId]);
 
-  const commit = (next: ItProject) => onApplyDiagnostic({ ...diagnostic, itProject: next, enabledWorkModules: itModules(next) });
+  const commit = (next: ItProject) => onApplyDiagnostic(stripItHardwareLegacyDiagnostic({ ...diagnostic, itProject: next, enabledWorkModules: [] }));
+  const dismissOnboarding = () => {
+    try { localStorage.setItem(ONBOARDING_KEY, '1'); } catch { /* ignore */ }
+    setShowOnboarding(false);
+  };
   const patch = (value: Partial<ItProject>) => commit({ ...project, ...value });
   const updateDevice = (id: string, next: ItDevice) => patch({ devices: project.devices.map((device) => device.id === id ? next : device) });
 
@@ -97,17 +112,57 @@ export function ItHardwareToolkit({ locale, diagnostic, onApplyDiagnostic, secti
         onBlocked={setSectionBlockMessage}
       />
       {step >= 2 && step <= 4 && (
-        <ToolkitTotalsBar>
-          <ToolkitTotal value={project.devices.length} label={ru ? 'устройств' : 'echipamente'} />
-          <ToolkitTotal value={project.devices.reduce((sum, device) => sum + device.equipment.length, 0)} label={ru ? 'позиций' : 'poziții'} />
-          <ToolkitTotal value={itServiceLines(project).length} label={ru ? 'услуг' : 'servicii'} />
-          <ToolkitTotal value={money(totals.total)} label="MDL" accent />
-        </ToolkitTotalsBar>
+        <>
+          <ToolkitTotalsBar>
+            <ToolkitTotal value={project.devices.length} label={ru ? 'устройств' : 'echipamente'} />
+            <ToolkitTotal value={project.devices.reduce((sum, device) => sum + device.equipment.length, 0)} label={ru ? 'позиций' : 'poziții'} />
+            <ToolkitTotal value={itServiceLines(project).length} label={ru ? 'услуг' : 'servicii'} />
+            <ToolkitTotal
+              value={money(barTotals.source === 'estimate' && barTotals.withVat != null ? barTotals.withVat : barTotals.total)}
+              label={barTotals.source === 'estimate' ? (ru ? 'MDL · с НДС' : 'MDL · cu TVA') : 'MDL'}
+              accent
+            />
+          </ToolkitTotalsBar>
+          {totalsMismatch != null && (
+            <p className="construction-toolkit-note" role="status">
+              {ru
+                ? `Сумма позиций (${money(barTotals.compositionTotal)} MDL) и расчёт (${money(barTotals.total)} MDL без доп. позиций) расходятся на ${money(Math.abs(totalsMismatch))} MDL. Проверьте цены, доп. строки и резерв на шаге «Условия».`
+                : `Suma pozițiilor (${money(barTotals.compositionTotal)} MDL) și calculul (${money(barTotals.total)} MDL) diferă cu ${money(Math.abs(totalsMismatch))} MDL. Verificați prețurile, liniile suplimentare și rezerva la „Condiții”.`}
+            </p>
+          )}
+        </>
       )}
       <article className="facade-card">
+        {step === 1 && showOnboarding && (
+          <div className="facade-onboarding">
+            <strong>{ru ? 'Как собрать IT-смету' : 'Cum compuneți devizul IT'}</strong>
+            <ol>
+              <li>{ru ? 'Объект: клиент, город, валюта закупки.' : 'Obiect: client, localitate, valuta achiziției.'}</li>
+              <li>{ru ? 'Устройства → комплектация (цены поставки) → работы и приёмка.' : 'Echipamente → componente (preț livrare) → servicii și recepție.'}</li>
+              <li>{ru ? 'Шаг «Цены» в мастере не нужен — всё указывается здесь. Дальше: условия и итог.' : 'Pasul „Prețuri” nu e necesar — totul se indică aici. Apoi: condiții și total.'}</li>
+            </ol>
+            <button type="button" onClick={dismissOnboarding}>{ru ? 'Понятно' : 'Am înțeles'}</button>
+          </div>
+        )}
+        {legacyMigrated && step === 1 && (
+          <p className="construction-toolkit-note" role="status">
+            {ru ? 'Данные из старой формы перенесены в устройство «Позиции из старой формы». Проверьте модели и цены.' : 'Datele din formularul vechi au fost mutate în „Poziții din formularul vechi”. Verificați modelele și prețurile.'}
+          </p>
+        )}
         {step === 1 && <ObjectStep project={project} locale={locale} onChange={patch} />}
         {step === 2 && (
           <div className="facade-master">
+            <div className="facade-template-actions">
+              <button type="button" onClick={() => { const next = appendItDesktopBuildTemplate(project, locale); commit(next); setSelectedId(next.devices[next.devices.length - 1]?.id ?? ''); }}>
+                <Plus size={14} />{ru ? 'Шаблон: сборка ПК' : 'Șablon: asamblare PC'}
+              </button>
+              <button type="button" onClick={() => { const next = appendItNetworkSiteTemplate(project, locale); commit(next); setSelectedId(next.devices[next.devices.length - 1]?.id ?? ''); }}>
+                <Plus size={14} />{ru ? 'Шаблон: сеть / СКС' : 'Șablon: rețea / cablare'}
+              </button>
+              <button type="button" onClick={() => { const next = appendItLaptopServiceTemplate(project, locale); commit(next); setSelectedId(next.devices[next.devices.length - 1]?.id ?? ''); }}>
+                <Plus size={14} />{ru ? 'Шаблон: сервис ноутбука' : 'Șablon: service laptop'}
+              </button>
+            </div>
             <aside className="facade-zone-list">
               {project.devices.map((device, index) => (
                 <div key={device.id} className={`facade-zone-row ${device.id === selected?.id ? 'active' : ''}`}>
@@ -185,9 +240,9 @@ function DeviceEditor({ device, locale, onChange }: { device: ItDevice; locale: 
         <Text label={ru ? 'Название' : 'Denumire'} value={device.name} onChange={(name) => onChange({ ...device, name })} />
         <Choice label={ru ? 'Тип' : 'Tip'} value={device.type} options={(Object.keys(labels.devices) as ItDeviceType[]).map((key) => [key, labels.devices[key]] as const)} onChange={(type) => onChange({ ...device, type: type as ItDeviceType })} />
         <Choice label={ru ? 'Владелец' : 'Proprietar'} value={device.owner} options={ru ? [['client', 'Клиент'], ['provider', 'Исполнитель']] : [['client', 'Client'], ['provider', 'Prestator']]} onChange={(owner) => onChange({ ...device, owner: owner as ItDevice['owner'] })} />
-        <Text label={ru ? 'Производитель' : 'Producător'} value={device.brand} onChange={(brand) => onChange({ ...device, brand })} />
-        <Text label={ru ? 'Модель' : 'Model'} value={device.model} onChange={(model) => onChange({ ...device, model })} />
-        <Text label={ru ? 'Серийный номер' : 'Număr de serie'} value={device.serial} onChange={(serial) => onChange({ ...device, serial })} />
+        <Text label={ru ? 'Производитель' : 'Producător'} value={device.brand} onChange={(brand) => onChange(patchItDeviceIdentity(device, { brand }))} />
+        <Text label={ru ? 'Модель' : 'Model'} value={device.model} onChange={(model) => onChange(patchItDeviceIdentity(device, { model }))} />
+        <Text label={ru ? 'Серийный номер' : 'Număr de serie'} value={device.serial} onChange={(serial) => onChange(patchItDeviceIdentity(device, { serial }))} />
         <Choice label={ru ? 'Лицензия ОС / ПО' : 'Licență OS / software'} value={device.licenseStatus} options={ru ? [['not_applicable', 'Не относится'], ['included', 'Включена'], ['client_license', 'Лицензия клиента'], ['subscription', 'Подписка'], ['not_included', 'Не включена']] : [['not_applicable', 'Nu se aplică'], ['included', 'Inclusă'], ['client_license', 'Licența clientului'], ['subscription', 'Abonament'], ['not_included', 'Nu este inclusă']]} onChange={(licenseStatus) => onChange({ ...device, licenseStatus: licenseStatus as ItDevice['licenseStatus'] })} />
         <label className="facade-span"><span>{ru ? 'Технические примечания' : 'Note tehnice'}</span><textarea value={device.notes} maxLength={500} onChange={(event) => onChange({ ...device, notes: event.target.value })} /></label>
       </div>
@@ -311,7 +366,16 @@ function WorksStep({ project, locale, target, onTarget, onChange, onDevice }: { 
         <div className="facade-zone-editor">
           <div className="electrical-section-title">
             <h3>{device ? (ru ? 'Работы по устройству' : 'Servicii pentru echipament') : (ru ? 'Общие услуги и логистика' : 'Servicii generale și logistică')}</h3>
-            <button type="button" onClick={() => replace([...services, createItService('diagnostic')])}><Plus size={14} />{ru ? 'Добавить услугу' : 'Adaugă serviciu'}</button>
+            <button type="button" onClick={() => replace([...services, createItServiceWithGuide('diagnostic', project.serviceLocation)])}><Plus size={14} />{ru ? 'Добавить услугу' : 'Adaugă serviciu'}</button>
+          </div>
+          <p className="plumbing-inline-empty">{ru ? 'Ориентиры цен — типичный рынок MD; измените под ваш сервис.' : 'Orientările de preț reflectă piața din MD; ajustați-le pentru serviciul dvs.'}</p>
+          <div className="facade-template-actions">
+            {(device
+              ? ([['diagnostic', ru ? 'Диагностика' : 'Diagnostic'], ['assembly', ru ? 'Сборка' : 'Asamblare'], ['os_install', ru ? 'Установка ОС' : 'Instalare OS'], ['data_migration', ru ? 'Перенос данных' : 'Migrare date'], ['network', ru ? 'Настройка сети' : 'Configurare rețea'], ['repair', ru ? 'Ремонт' : 'Reparație']] as const)
+              : ([['onsite', ru ? 'Выезд' : 'Deplasare'], ['delivery', ru ? 'Доставка' : 'Livrare'], ['diagnostic', ru ? 'Диагностика' : 'Diagnostic']] as const)
+            ).map(([type, label]) => (
+              <button type="button" key={type} onClick={() => replace([...services, createItServiceWithGuide(type as ItServiceType, project.serviceLocation)])}>{label}</button>
+            ))}
           </div>
           <div className="electrical-lines">
             {services.map((service) => (
@@ -349,13 +413,25 @@ function ServiceCard({ service, locale, onChange, onDelete }: { service: ItServi
         <button type="button" aria-label={ru ? 'Удалить' : 'Șterge'} onClick={onDelete}><Trash2 size={14} /></button>
       </header>
       <div className="facade-fields">
-        <Choice label={ru ? 'Услуга' : 'Serviciu'} value={service.type} options={(Object.keys(labels.services) as ItServiceType[]).map((key) => [key, labels.services[key]] as const)} onChange={(type) => onChange({ type: type as ItServiceType })} />
+        <Choice label={ru ? 'Услуга' : 'Serviciu'} value={service.type} options={(Object.keys(labels.services) as ItServiceType[]).map((key) => [key, labels.services[key]] as const)} onChange={(type) => {
+          const nextType = type as ItServiceType;
+          onChange({
+            type: nextType,
+            unit: nextType === 'onsite' ? 'ore' : (service.unit === 'ore' && nextType !== 'onsite' ? 'buc' : service.unit),
+            unitPriceMdl: service.unitPriceMdl > 0 ? service.unitPriceMdl : IT_SERVICE_GUIDE_MDL[nextType],
+          });
+        }} />
         <Text label={ru ? 'Уточнение' : 'Detalii'} value={service.description} onChange={(description) => onChange({ description })} />
         <Choice label={ru ? 'Единица' : 'Unitate'} value={service.unit} options={ru ? [['buc', 'шт.'], ['ore', 'часы'], ['MDL', 'фиксированно']] : [['buc', 'buc.'], ['ore', 'ore'], ['MDL', 'sumă fixă']]} onChange={(unit) => onChange({ unit: unit as ItServiceLine['unit'], quantity: unit === 'MDL' ? 1 : service.quantity })} />
         <Num label={ru ? 'Количество' : 'Cantitate'} value={service.quantity} max={1000000} step={0.25} onChange={(quantity) => onChange({ quantity })} />
         <Num label={ru ? 'Цена за ед., MDL' : 'Preț unitar, MDL'} value={service.unitPriceMdl} max={100000000} step={0.01} onChange={(unitPriceMdl) => onChange({ unitPriceMdl })} />
       </div>
-      <p className="hardware-sale">{ru ? 'Сумма' : 'Total'}: {money(service.quantity * service.unitPriceMdl)} MDL</p>
+      <p className="hardware-sale">
+        {ru ? 'Сумма' : 'Total'}: {money(service.quantity * service.unitPriceMdl)} MDL
+        {IT_SERVICE_GUIDE_MDL[service.type] > 0 && (
+          <small>{ru ? ` · ориентир ${money(IT_SERVICE_GUIDE_MDL[service.type])}` : ` · orientare ${money(IT_SERVICE_GUIDE_MDL[service.type])}`}</small>
+        )}
+      </p>
     </article>
   );
 }
@@ -365,6 +441,7 @@ function HardwareReview({ project, locale, result, ready, onJump }: { project: I
   const labels = IT_LABELS[locale];
   const issues = mergeReviewIssues(collectItIssues(project, ru), result);
   const totals = itTotals(project);
+  const mismatch = itCompositionEstimateMismatch(project, result);
   const place = ru
     ? ({ workshop: 'В сервисе', on_site: 'У клиента', remote: 'Удалённо' } as const)[project.serviceLocation]
     : ({ workshop: 'În service', on_site: 'La client', remote: 'La distanță' } as const)[project.serviceLocation];
@@ -379,6 +456,18 @@ function HardwareReview({ project, locale, result, ready, onJump }: { project: I
           <span><b>{money(totals.total)}</b><small>MDL</small></span>
         </div>
         {result && ready && <ToolkitReviewResultMoney locale={locale} result={result} />}
+        {project.customerType === 'business' && (
+          <p className="plumbing-inline-empty">
+            {ru ? 'Для компании на шаге «Условия» обычно указывают НДС 20% — итог с НДС показан в блоке расчёта.' : 'Pentru companie, la „Condiții” se indică de obicei TVA 20% — totalul cu TVA apare în blocul de calcul.'}
+          </p>
+        )}
+        {mismatch != null && (
+          <p className="construction-toolkit-note" role="status">
+            {ru
+              ? `Расхождение состав/API: ${money(Math.abs(mismatch))} MDL. Проверьте доп. позиции, резерв и незаполненные цены.`
+              : `Diferență compoziție/API: ${money(Math.abs(mismatch))} MDL. Verificați pozițiile suplimentare, rezerva și prețurile goale.`}
+          </p>
+        )}
       </ToolkitReviewSection>
       {result && ready && <ToolkitReviewCalculationStages locale={locale} result={result} />}
       <ToolkitReviewSection title={ru ? 'Состав' : 'Componență'}>

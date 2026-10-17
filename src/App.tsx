@@ -247,7 +247,7 @@ export function App() {
   useEffect(() => {
     // Force already-open tabs to refresh the brand icon.
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (favicon) favicon.href = '/favicon.svg?v=11';
+    if (favicon) favicon.href = '/favicon.svg?v=18';
   }, []);
 
   useEffect(() => {
@@ -593,19 +593,22 @@ export function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="/" aria-label="Forma" onClick={(event) => { event.preventDefault(); openHome(); }}>
-            <span className="brand-mark"><FormaMark /></span>
-            <span className="brand-copy">
-              <b>FORMA</b>
-              <small>{locale === 'ru' ? 'Смета без лишнего' : 'Devize fără complicații'}</small>
-            </span>
+            <svg className="brand-word" viewBox="0 0 132 38" aria-hidden="true">
+              <g fill="none" stroke="currentColor" strokeWidth="5.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 34V13.5C12 6.8 15.4 3.2 21.2 4.6M6 15.5h15" />
+                <path d="M28.5 24.5c0-6.2 3.7-10.2 9.2-10.2s9.2 4 9.2 10.2-3.7 10.1-9.2 10.1-9.2-3.9-9.2-10.1Z" />
+                <path d="M55.5 34V14.8m0 7.1c2.1-5.2 5.3-7.6 10.3-7.6" />
+                <path d="M73.2 34V14.8m0 6.2c1.7-4.4 4.4-6.7 8.1-6.7 4.2 0 6.5 2.9 6.5 7.6V34m0-13c1.7-4.4 4.4-6.7 8.1-6.7 4.2 0 6.5 2.9 6.5 7.6V34" />
+                <path d="M126 15v19m0-9.6c0-6.1-3.7-10.1-9-10.1-5.5 0-9.1 4-9.1 10.1s3.6 10.2 9.1 10.2c5.3 0 9-4 9-10.2Z" />
+              </g>
+            </svg>
           </a>
           {page === 'home' && (
             <nav className="home-nav" aria-label={locale === 'ru' ? 'Основная навигация' : 'Navigare principală'}>
               <div className="nav-dropdown">
                 <button type="button" className="nav-dropdown-trigger" aria-haspopup="menu">{locale === 'ru' ? 'Категории' : 'Categorii'}<ChevronDown size={15} /></button>
                 <div className="nav-dropdown-menu" role="menu">
-                  {categories.slice(0, 5).map((category) => <button type="button" key={category.slug} onClick={() => selectCategory(category.slug)}><span>{category.name}</span></button>)}
-                  <a href="#categories" onClick={(event) => { event.preventDefault(); openEstimate(); }}>{locale === 'ru' ? 'Все категории' : 'Toate categoriile'}<ArrowRight size={14} /></a>
+                  {categories.map((category) => <button type="button" key={category.slug} onClick={() => selectCategory(category.slug)}><span>{category.name}</span></button>)}
                 </div>
               </div>
               <a href="#pricing">{locale === 'ru' ? 'Цены' : 'Prețuri'}</a>
@@ -727,15 +730,5 @@ export function App() {
       {activeModal === 'contacts' && <SupportModal kind="contacts" t={t} onClose={() => setActiveModal(null)} />}
       {activeModal === 'privacy' && <PrivacyModal t={t} onClose={() => setActiveModal(null)} />}
     </div>
-  );
-}
-
-function FormaMark() {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path className="forma-corner-a" d="M5 7h29v8H13v20H5V7Z" />
-      <path className="forma-corner-b" d="M43 41H14v-8h21V13h8v28Z" />
-      <path className="forma-core" d="M18 19h12v10H18V19Z" />
-    </svg>
   );
 }

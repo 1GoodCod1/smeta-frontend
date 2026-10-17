@@ -140,6 +140,12 @@ export function formatWarning(
       return `Подготовлено ${p.subgrade ?? ''} м² основания при ${p.paving ?? ''} м² укладки. Проверьте объёмы земляных работ.`;
     case 'finalCompactionBelowPaving':
       return `Финишное уплотнение указано для ${p.compacted ?? ''} м² из ${p.paving ?? ''} м² укладки.`;
+    case 'pavingDoubleMaterialRisk':
+      return 'Указана и оферта на брусчатку (MDL), и площадь к заказу в m². Используйте либо цену за m², либо сумму оферты — не оба способа сразу.';
+    case 'pavingRepeatedZoneQuantity':
+      return `Одинаковое количество в нескольких зонах будет просуммировано: ${p.keys ?? ''}. Для общего итога укажите объём один раз.`;
+    case 'pavingConflictingBaseLayers':
+      return `Бетонное основание вместе со щебнем/песком в одной зоне — проверьте технологию: ${p.zones ?? ''}.`;
     case 'supplierQuotesMissing':
       return 'В смете есть позиции, требующие актуального предложения от поставщика.';
     case 'estimatorPricesMissing':

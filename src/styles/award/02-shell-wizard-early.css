@@ -72,28 +72,16 @@
   transition: min-height .3s var(--forma-ease);
 }
 .forma-scrolled .topbar-inner { min-height: 66px; }
-.brand { width: max-content; display: inline-flex; align-items: center; gap: 12px; color: var(--forma-ink); text-decoration: none; }
-.brand-mark {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  filter: none;
-  transition: transform .35s var(--forma-ease);
+.brand { width: max-content; display: inline-flex; align-items: center; color: var(--forma-ink); text-decoration: none; }
+.brand-word {
+  width: 132px;
+  height: auto;
+  display: block;
+  overflow: visible;
+  color: #11151b;
+  transition: color .2s ease, transform .25s var(--forma-ease);
 }
-.brand:hover .brand-mark { transform: translateY(-1px) rotate(-2deg) scale(1.04); }
-.brand-mark svg { width: 100%; height: 100%; }
-.brand-mark .forma-corner-a { fill: #18b8df; }
-.brand-mark .forma-corner-b { fill: #078eaf; }
-.brand-mark .forma-core { fill: #111820; }
-.brand-copy { display: grid; line-height: 1; }
-.brand-copy b { font-size: 18px; letter-spacing: .2em; }
-.brand-copy small { margin-top: 6px; color: var(--forma-muted); font-size: 10px; }
+.brand:hover .brand-word { color: #000; transform: translateY(-1px); }
 .product-label { display: inline-flex; align-items: center; gap: 8px; color: #555; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .product-label i { width: 6px; height: 6px; border-radius: 50%; background: var(--forma-coral); }
 .header-actions { justify-self: end; display: flex; align-items: center; gap: 18px; }

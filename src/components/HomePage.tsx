@@ -32,7 +32,7 @@ export function HomePage({ locale, pdfOffer, launchPromotion }: Props) {
         </div>
         <div className="home-hero-visual">
           <div className="hero-visual-label hero-label-before"><span>01</span>{ru ? 'Исходные данные' : 'Date inițiale'}</div>
-          <img src="/illustrations/forma-home-hero.png" alt={ru ? 'От разрозненных замеров и документов к структурированной смете' : 'De la măsurători și documente separate la un deviz structurat'} />
+          <img src="/illustrations/forma-home-hero-v5.png" alt={ru ? 'От разрозненных замеров и документов к структурированной смете' : 'De la măsurători și documente separate la un deviz structurat'} />
           <div className="hero-visual-label hero-label-after"><CheckCircle2 size={15} /><span>05</span>{ru ? 'Готовая смета' : 'Deviz final'}</div>
         </div>
       </section>

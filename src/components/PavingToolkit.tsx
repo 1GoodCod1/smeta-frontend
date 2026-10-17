@@ -4,10 +4,13 @@ import { sectionReachBlock, type CompositionSection } from '../composition';
 import type { EstimateResult, Locale } from '../types';
 import {
   applyPavingPreset,
+  clearPavingZonePresetHighlight,
   collectPavingIssues,
   createPavingZone,
   getPavingProject,
   migrateLegacyPavingProject,
+  PAVING_AREA_DERIVED_KEYS,
+  PAVING_WORK_TYPE_PRESET,
   pavingHasBillableWork,
   pavingId,
   pavingProjectMeasurements,
@@ -16,6 +19,7 @@ import {
   PAVING_MODULE_FIELDS,
   PAVING_PRESETS,
   type PavingModuleKey,
+  type PavingPresetApplyMode,
   type PavingPresetKey,
   type PavingProject,
   type PavingQuantityKey,
@@ -59,6 +63,7 @@ const PRESET_COPY: Record<Locale, Record<PavingPresetKey, [string, string]>> = {
     car_parking: ['Парковка / въезд', 'Выемка, геотекстиль, основание, бордюры'],
     full_replacement: ['Полная замена', 'Демонтаж, основание, укладка, водоотвод'],
     resurface: ['Переукладка', 'Демонтаж, подстилающий слой, укладка'],
+    partial_repair: ['Локальный ремонт', 'Укладка, подстилающий слой, швы'],
     with_drainage: ['С акцентом на водоотвод', 'Лотки, люки, уплотнение'],
   },
   ro: {
@@ -66,6 +71,7 @@ const PRESET_COPY: Record<Locale, Record<PavingPresetKey, [string, string]>> = {
     car_parking: ['Parcare / acces', 'Excavație, geotextil, bază, borduri'],
     full_replacement: ['Înlocuire completă', 'Demontare, bază, montaj, drenaj'],
     resurface: ['Remontare pavaj', 'Demontare, strat poză, montaj'],
+    partial_repair: ['Reparație locală', 'Montaj, strat poză, rosturi'],
     with_drainage: ['Cu accent pe drenaj', 'Rigole, cămine, compactare'],
   },
 };
@@ -128,6 +134,7 @@ export function PavingToolkit({ locale, diagnostic, onApplyDiagnostic, section, 
   const [zoneForPreset, setZoneForPreset] = useState(project.zones[0]?.id ?? '');
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [sectionBlockMessage, setSectionBlockMessage] = useState<string | null>(null);
+  const [presetMode, setPresetMode] = useState<PavingPresetApplyMode>('merge');
   const selected = project.zones.find((zone) => zone.id === selectedId) ?? project.zones[0];
   const presetZone = project.zones.find((zone) => zone.id === zoneForPreset);
   const incomplete = project.zones.filter((zone) => zone.enabledModules.includes('paving') && zone.quantities.pavementAreaM2 <= 0).length;
@@ -197,7 +204,25 @@ export function PavingToolkit({ locale, diagnostic, onApplyDiagnostic, section, 
 
   const applyPreset = (key: PavingPresetKey) => {
     if (!presetZone) return;
-    updateZone(presetZone.id, applyPavingPreset(presetZone, key));
+    updateZone(presetZone.id, applyPavingPreset(presetZone, key, presetMode));
+  };
+
+  const applyWorkTypePreset = () => {
+    if (!presetZone) return;
+    const key = PAVING_WORK_TYPE_PRESET[project.workType];
+    updateZone(presetZone.id, applyPavingPreset(presetZone, key, 'replace'));
+  };
+
+  const resetZoneModules = (zone: PavingZone) => {
+    updateZone(zone.id, clearPavingZonePresetHighlight(zone));
+  };
+
+  const presetCardClass = (key: PavingPresetKey) => {
+    if (!presetZone) return undefined;
+    const classes: string[] = [];
+    if (presetZone.lastPresetKey === key) classes.push('active');
+    else if (presetZone.mergedPresetKeys?.includes(key)) classes.push('applied');
+    return classes.length ? classes.join(' ') : undefined;
   };
 
   const zoneSidebar = (showModuleCount: boolean) => project.zones.map((zone, index) => (
@@ -271,23 +296,40 @@ export function PavingToolkit({ locale, diagnostic, onApplyDiagnostic, section, 
           </div>
         )}
         {step === 3 && (
-          <section className="facade-system-step">
-            <div className="plumbing-setting-grid">
+          <section className="facade-system-step paving-preset-step">
+            <div className="plumbing-setting-grid paving-preset-toolbar">
               <ToolkitSelect
                 label={ru ? 'Зона для примера' : 'Zona pentru exemplu'}
                 value={zoneForPreset}
                 options={project.zones.map((zone) => [zone.id, zone.name] as const)}
                 onChange={setZoneForPreset}
               />
+              <ToolkitSelect
+                label={ru ? 'Как применить пример' : 'Cum se aplică exemplul'}
+                value={presetMode}
+                options={ru ? [['merge', 'Добавить этапы'], ['replace', 'Заменить этапы']] : [['merge', 'Adaugă etape'], ['replace', 'Înlocuiește etapele']]}
+                onChange={(value) => setPresetMode(value as PavingPresetApplyMode)}
+              />
             </div>
-            <p className="finishing-calc-note">
-              {ru
-                ? 'Примеры добавляют этапы работ к выбранной зоне. Уже включённые этапы не отключаются.'
-                : 'Exemplele adaugă etape de lucru zonei selectate. Etapele deja activate rămân.'}
-            </p>
-            <div className="facade-systems">
+            <div className="facade-system-actions paving-preset-actions">
+              <button type="button" disabled={!presetZone} onClick={applyWorkTypePreset}>
+                {ru ? 'Под сценарий' : 'Pentru scenariu'}
+              </button>
+              {presetZone && (
+                <button type="button" className="paving-preset-reset" onClick={() => resetZoneModules(presetZone)}>
+                  {ru ? 'Сбросить этапы' : 'Resetează etapele'}
+                </button>
+              )}
+            </div>
+            <div className="facade-systems paving-preset-grid">
               {(Object.keys(PAVING_PRESETS) as PavingPresetKey[]).map((key) => (
-                <button key={key} type="button" disabled={!presetZone} onClick={() => applyPreset(key)}>
+                <button
+                  key={key}
+                  type="button"
+                  className={presetCardClass(key)}
+                  disabled={!presetZone}
+                  onClick={() => applyPreset(key)}
+                >
                   <b>{PRESET_COPY[locale][key][0]}</b>
                   <span>{PRESET_COPY[locale][key][1]}</span>
                 </button>
@@ -306,7 +348,6 @@ export function PavingToolkit({ locale, diagnostic, onApplyDiagnostic, section, 
                 {selected ? (
                   <ZoneQuantitiesEditor
                     zone={selected}
-                    mode={project.mode}
                     locale={locale}
                     onChange={(next) => updateZone(selected.id, next)}
                   />
@@ -315,16 +356,11 @@ export function PavingToolkit({ locale, diagnostic, onApplyDiagnostic, section, 
                 )}
               </div>
             </div>
-            {project.mode === 'pro' && <DocumentsStep project={project} locale={locale} onChange={patch} />}
+            <DocumentsStep project={project} locale={locale} onChange={patch} />
           </>
         )}
         {step === 5 && <PavingReview project={project} locale={locale} result={result} onJump={goToSection} />}
       </article>
-      <p className="finishing-calc-note">
-        {ru
-          ? 'Объёмы вводятся здесь; цены за единицы — на шаге «Цены».'
-          : 'Cantitățile se introduc aici; prețurile unitare — la pasul „Prețuri”.'}
-      </p>
     </ToolkitSheet>
   );
 }
@@ -470,10 +506,17 @@ function ZoneGeometryEditor({ zone, locale, onChange }: { zone: PavingZone; loca
   );
 }
 
-function ZoneQuantitiesEditor({ zone, mode, locale, onChange }: { zone: PavingZone; mode: PavingProject['mode']; locale: Locale; onChange: (zone: PavingZone) => void }) {
+function ZoneQuantitiesEditor({ zone, locale, onChange }: { zone: PavingZone; locale: Locale; onChange: (zone: PavingZone) => void }) {
   const ru = locale === 'ru';
   const q = (key: PavingQuantityKey, value: number) => onChange({ ...zone, quantities: { ...zone.quantities, [key]: value } });
   const applyOrder = () => q('paverSupplyAreaM2', Math.round(zone.quantities.pavementAreaM2 * (1 + zone.confirmedWastePct / 100) * 100) / 100);
+  const applyArea = (keys: PavingQuantityKey[]) => {
+    const area = zone.quantities.pavementAreaM2;
+    if (area <= 0) return;
+    const quantities = { ...zone.quantities };
+    for (const key of keys) quantities[key] = area;
+    onChange({ ...zone, quantities });
+  };
   const enabled = new Set(zone.enabledModules);
 
   return (
@@ -497,20 +540,19 @@ function ZoneQuantitiesEditor({ zone, mode, locale, onChange }: { zone: PavingZo
                   key={module}
                   module={module}
                   zone={zone}
-                  mode={mode}
                   locale={locale}
                   onQuantity={q}
                   onZone={onChange}
                   onApplyOrder={applyOrder}
+                  onApplyArea={applyArea}
                 />
               ))}
             </div>
           </section>
         );
       })}
-      {mode === 'pro' && (
-        <section className="paving-handover-block paving-zone-pro">
-          <h3>{ru ? 'Проектные данные зоны' : 'Datele de proiect ale zonei'}</h3>
+      <section className="paving-handover-block paving-zone-pro">
+          <h3>{ru ? 'Данные зоны' : 'Datele zonei'}</h3>
           <div className="facade-fields">
             <Text label={ru ? 'Источник количеств' : 'Sursa cantităților'} value={zone.quantitySource} onChange={(quantitySource) => onChange({ ...zone, quantitySource })} />
             <Text label={ru ? 'Грунт / состояние основания' : 'Teren / starea suportului'} value={zone.soilCondition} onChange={(soilCondition) => onChange({ ...zone, soilCondition })} />
@@ -524,28 +566,27 @@ function ZoneQuantitiesEditor({ zone, mode, locale, onChange }: { zone: PavingZo
             <Text label={ru ? 'Примечание' : 'Notă'} value={zone.notes} onChange={(notes) => onChange({ ...zone, notes })} className="facade-span" />
           </div>
         </section>
-      )}
     </>
   );
 }
 
-function ModuleQuantities({ module, zone, mode, locale, onQuantity, onZone, onApplyOrder }: {
+function ModuleQuantities({ module, zone, locale, onQuantity, onZone, onApplyOrder, onApplyArea }: {
   module: PavingModuleKey;
   zone: PavingZone;
-  mode: PavingProject['mode'];
   locale: Locale;
   onQuantity: (key: PavingQuantityKey, value: number) => void;
   onZone: (zone: PavingZone) => void;
   onApplyOrder: () => void;
+  onApplyArea: (keys: PavingQuantityKey[]) => void;
 }) {
   const ru = locale === 'ru';
-  const visible = PAVING_MODULE_FIELDS[module].filter((key) => key !== 'pavementAreaM2' && (mode === 'pro' || key !== 'manualExcavationM3'));
+  const visible = PAVING_MODULE_FIELDS[module].filter((key) => key !== 'pavementAreaM2');
+  const areaKeys = PAVING_AREA_DERIVED_KEYS[module];
   return (
     <article className="electrical-line plumbing-route paving-module-line">
       <header>
         <strong>{MODULE_LABELS[locale][module]}</strong>
       </header>
-      <p className="finishing-calc-note">{ru ? 'Введите измеренные количества' : 'Introduceți cantitățile măsurate'}</p>
       <div className="facade-fields paving-qty-grid">
         {visible.map((key) => (
           <Num
@@ -559,20 +600,29 @@ function ModuleQuantities({ module, zone, mode, locale, onQuantity, onZone, onAp
         {module === 'paving' && (
           <Num label={ru ? 'Подтверждённый запас, %' : 'Rezervă confirmată, %'} max={100} value={zone.confirmedWastePct} onChange={(confirmedWastePct) => onZone({ ...zone, confirmedWastePct })} />
         )}
-        {mode === 'pro' && module === 'gravel' && (
+        {module === 'gravel' && (
           <>
-            <Num label={ru ? 'Толщина по проекту, см' : 'Grosime conform proiectului, cm'} max={500} value={zone.gravelThicknessCm} onChange={(gravelThicknessCm) => onZone({ ...zone, gravelThicknessCm })} />
-            <Num label={ru ? 'Коэффициент поставщика, ×' : 'Coeficient furnizor, ×'} max={10} value={zone.gravelSupplyFactor} onChange={(gravelSupplyFactor) => onZone({ ...zone, gravelSupplyFactor })} />
+            <Num label={ru ? 'Толщина слоя, см' : 'Grosime strat, cm'} max={500} value={zone.gravelThicknessCm} onChange={(gravelThicknessCm) => onZone({ ...zone, gravelThicknessCm })} />
+            <Num label={ru ? 'Коэф. поставщика, ×' : 'Coef. furnizor, ×'} max={10} value={zone.gravelSupplyFactor} onChange={(gravelSupplyFactor) => onZone({ ...zone, gravelSupplyFactor })} />
           </>
         )}
-        {mode === 'pro' && module === 'sand' && (
-          <Num label={ru ? 'Толщина по проекту, см' : 'Grosime conform proiectului, cm'} max={500} value={zone.sandThicknessCm} onChange={(sandThicknessCm) => onZone({ ...zone, sandThicknessCm })} />
+        {module === 'sand' && (
+          <Num label={ru ? 'Толщина слоя, см' : 'Grosime strat, cm'} max={500} value={zone.sandThicknessCm} onChange={(sandThicknessCm) => onZone({ ...zone, sandThicknessCm })} />
         )}
       </div>
       {module === 'paving' && (
         <div className="facade-system-actions">
           <button type="button" disabled={zone.quantities.pavementAreaM2 <= 0 || zone.confirmedWastePct <= 0} onClick={onApplyOrder}>
             {ru ? 'Рассчитать заказ по подтверждённому запасу' : 'Calculează comanda după rezerva confirmată'}
+          </button>
+        </div>
+      )}
+      {areaKeys?.length && (
+        <div className="facade-system-actions">
+          <button type="button" disabled={zone.quantities.pavementAreaM2 <= 0} onClick={() => onApplyArea(areaKeys)}>
+            {ru
+              ? `Подставить ${money(zone.quantities.pavementAreaM2)} m² из площади укладки`
+              : `Aplică ${money(zone.quantities.pavementAreaM2)} m² din suprafața de montaj`}
           </button>
         </div>
       )}

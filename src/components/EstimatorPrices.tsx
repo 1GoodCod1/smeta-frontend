@@ -6,6 +6,8 @@ import { displayUnit } from '../units';
 
 export type EstimatorPriceEntry = {
   key: string;
+  /** Stable semantic key used when prices are saved for reuse across projects. */
+  storageKey?: string;
   description: string;
   unit: string;
   kind?: 'labor' | 'material';
@@ -75,7 +77,11 @@ export function EstimatorPriceList({
   };
   const savePrices = () => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(values));
+      const reusable = Object.fromEntries(entries.flatMap((entry) => {
+        const value = values[entry.key];
+        return value > 0 ? [[entry.storageKey ?? entry.key, value] as const] : [];
+      }));
+      localStorage.setItem(storageKey, JSON.stringify(reusable));
       setNotice(locale === 'ru' ? 'Цены сохранены в этом браузере.' : 'Prețurile au fost salvate în acest browser.');
     } catch {
       setNotice(locale === 'ru' ? 'Не удалось сохранить цены.' : 'Prețurile nu au putut fi salvate.');
@@ -84,8 +90,9 @@ export function EstimatorPriceList({
   const loadPrices = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as Record<string, unknown>;
-      const valid = Object.entries(saved).reduce<Record<string, number>>((result, [key, value]) => {
-        if (entries.some((entry) => entry.key === key) && typeof value === 'number' && value > 0) result[key] = value;
+      const valid = entries.reduce<Record<string, number>>((result, entry) => {
+        const value = saved[entry.storageKey ?? entry.key] ?? saved[entry.key];
+        if (typeof value === 'number' && value > 0) result[entry.key] = value;
         return result;
       }, {});
       onChange({ ...values, ...valid });

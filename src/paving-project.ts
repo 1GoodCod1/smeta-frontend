@@ -1,6 +1,5 @@
 import type { Locale } from './types';
 
-export type PavingMode = 'lite' | 'pro';
 export type PavingWorkType = 'new' | 'replacement' | 'repair' | 'relaying';
 export type PavingUsage = 'pedestrian' | 'car' | 'heavy' | 'mixed';
 export type PavingAreaSource = 'measurement' | 'dimensions' | 'project';
@@ -50,11 +49,14 @@ export type PavingZone = {
   slopeDirection: string;
   quantitySource: string;
   notes: string;
+  /** Last preset clicked for this zone (UI highlight). */
+  lastPresetKey?: PavingPresetKey;
+  /** Presets applied in merge mode — keeps card highlight when several examples are combined. */
+  mergedPresetKeys?: PavingPresetKey[];
 };
 
 export type PavingProject = {
   version: 1;
-  mode: PavingMode;
   title: string;
   location: string;
   workType: PavingWorkType;
@@ -111,7 +113,6 @@ export function createPavingZone(locale: Locale = 'ru', usage: PavingUsage = 'pe
 export function createPavingProject(): PavingProject {
   return {
     version: 1,
-    mode: 'lite',
     title: '',
     location: '',
     workType: 'new',
@@ -140,8 +141,10 @@ function text(value: unknown, max = 240): string {
 export function getPavingProject(value: unknown): PavingProject {
   const fallback = createPavingProject();
   if (!value || typeof value !== 'object' || Array.isArray(value) || (value as { version?: number }).version !== 1) return fallback;
-  const source = value as Partial<PavingProject>;
-  const zones = Array.isArray(source.zones) ? source.zones.slice(0, 100).flatMap((raw) => {
+  const source = value as Partial<PavingProject> & { mode?: unknown };
+  const { mode: _legacyMode, ...sourceFields } = source;
+  void _legacyMode;
+  const zones = Array.isArray(sourceFields.zones) ? sourceFields.zones.slice(0, 100).flatMap((raw) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
     const item = raw as Partial<PavingZone>;
     const quantities = emptyPavingQuantities();
@@ -166,18 +169,16 @@ export function getPavingProject(value: unknown): PavingProject {
       soilCondition: text(item.soilCondition, 160), slopePct: finite(item.slopePct, 100), slopeDirection: text(item.slopeDirection, 160), quantitySource: text(item.quantitySource, 160), notes: text(item.notes, 240),
     }];
   }) : [];
-  const mode: PavingMode = source.mode === 'pro' ? 'pro' : 'lite';
-  const workType: PavingWorkType = ['new','replacement','repair','relaying'].includes(String(source.workType)) ? source.workType as PavingWorkType : 'new';
+  const workType: PavingWorkType = ['new','replacement','repair','relaying'].includes(String(sourceFields.workType)) ? sourceFields.workType as PavingWorkType : 'new';
   const status = (value: unknown): PavingDocumentStatus => ['unknown','not_required','required_missing','available'].includes(String(value)) ? value as PavingDocumentStatus : 'unknown';
   return {
     ...fallback,
-    ...source,
+    ...sourceFields,
     version: 1,
-    mode,
     workType,
-    title: text(source.title, 160), location: text(source.location, 240), locality: text(source.locality, 120), outsideCityKm: finite(source.outsideCityKm, 10_000),
-    measurementStatus: status(source.measurementStatus), specificationStatus: status(source.specificationStatus), drainagePlanStatus: status(source.drainagePlanStatus), permitStatus: status(source.permitStatus),
-    materialCertificatesIncluded: source.materialCertificatesIncluded === true, hiddenWorksRecordsIncluded: source.hiddenWorksRecordsIncluded === true, photoRecordsIncluded: source.photoRecordsIncluded === true, handoverIncluded: source.handoverIncluded === true,
+    title: text(sourceFields.title, 160), location: text(sourceFields.location, 240), locality: text(sourceFields.locality, 120), outsideCityKm: finite(sourceFields.outsideCityKm, 10_000),
+    measurementStatus: status(sourceFields.measurementStatus), specificationStatus: status(sourceFields.specificationStatus), drainagePlanStatus: status(sourceFields.drainagePlanStatus), permitStatus: status(sourceFields.permitStatus),
+    materialCertificatesIncluded: sourceFields.materialCertificatesIncluded === true, hiddenWorksRecordsIncluded: sourceFields.hiddenWorksRecordsIncluded === true, photoRecordsIncluded: sourceFields.photoRecordsIncluded === true, handoverIncluded: sourceFields.handoverIncluded === true,
     zones,
   };
 }
@@ -202,6 +203,7 @@ export type PavingPresetKey =
   | 'car_parking'
   | 'full_replacement'
   | 'resurface'
+  | 'partial_repair'
   | 'with_drainage';
 
 export const PAVING_PRESETS: Record<PavingPresetKey, readonly PavingModuleKey[]> = {
@@ -209,13 +211,67 @@ export const PAVING_PRESETS: Record<PavingPresetKey, readonly PavingModuleKey[]>
   car_parking: ['excavation', 'geotextile', 'gravel', 'sand', 'paving', 'borders', 'compaction'],
   full_replacement: ['removal', 'excavation', 'geotextile', 'gravel', 'sand', 'paving', 'borders', 'drainage', 'compaction'],
   resurface: ['removal', 'sand', 'paving', 'compaction'],
+  partial_repair: ['paving', 'sand', 'compaction'],
   with_drainage: ['paving', 'drainage', 'manholes', 'compaction'],
 };
 
-export function applyPavingPreset(zone: PavingZone, key: PavingPresetKey): PavingZone {
-  const enabledModules = [...new Set([...zone.enabledModules, ...PAVING_PRESETS[key]])];
-  return { ...zone, enabledModules };
+export const PAVING_WORK_TYPE_PRESET: Record<PavingWorkType, PavingPresetKey> = {
+  new: 'pedestrian_allee',
+  replacement: 'full_replacement',
+  repair: 'partial_repair',
+  relaying: 'resurface',
+};
+
+export type PavingPresetApplyMode = 'merge' | 'replace';
+
+export function applyPavingPreset(
+  zone: PavingZone,
+  key: PavingPresetKey,
+  mode: PavingPresetApplyMode = 'merge',
+): PavingZone {
+  const presetModules = [...PAVING_PRESETS[key]];
+  const enabledModules = mode === 'replace'
+    ? presetModules
+    : [...new Set([...zone.enabledModules, ...presetModules])];
+  const mergedPresetKeys = mode === 'replace'
+    ? [key]
+    : [...new Set([...(zone.mergedPresetKeys ?? []), key])];
+  return { ...zone, enabledModules, lastPresetKey: key, mergedPresetKeys };
 }
+
+export function clearPavingZonePresetHighlight(zone: PavingZone): PavingZone {
+  const { lastPresetKey: _last, mergedPresetKeys: _merged, ...rest } = zone;
+  return { ...rest, enabledModules: ['paving'] };
+}
+
+export function repeatedPavingQuantities(project: PavingProject): PavingQuantityKey[] {
+  const repeated: PavingQuantityKey[] = [];
+  const keys = [...new Set(Object.values(PAVING_MODULE_FIELDS).flat())] as PavingQuantityKey[];
+  for (const key of keys) {
+    const values: number[] = [];
+    for (const zone of project.zones) {
+      const active = zone.enabledModules.some((module) =>
+        (PAVING_MODULE_FIELDS[module] as readonly PavingQuantityKey[]).includes(key),
+      );
+      if (!active) continue;
+      if (zone.quantities[key] > 0) values.push(zone.quantities[key]);
+    }
+    if (values.length > 1 && values.every((value) => value === values[0])) repeated.push(key);
+  }
+  return repeated;
+}
+
+export function zoneHasConflictingBaseLayers(zone: PavingZone): boolean {
+  return zone.enabledModules.includes('concrete_base')
+    && (zone.enabledModules.includes('gravel') || zone.enabledModules.includes('sand'));
+}
+
+/** Area-based quantity keys that can be copied from confirmed pavement area. */
+export const PAVING_AREA_DERIVED_KEYS: Partial<Record<PavingModuleKey, PavingQuantityKey[]>> = {
+  geotextile: ['geotextileAreaM2'],
+  excavation: ['subgradePreparationAreaM2'],
+  compaction: ['jointSandAreaM2', 'finalCompactionAreaM2', 'cleaningAreaM2'],
+};
 
 export function pavingHasBillableWork(project: PavingProject): boolean {
   for (const zone of project.zones) {
@@ -262,6 +318,35 @@ export function collectPavingIssues(project: PavingProject, ru: boolean): Paving
       level: 'critical',
       step: 4,
       text: ru ? 'Введите измеренные объёмы хотя бы по одной позиции.' : 'Introduceți cantități măsurate pentru cel puțin o poziție.',
+    });
+  }
+  const conflicting = project.zones.filter(zoneHasConflictingBaseLayers);
+  if (conflicting.length) {
+    issues.push({
+      level: 'warning',
+      step: 2,
+      text: ru
+        ? `Бетонное основание вместе со щебнем/песком: ${conflicting.map((z) => z.name).join(', ')}.`
+        : `Pat de beton împreună cu piatră/nisip: ${conflicting.map((z) => z.name).join(', ')}.`,
+    });
+  }
+  const repeated = repeatedPavingQuantities(project);
+  if (repeated.length) {
+    issues.push({
+      level: 'warning',
+      step: 4,
+      text: ru
+        ? `Одинаковые объёмы в нескольких зонах будут суммироваться: ${repeated.join(', ')}.`
+        : `Aceleași cantități în mai multe zone se vor însuma: ${repeated.join(', ')}.`,
+    });
+  }
+  if (project.workType === 'new' && project.zones.some((z) => z.enabledModules.includes('removal'))) {
+    issues.push({
+      level: 'warning',
+      step: 1,
+      text: ru
+        ? 'Сценарий «новое мощение», но включён демонтаж — проверьте или смените сценарий.'
+        : 'Scenariu „pavaj nou”, dar demontarea este activă — verificați scenariul.',
     });
   }
   return issues;

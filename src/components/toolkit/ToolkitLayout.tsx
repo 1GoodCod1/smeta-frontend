@@ -15,8 +15,8 @@ export function ToolkitDocHead({ title, aside }: { title: ReactNode; aside?: Rea
   );
 }
 
-export function ToolkitTotalsBar({ children }: { children: ReactNode }) {
-  return <div className="facade-totals-bar" aria-live="polite">{children}</div>;
+export function ToolkitTotalsBar({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={['facade-totals-bar', className].filter(Boolean).join(' ')} aria-live="polite">{children}</div>;
 }
 
 export function ToolkitTotal({ value, label, accent }: { value: ReactNode; label: string; accent?: boolean }) {

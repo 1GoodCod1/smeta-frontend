@@ -1,13 +1,13 @@
-import { Building2, Calculator, ClipboardCheck, Copy, FileOutput, Layers3, PackagePlus, Plus, ShieldCheck, Trash2, Truck } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Building2, Calculator, CalendarClock, ClipboardCheck, Copy, FileOutput, Filter, GitMerge, Layers3, PackagePlus, Plus, ShieldCheck, Sparkles, Trash2, Truck, Wand2 } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { sectionReachBlock, type CompositionSection } from '../composition';
 import type { EstimateResult, Locale } from '../types';
 import {
-  CONSTRUCTION_LABELS, CONSTRUCTION_PHASE_TYPES, CONSTRUCTION_UNITS, collectConstructionIssues, constructionHasBillableWork,
-  constructionId, constructionItemTotal, constructionSectionAdvanceBlock, constructionTotals, createConstructionItem,
-  createConstructionMilestone, createConstructionPhase, getConstructionProject, packagePhases, sortConstructionPhases,
+  CONSTRUCTION_LABELS, CONSTRUCTION_MILESTONE_PRESETS, CONSTRUCTION_PHASE_TYPES, CONSTRUCTION_UNITS, applyConstructionPackage, applyConstructionNewBuildChecklist, applyConstructionRepairDocumentPreset, collectConstructionIssues, constructionCompleteness, constructionGeometryQuantity, constructionHasBillableWork,
+  constructionBarTotals, constructionId, constructionItemTotal, constructionPhaseStatus, constructionResourceLineCounts, constructionSectionAdvanceBlock, constructionSourcePriceMdl, constructionTotals, createConstructionItem,
+  createConstructionMilestone, createConstructionPhase, distributeConstructionMilestoneDurations, duplicateConstructionPhaseTypes, firstConstructionPhaseNeedingWork, hasLegacyConstructiiDiagnostic, mergeDuplicateConstructionPhases, migrateLegacyConstructionProject, phaseNeedsAttention, removeEmptyConstructionPhases, resolveConstructionProject, sortConstructionPhases, syncConstructionTotalDurationFromPhases,
   type ConstructionDocumentStatus, type ConstructionItem, type ConstructionMilestone, type ConstructionPhase,
-  type ConstructionPhaseType, type ConstructionProject, type ConstructionResourceType, type ConstructionUnit,
+  type ConstructionGeometryKind, type ConstructionPhaseType, type ConstructionProject, type ConstructionResourceType, type ConstructionUnit,
 } from '../construction-project';
 import { SelectField } from './SelectField';
 import { EstimatorPriceList, type EstimatorPriceEntry } from './EstimatorPrices';
@@ -28,28 +28,40 @@ const STEP_COPY: Array<{ id: CompositionSection; icon: typeof Building2; ru: str
   { id: 1, icon: Building2, ru: 'Объект', ro: 'Obiect' },
   { id: 2, icon: PackagePlus, ru: 'Примеры', ro: 'Exemple' },
   { id: 3, icon: ClipboardCheck, ru: 'Позиции', ro: 'Poziții' },
-  { id: 4, icon: ShieldCheck, ru: 'Сдача', ro: 'Predare' },
+  { id: 4, icon: ShieldCheck, ru: 'Документы и оплата', ro: 'Documente & plăți' },
   { id: 5, icon: FileOutput, ru: 'Проверка', ro: 'Verificare' },
 ];
 
 export function ConstructionToolkit({ locale, diagnostic, onApplyDiagnostic, section = 1, onSectionChange, result }: Props) {
   const ru = locale === 'ru';
   const labels = CONSTRUCTION_LABELS[locale];
-  const project = useMemo(() => getConstructionProject(diagnostic.constructionProject, locale), [diagnostic.constructionProject, locale]);
+  const project = useMemo(() => resolveConstructionProject(diagnostic, locale), [diagnostic, locale]);
   const [selectedId, setSelectedId] = useState('');
   const [phaseToAdd, setPhaseToAdd] = useState<ConstructionPhaseType>('foundations');
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [sectionBlockMessage, setSectionBlockMessage] = useState<string | null>(null);
+  const [onlyIncompletePhases, setOnlyIncompletePhases] = useState(false);
+  const [mergeNotice, setMergeNotice] = useState<string | null>(null);
   const step = section;
   const selected = project.phases.find((phase) => phase.id === selectedId) ?? project.phases[0];
   const issues = collectConstructionIssues(project, ru);
-  const totals = constructionTotals(project);
+  const totals = constructionBarTotals(project, result);
+  const lineCounts = constructionResourceLineCounts(project);
+  const completeness = constructionCompleteness(project);
+  const duplicateTypes = duplicateConstructionPhaseTypes(project);
+  const visiblePhases = useMemo(
+    () => (onlyIncompletePhases ? project.phases.filter(phaseNeedsAttention) : project.phases),
+    [onlyIncompletePhases, project.phases],
+  );
 
   useEffect(() => {
     if (!diagnostic.constructionProject) {
-      onApplyDiagnostic({ ...diagnostic, constructionProject: project, enabledWorkModules: [] });
+      const initial = hasLegacyConstructiiDiagnostic(diagnostic)
+        ? migrateLegacyConstructionProject(diagnostic, locale)
+        : project;
+      onApplyDiagnostic({ ...diagnostic, constructionProject: initial, enabledWorkModules: [] });
     }
-  }, [diagnostic, onApplyDiagnostic, project]);
+  }, [diagnostic, locale, onApplyDiagnostic, project]);
   useEffect(() => {
     if (project.phases.length && !project.phases.some((phase) => phase.id === selectedId)) {
       setSelectedId(project.phases[0]?.id ?? '');
@@ -76,10 +88,9 @@ export function ConstructionToolkit({ locale, diagnostic, onApplyDiagnostic, sec
   };
 
   const addPackage = (key: 'house' | 'frame' | 'reconstruction') => {
-    const existing = new Set(project.phases.map((phase) => phase.type));
-    const added = packagePhases(key, locale).filter((phase) => !existing.has(phase.type));
-    patch({ phases: [...project.phases, ...added] });
-    if (added[0]) setSelectedId(added[0].id);
+    const phases = applyConstructionPackage(project, key, locale);
+    patch({ phases });
+    if (!selectedId && phases[0]) setSelectedId(phases[0].id);
   };
   const addPhase = () => {
     const phase = createConstructionPhase(phaseToAdd, locale);
@@ -94,6 +105,24 @@ export function ConstructionToolkit({ locale, diagnostic, onApplyDiagnostic, sec
       patch({ phases: [...project.phases, phase] });
       setSelectedId(phase.id);
     }
+  };
+  const mergeDuplicates = () => {
+    const { project: merged, mergedTypes } = mergeDuplicateConstructionPhases(project, locale);
+    patch(merged);
+    setMergeNotice(
+      mergedTypes.length
+        ? (ru
+          ? `Объединено типов этапов: ${mergedTypes.map((type) => labels.phases[type]).join(', ')}. Одинаковые позиции сложены по количеству.`
+          : `S-au combinat etapele: ${mergedTypes.map((type) => labels.phases[type]).join(', ')}. Pozițiile identice au cantități cumulate.`)
+        : (ru ? 'Дубликатов этапов не было.' : 'Nu existau etape duplicate.'),
+    );
+    if (merged.phases[0]) setSelectedId(merged.phases[0].id);
+  };
+  const jumpToIncomplete = () => {
+    const id = firstConstructionPhaseNeedingWork(project);
+    if (!id) return;
+    setSelectedId(id);
+    onSectionChange?.(3);
   };
   const duplicatePhase = (phase: ConstructionPhase) => {
     const copy: ConstructionPhase = {
@@ -118,13 +147,22 @@ export function ConstructionToolkit({ locale, diagnostic, onApplyDiagnostic, sec
         onSelect={goToSection}
         onBlocked={setSectionBlockMessage}
       />
-      {step >= 2 && step <= 4 && (
-        <ToolkitTotalsBar>
-          <ToolkitTotal value={project.phases.length} label={ru ? 'этапов' : 'etape'} />
-          <ToolkitTotal value={totals.items} label={ru ? 'позиций' : 'poziții'} />
-          <ToolkitTotal value={money(project.grossAreaM2)} label={ru ? 'м² объекта' : 'm² obiect'} />
-          <ToolkitTotal value={money(totals.total)} label="MDL" accent />
-        </ToolkitTotalsBar>
+      {step === 5 && project.phases.length > 0 && (
+        <ConstructionProgressStrip locale={locale} completeness={completeness} onJumpPrices={jumpToIncomplete} />
+      )}
+      {mergeNotice && (
+        <p className="construction-toolkit-note finishing-calc-note" role="status">{mergeNotice}</p>
+      )}
+      {step >= 2 && step <= 4 && project.phases.length > 0 && (
+        <ConstructionSummaryPanel
+          locale={locale}
+          ru={ru}
+          completeness={completeness}
+          totals={totals}
+          lineCounts={lineCounts}
+          phaseCount={project.phases.length}
+          onJumpIncomplete={jumpToIncomplete}
+        />
       )}
       <article className="facade-card">
         {step === 1 && <ObjectStep project={project} locale={locale} onChange={patch} />}
@@ -135,37 +173,67 @@ export function ConstructionToolkit({ locale, diagnostic, onApplyDiagnostic, sec
               <button type="button" onClick={() => addPackage('frame')}><Plus size={14} /><Layers3 size={16} /><b>{ru ? 'Ж/б каркас' : 'Cadru din beton armat'}</b></button>
               <button type="button" onClick={() => addPackage('reconstruction')}><Plus size={14} /><Truck size={16} /><b>{ru ? 'Реконструкция' : 'Reconstrucție'}</b></button>
             </ToolkitTemplateActions>
-            <p className="plumbing-inline-empty">{ru ? 'Готовые наборы добавляют типовые этапы с позициями. Уже существующие этапы того же типа не дублируются.' : 'Seturile pregătite adaugă etape tipice cu poziții. Etapele existente de același tip nu se dublează.'}</p>
             <div className="facade-fields construction-add-phase-row">
               <Choice label={ru ? 'Рабочий этап' : 'Etapă de lucru'} value={phaseToAdd} options={CONSTRUCTION_PHASE_TYPES.map((type) => [type, labels.phases[type]] as const)} onChange={(value) => setPhaseToAdd(value as ConstructionPhaseType)} />
               <button type="button" className="construction-add-phase-btn" onClick={addPhase}><Plus size={15} />{ru ? 'Добавить этап' : 'Adaugă etapa'}</button>
             </div>
             <GeometryTools locale={locale} onAdd={addCalculated} />
+            {duplicateTypes.length > 0 && (
+              <div className="construction-quick-actions">
+                <button type="button" className="construction-primary" onClick={mergeDuplicates}>
+                  <GitMerge size={15} />
+                  {ru ? 'Объединить дубликаты этапов' : 'Unește etapele duplicate'}
+                </button>
+              </div>
+            )}
             {project.phases.length === 0 && (
               <div className="plumbing-empty"><Building2 size={30} /><strong>{ru ? 'Выберите пример или добавьте этап' : 'Alegeți un exemplu sau adăugați o etapă'}</strong></div>
             )}
           </>
         )}
         {step === 3 && (
-          <div className="facade-master">
-            <aside className="facade-zone-list">
-              {project.phases.map((phase, index) => (
-                <div key={phase.id} className={`facade-zone-row ${phase.id === selected?.id ? 'active' : ''}`}>
-                  <button type="button" onClick={() => setSelectedId(phase.id)}>
-                    <b>{phase.name || labels.phases[phase.type]}</b>
-                    <small>{phase.items.length} {ru ? 'поз.' : 'poz.'}</small>
-                  </button>
-                  <span>
-                    <button type="button" disabled={index === 0} onClick={() => patch({ phases: move(project.phases, index, index - 1) })} aria-label={ru ? 'Выше' : 'Mai sus'}>↑</button>
-                    <button type="button" disabled={index === project.phases.length - 1} onClick={() => patch({ phases: move(project.phases, index, index + 1) })} aria-label={ru ? 'Ниже' : 'Mai jos'}>↓</button>
-                    <button type="button" onClick={() => duplicatePhase(phase)} aria-label={ru ? 'Дублировать' : 'Duplică'}><Copy size={14} /></button>
-                    <button type="button" onClick={() => setPendingDelete(phase.id)} aria-label={ru ? 'Удалить' : 'Șterge'}><Trash2 size={14} /></button>
-                  </span>
-                </div>
-              ))}
+          <div className="construction-positions-layout">
+            <div className="construction-quick-actions construction-phase-toolbar">
+              <button type="button" className={onlyIncompletePhases ? 'active' : ''} onClick={() => setOnlyIncompletePhases(!onlyIncompletePhases)}>
+                <Filter size={14} />
+                {ru ? 'Только незавершённые' : 'Doar incomplete'}
+              </button>
+              {duplicateTypes.length > 0 && (
+                <button type="button" onClick={mergeDuplicates}><GitMerge size={14} />{ru ? 'Объединить дубликаты' : 'Unește duplicate'}</button>
+              )}
+              <button type="button" onClick={() => patch(removeEmptyConstructionPhases(project))}><Trash2 size={14} />{ru ? 'Убрать пустые этапы' : 'Elimină etape goale'}</button>
+              {firstConstructionPhaseNeedingWork(project) && (
+                <button type="button" className="seed" onClick={jumpToIncomplete}><Sparkles size={14} />{ru ? 'К первой проблеме' : 'Prima problemă'}</button>
+              )}
+            </div>
+            <aside className="construction-phase-nav" aria-label={ru ? 'Этапы' : 'Etape'}>
+              {visiblePhases.map((phase) => {
+                const active = phase.id === selected?.id;
+                const title = phase.name || labels.phases[phase.type];
+                return (
+                  <article key={phase.id} className={`construction-phase-nav-item${active ? ' active' : ''}`}>
+                    <button type="button" className="construction-phase-nav-select" onClick={() => setSelectedId(phase.id)}>
+                      <span className="construction-phase-nav-title">{title}</span>
+                      <span className="construction-phase-nav-meta">
+                        <span className={`construction-phase-dot ${constructionPhaseStatus(phase)}`} aria-hidden />
+                        {phase.items.length} {ru ? 'поз.' : 'poz.'}
+                      </span>
+                    </button>
+                    <div className="construction-phase-nav-actions">
+                      <button type="button" onClick={() => duplicatePhase(phase)} aria-label={ru ? 'Дублировать' : 'Duplică'}><Copy size={14} /></button>
+                      <button type="button" className="danger" onClick={() => setPendingDelete(phase.id)} aria-label={ru ? 'Удалить' : 'Șterge'}><Trash2 size={14} /></button>
+                    </div>
+                  </article>
+                );
+              })}
+              {!visiblePhases.length && (
+                <p className="plumbing-inline-empty">{ru ? 'Все этапы выглядят готовыми — снимите фильтр.' : 'Toate etapele par gata — dezactivați filtrul.'}</p>
+              )}
             </aside>
-            <div className="facade-zone-editor">
-              {selected ? (
+            <div className="construction-phase-workspace">
+              {selected && !visiblePhases.some((phase) => phase.id === selected.id) ? (
+                <div className="plumbing-empty"><Filter size={30} /><strong>{ru ? 'Этап скрыт фильтром' : 'Etapa este ascunsă de filtru'}</strong></div>
+              ) : selected ? (
                 <PhaseEditor phase={selected} locale={locale} onChange={(next) => updatePhase(selected.id, next)} />
               ) : (
                 <div className="plumbing-empty"><ClipboardCheck size={30} /><strong>{ru ? 'Сначала добавьте этап на шаге «Примеры»' : 'Adăugați mai întâi o etapă la pasul „Exemple”'}</strong></div>
@@ -185,7 +253,7 @@ export function ConstructionToolkit({ locale, diagnostic, onApplyDiagnostic, sec
         {step === 4 && (
           <>
             <DocumentsStep project={project} locale={locale} onChange={patch} />
-            <MilestonesStep project={project} locale={locale} onChange={patch} />
+            <MilestonesStep project={project} locale={locale} onChange={patch} estimateTotalMdl={result?.totals.grandTotalWithVat} />
           </>
         )}
         {step === 5 && <ConstructionReview project={project} locale={locale} result={result} onJump={goToSection} />}
@@ -204,8 +272,13 @@ function ObjectStep({ project, locale, onChange }: { project: ConstructionProjec
       <Choice label={ru ? 'Характер работ' : 'Tip lucrări'} value={project.workType} options={ru ? [['new', 'Новое строительство'], ['extension', 'Пристройка / расширение'], ['reconstruction', 'Реконструкция'], ['repair', 'Ремонт']] : [['new', 'Construcție nouă'], ['extension', 'Extindere'], ['reconstruction', 'Reconstrucție'], ['repair', 'Reparație']]} onChange={(workType) => onChange({ workType: workType as ConstructionProject['workType'] })} />
       <Choice label={ru ? 'Заказчик' : 'Beneficiar'} value={project.customerType} options={ru ? [['private', 'Физическое лицо'], ['business', 'Компания'], ['public', 'Публичный заказчик']] : [['private', 'Persoană fizică'], ['business', 'Companie'], ['public', 'Autoritate publică']]} onChange={(customerType) => onChange({ customerType: customerType as ConstructionProject['customerType'] })} />
       <Num label={ru ? 'Общая площадь, м²' : 'Suprafață totală, m²'} value={project.grossAreaM2} max={10_000_000} onChange={(grossAreaM2) => onChange({ grossAreaM2 })} />
+      <p className="plumbing-inline-empty facade-span">{ru ? 'Площадь объекта не подставляет объёмы автоматически — укажите количества в позициях или калькуляторе.' : 'Suprafața nu generează cantități automat — completați pozițiile sau calculatorul geometric.'}</p>
       <Num label={ru ? 'Количество уровней' : 'Număr niveluri'} value={project.floors} max={500} integer onChange={(floors) => onChange({ floors })} />
       <Num label={ru ? 'Общий срок, раб. дней' : 'Termen total, zile lucrătoare'} value={project.totalDurationDays} max={3650} onChange={(totalDurationDays) => onChange({ totalDurationDays })} />
+      <button type="button" className="construction-add-phase-btn" onClick={() => onChange({ totalDurationDays: syncConstructionTotalDurationFromPhases(project) })}>
+        <CalendarClock size={14} />
+        {ru ? 'Срок = сумма активных этапов' : 'Termen = suma etapelor active'}
+      </button>
       <Num label={ru ? 'Предложение действительно, дней' : 'Oferta valabilă, zile'} value={project.quoteValidDays} max={365} integer onChange={(quoteValidDays) => onChange({ quoteValidDays })} />
     </div>
   );
@@ -226,15 +299,19 @@ function PhaseEditor({ phase, locale, onChange }: { phase: ConstructionPhase; lo
     onChange({ ...phase, type, name: usesDefaultName ? labels.phases[type] : phase.name });
   };
   return (
-    <>
-      <div className="facade-fields">
-        <Text label={ru ? 'Название этапа' : 'Denumirea etapei'} value={phase.name} onChange={(name) => onChange({ ...phase, name })} />
-        <Choice label={ru ? 'Тип этапа' : 'Tip etapă'} value={phase.type} options={CONSTRUCTION_PHASE_TYPES.map((type) => [type, labels.phases[type]] as const)} onChange={changeType} />
-        <Text label={ru ? 'Примечание' : 'Notă'} value={phase.notes} onChange={(notes) => onChange({ ...phase, notes })} />
-        <Num label={ru ? 'Срок этапа, дней' : 'Durata etapei, zile'} value={phase.durationDays} max={3650} integer onChange={(durationDays) => onChange({ ...phase, durationDays })} />
-      </div>
-      <p className="hardware-sale">{ru ? 'Сумма этапа' : 'Total etapă'}: {money(total)} MDL</p>
-      <div className="construction-add-items plumbing-add-zone joinery-extra-add">
+    <div className="construction-phase-editor">
+      <section className="construction-stage-card">
+        <header className="construction-stage-card__head">
+          <h3>{phase.name || labels.phases[phase.type]}</h3>
+          <p>{ru ? 'Сумма этапа' : 'Total etapă'}: <b>{money(total)} MDL</b></p>
+        </header>
+        <div className="facade-fields construction-stage-card__fields">
+          <Text label={ru ? 'Название этапа' : 'Denumirea etapei'} value={phase.name} onChange={(name) => onChange({ ...phase, name })} />
+          <Choice label={ru ? 'Тип этапа' : 'Tip etapă'} value={phase.type} options={CONSTRUCTION_PHASE_TYPES.map((type) => [type, labels.phases[type]] as const)} onChange={changeType} />
+          <Num label={ru ? 'Срок, дней' : 'Durata, zile'} value={phase.durationDays} max={3650} integer onChange={(durationDays) => onChange({ ...phase, durationDays })} />
+          <Text label={ru ? 'Примечание' : 'Notă'} value={phase.notes} onChange={(notes) => onChange({ ...phase, notes })} />
+        </div>
+        <div className="construction-add-items construction-stage-card__add">
         <button type="button" onClick={() => add('labor')}><Plus size={14} />{labels.resources.labor}</button>
         <button type="button" onClick={() => add('material')}><Plus size={14} />{labels.resources.material}</button>
         <button type="button" onClick={() => add('equipment')}><Plus size={14} />{labels.resources.equipment}</button>
@@ -242,8 +319,9 @@ function PhaseEditor({ phase, locale, onChange }: { phase: ConstructionPhase; lo
         {phase.items.length === 0 && (
           <button type="button" className="seed" onClick={seed}><PackagePlus size={14} />{ru ? 'Типовые позиции' : 'Poziții tipice'}</button>
         )}
-      </div>
-      <div className="electrical-lines">
+        </div>
+      </section>
+      <section className="construction-positions-list" aria-label={ru ? 'Позиции этапа' : 'Poziții etapă'}>
         {phase.items.map((item) => (
           <ItemCard
             key={item.id}
@@ -254,43 +332,60 @@ function PhaseEditor({ phase, locale, onChange }: { phase: ConstructionPhase; lo
             onDelete={() => onChange({ ...phase, items: phase.items.filter((row) => row.id !== item.id) })}
           />
         ))}
-      </div>
-      {!phase.items.length && <p className="plumbing-inline-empty">{ru ? 'Добавьте позицию или типовой набор.' : 'Adăugați o poziție sau setul tipic.'}</p>}
-    </>
+        {!phase.items.length && <p className="plumbing-inline-empty">{ru ? 'Добавьте позицию или типовой набор.' : 'Adăugați o poziție sau setul tipic.'}</p>}
+      </section>
+    </div>
   );
 }
 
 function ItemCard({ item, locale, onChange, onDuplicate, onDelete }: { item: ConstructionItem; locale: Locale; onChange: (item: ConstructionItem) => void; onDuplicate: () => void; onDelete: () => void }) {
   const ru = locale === 'ru';
   const labels = CONSTRUCTION_LABELS[locale];
+  const lineTotal = constructionItemTotal(item);
+  const needsPrice = item.quantity > 0 && item.unitPriceMdl <= 0;
   return (
-    <article className={`electrical-line plumbing-route construction-item-card ${item.resourceType}`}>
-      <header>
-        <strong>{item.name || labels.resources[item.resourceType]}</strong>
-        <span>
+    <article className={`construction-position-card${needsPrice ? ' needs-price' : ''}`}>
+      <header className="construction-position-card__head">
+        <label className="construction-position-card__title">
+          <span>{ru ? 'Позиция' : 'Poziție'}</span>
+          <input
+            value={item.name}
+            placeholder={labels.resources[item.resourceType]}
+            maxLength={240}
+            onChange={(event) => onChange({ ...item, name: event.target.value })}
+          />
+        </label>
+        <div className="construction-position-card__tools">
           <button type="button" aria-label={ru ? 'Дублировать' : 'Duplică'} onClick={onDuplicate}><Copy size={14} /></button>
-          <button type="button" aria-label={ru ? 'Удалить' : 'Șterge'} onClick={onDelete}><Trash2 size={14} /></button>
-        </span>
+          <button type="button" className="danger" aria-label={ru ? 'Удалить' : 'Șterge'} onClick={onDelete}><Trash2 size={14} /></button>
+        </div>
       </header>
-      <div className="facade-fields">
-        <span className="construction-resource-badge">{labels.resources[item.resourceType]}</span>
-        <Text label={ru ? 'Позиция' : 'Poziție'} value={item.name} onChange={(name) => onChange({ ...item, name })} />
-        <Choice label={ru ? 'Тип' : 'Tip'} value={item.resourceType} options={Object.entries(labels.resources)} onChange={(resourceType) => onChange({ ...item, resourceType: resourceType as ConstructionResourceType, reservePct: resourceType === 'material' ? item.reservePct : 0 })} />
+      <div className={`facade-fields construction-position-card__body${item.resourceType === 'material' ? ' is-material' : ''}`}>
+        <Choice
+          label={ru ? 'Тип' : 'Tip'}
+          value={item.resourceType}
+          options={Object.entries(labels.resources)}
+          onChange={(resourceType) => onChange({ ...item, resourceType: resourceType as ConstructionResourceType, reservePct: resourceType === 'material' ? item.reservePct : 0 })}
+        />
         <Num label={ru ? 'Количество' : 'Cantitate'} value={item.quantity} max={100_000_000} onChange={(quantity) => onChange({ ...item, quantity })} />
         <Choice label={ru ? 'Ед.' : 'U.M.'} value={item.unit} options={CONSTRUCTION_UNITS.map((unit) => [unit, labels.units[unit]] as const)} onChange={(unit) => onChange({ ...item, unit: unit as ConstructionUnit })} />
         {item.resourceType === 'material' && <Num label={ru ? 'Запас, %' : 'Rezervă, %'} value={item.reservePct} max={100} onChange={(reservePct) => onChange({ ...item, reservePct })} />}
-        <Choice label={ru ? 'Источник объёма' : 'Sursa cantității'} value={item.quantitySource} options={ru ? [['unknown', 'Не указан'], ['drawings', 'Чертежи'], ['takeoff', 'Ведомость объёмов'], ['site_measurement', 'Обмер на объекте'], ['supplier', 'Данные поставщика'], ['estimate', 'Предварительная оценка']] : [['unknown', 'Neindicată'], ['drawings', 'Planșe'], ['takeoff', 'Lista cantităților'], ['site_measurement', 'Măsurare în teren'], ['supplier', 'Date furnizor'], ['estimate', 'Estimare preliminară']]} onChange={(quantitySource) => onChange({ ...item, quantitySource: quantitySource as ConstructionItem['quantitySource'] })} />
-        <label className="facade-span"><span>{ru ? 'Описание объёма' : 'Descrierea volumului'}</span><textarea value={item.description} maxLength={1200} onChange={(event) => onChange({ ...item, description: event.target.value })} /></label>
-        <label className="facade-span"><span>{ru ? 'Критерий приёмки' : 'Criteriu de acceptare'}</span><textarea value={item.acceptanceCriteria} maxLength={1200} onChange={(event) => onChange({ ...item, acceptanceCriteria: event.target.value })} /></label>
-        <Choice label={ru ? 'Источник цены' : 'Sursa prețului'} value={item.priceSource} options={ru ? [['unknown', 'Не указан'], ['supplier_offer', 'Предложение поставщика'], ['catalog', 'Каталог'], ['contract', 'Договор'], ['estimator', 'Оценка сметчика']] : [['unknown', 'Neindicată'], ['supplier_offer', 'Ofertă furnizor'], ['catalog', 'Catalog'], ['contract', 'Contract'], ['estimator', 'Estimare devizier']]} onChange={(priceSource) => onChange({ ...item, priceSource: priceSource as ConstructionItem['priceSource'] })} />
-        <Text label={ru ? 'Поставщик' : 'Furnizor'} value={item.supplier} onChange={(supplier) => onChange({ ...item, supplier })} />
-        <Text label={ru ? 'Дата предложения' : 'Data ofertei'} value={item.quoteDate} onChange={(quoteDate) => onChange({ ...item, quoteDate })} />
-        <Choice label={ru ? 'Валюта закупки' : 'Valuta achiziției'} value={item.sourceCurrency} options={['MDL', 'EUR', 'USD', 'RON'].map((value) => [value, value] as const)} onChange={(sourceCurrency) => onChange({ ...item, sourceCurrency: sourceCurrency as ConstructionItem['sourceCurrency'], sourceExchangeRate: sourceCurrency === 'MDL' ? 1 : item.sourceExchangeRate })} />
-        <Num label={ru ? 'Закупка за ед.' : 'Achiziție / unitate'} value={item.sourceUnitPrice} max={100_000_000} onChange={(sourceUnitPrice) => onChange({ ...item, sourceUnitPrice })} />
-        {item.sourceCurrency !== 'MDL' && <Num label={ru ? 'Курс в MDL' : 'Curs în MDL'} value={item.sourceExchangeRate} max={10000} step={0.0001} onChange={(sourceExchangeRate) => onChange({ ...item, sourceExchangeRate })} />}
-        <Num label={ru ? 'Цена за ед., MDL' : 'Preț unitar, MDL'} value={item.unitPriceMdl} max={100_000_000} onChange={(unitPriceMdl) => onChange({ ...item, unitPriceMdl })} />
       </div>
-      <p className="hardware-sale">{ru ? 'Сумма' : 'Total'}: {money(constructionItemTotal(item))} MDL</p>
+      <footer className="construction-position-card__foot">{money(lineTotal)} MDL</footer>
+      <details className="construction-evidence">
+        <summary>{ru ? 'Обоснование объёма, цены и приёмки' : 'Justificarea cantității, prețului și recepției'}</summary>
+        <div className="facade-fields">
+          <Choice label={ru ? 'Источник объёма' : 'Sursa cantității'} value={item.quantitySource} options={ru ? [['unknown', 'Не указан'], ['drawings', 'Чертежи'], ['takeoff', 'Ведомость объёмов'], ['site_measurement', 'Обмер на объекте'], ['supplier', 'Данные поставщика'], ['estimate', 'Предварительная оценка']] : [['unknown', 'Neindicată'], ['drawings', 'Planșe'], ['takeoff', 'Lista cantităților'], ['site_measurement', 'Măsurare în teren'], ['supplier', 'Date furnizor'], ['estimate', 'Estimare preliminară']]} onChange={(quantitySource) => onChange({ ...item, quantitySource: quantitySource as ConstructionItem['quantitySource'] })} />
+          <Choice label={ru ? 'Источник цены' : 'Sursa prețului'} value={item.priceSource} options={ru ? [['unknown', 'Не указан'], ['supplier_offer', 'Предложение поставщика'], ['catalog', 'Каталог'], ['contract', 'Договор'], ['estimator', 'Оценка сметчика']] : [['unknown', 'Neindicată'], ['supplier_offer', 'Ofertă furnizor'], ['catalog', 'Catalog'], ['contract', 'Contract'], ['estimator', 'Estimare devizier']]} onChange={(priceSource) => onChange({ ...item, priceSource: priceSource as ConstructionItem['priceSource'] })} />
+          <Text label={ru ? 'Поставщик' : 'Furnizor'} value={item.supplier} onChange={(supplier) => onChange({ ...item, supplier })} />
+          <DateField label={ru ? 'Дата предложения' : 'Data ofertei'} value={item.quoteDate} onChange={(quoteDate) => onChange({ ...item, quoteDate })} />
+          <Choice label={ru ? 'Валюта закупки' : 'Valuta achiziției'} value={item.sourceCurrency} options={['MDL', 'EUR', 'USD', 'RON'].map((value) => [value, value] as const)} onChange={(rawCurrency) => { const sourceCurrency = rawCurrency as ConstructionItem['sourceCurrency']; const next = { ...item, sourceCurrency, sourceExchangeRate: sourceCurrency === 'MDL' ? 1 : item.sourceExchangeRate }; onChange({ ...next, unitPriceMdl: constructionSourcePriceMdl(next) }); }} />
+          <Num label={ru ? 'Закупка за ед.' : 'Achiziție / unitate'} value={item.sourceUnitPrice} max={100_000_000} onChange={(sourceUnitPrice) => { const next = { ...item, sourceUnitPrice }; onChange({ ...next, unitPriceMdl: constructionSourcePriceMdl(next) }); }} />
+          {item.sourceCurrency !== 'MDL' && <Num label={ru ? 'Курс в MDL' : 'Curs în MDL'} value={item.sourceExchangeRate} max={10000} step={0.0001} onChange={(sourceExchangeRate) => { const next = { ...item, sourceExchangeRate }; onChange({ ...next, unitPriceMdl: constructionSourcePriceMdl(next) }); }} />}
+          <label className="facade-span"><span>{ru ? 'Описание объёма' : 'Descrierea volumului'}</span><textarea value={item.description} maxLength={1200} onChange={(event) => onChange({ ...item, description: event.target.value })} /></label>
+          <label className="facade-span"><span>{ru ? 'Критерий приёмки' : 'Criteriu de acceptare'}</span><textarea value={item.acceptanceCriteria} maxLength={1200} onChange={(event) => onChange({ ...item, acceptanceCriteria: event.target.value })} /></label>
+        </div>
+      </details>
     </article>
   );
 }
@@ -302,6 +397,18 @@ function DocumentsStep({ project, locale, onChange }: { project: ConstructionPro
     : [['unknown', 'Neclar'], ['not_required', 'Nu este necesar'], ['required_missing', 'Necesar, lipsește'], ['available', 'Disponibil']];
   return (
     <>
+      <div className="construction-quick-actions">
+        {project.workType === 'repair' && (
+          <button type="button" className="seed" onClick={() => onChange(applyConstructionRepairDocumentPreset())}>
+            <Wand2 size={14} />
+            {ru ? 'Пресет «Ремонт» для документов' : 'Preset „Reparație” pentru acte'}
+          </button>
+        )}
+        <button type="button" className="seed" onClick={() => onChange(applyConstructionNewBuildChecklist())}>
+          <Sparkles size={14} />
+          {ru ? 'Чеклист сдачи объекта' : 'Checklist predare obiect'}
+        </button>
+      </div>
       <div className="facade-fields">
         <Choice label={ru ? 'Состояние проекта' : 'Starea proiectului'} value={project.projectStatus} options={ru ? [['missing', 'Проекта нет'], ['concept', 'Эскиз / концепция'], ['execution', 'Рабочий проект'], ['verified', 'Проверенный рабочий проект']] : [['missing', 'Lipsește'], ['concept', 'Schiță / concept'], ['execution', 'Proiect de execuție'], ['verified', 'Proiect verificat']]} onChange={(projectStatus) => onChange({ projectStatus: projectStatus as ConstructionProject['projectStatus'] })} />
         <Choice label={ru ? 'Геология' : 'Studiu geotehnic'} value={project.geotechnicalStatus} options={statusOptions} onChange={(geotechnicalStatus) => onChange({ geotechnicalStatus: geotechnicalStatus as ConstructionDocumentStatus })} />
@@ -325,15 +432,35 @@ function DocumentsStep({ project, locale, onChange }: { project: ConstructionPro
   );
 }
 
-function MilestonesStep({ project, locale, onChange }: { project: ConstructionProject; locale: Locale; onChange: (patch: Partial<ConstructionProject>) => void }) {
+function MilestonesStep({ project, locale, onChange, estimateTotalMdl }: { project: ConstructionProject; locale: Locale; onChange: (patch: Partial<ConstructionProject>) => void; estimateTotalMdl?: number }) {
   const ru = locale === 'ru';
   const pct = Math.round(project.milestones.reduce((sum, item) => sum + item.paymentPct, 0) * 100) / 100;
   const update = (id: string, next: Partial<ConstructionMilestone>) => onChange({ milestones: project.milestones.map((item) => item.id === id ? { ...item, ...next } : item) });
+  const applyPreset = (presetId: string) => {
+    const preset = CONSTRUCTION_MILESTONE_PRESETS.find((item) => item.id === presetId);
+    if (!preset) return;
+    onChange({
+      milestones: preset.milestones.map((item) => ({
+        ...createConstructionMilestone(),
+        ...item,
+        id: constructionId('milestone'),
+      })),
+    });
+  };
   return (
     <section className="construction-milestones-block">
       <div className="electrical-section-title">
         <h3>{ru ? 'График оплаты' : 'Grafic de plată'} · {money(pct)}%</h3>
         <button type="button" onClick={() => onChange({ milestones: [...project.milestones, createConstructionMilestone()] })}><Plus size={14} />{ru ? 'Добавить платёж' : 'Adaugă plata'}</button>
+      </div>
+      <div className="construction-add-items plumbing-add-zone joinery-extra-add">
+        {CONSTRUCTION_MILESTONE_PRESETS.map((preset) => (
+          <button key={preset.id} type="button" className="seed" onClick={() => applyPreset(preset.id)}>{ru ? preset.ru : preset.ro}</button>
+        ))}
+        <button type="button" onClick={() => onChange({ milestones: distributeConstructionMilestoneDurations(project) })}>
+          <CalendarClock size={14} />
+          {ru ? 'Распределить сроки по %' : 'Repartizează zilele după %'}
+        </button>
       </div>
       <div className="electrical-lines">
         {project.milestones.map((item) => (
@@ -345,6 +472,9 @@ function MilestonesStep({ project, locale, onChange }: { project: ConstructionPr
             <div className="facade-fields">
               <Text label={ru ? 'Платёж' : 'Plată'} value={item.name} onChange={(name) => update(item.id, { name })} />
               <Num label="%" value={item.paymentPct} max={100} onChange={(paymentPct) => update(item.id, { paymentPct })} />
+              {estimateTotalMdl != null && estimateTotalMdl > 0 && item.paymentPct > 0 && (
+                <label><span>{ru ? 'Сумма, MDL' : 'Sumă, MDL'}</span><input readOnly value={money(estimateTotalMdl * item.paymentPct / 100)} /></label>
+              )}
               <Num label={ru ? 'Срок, дней' : 'Termen, zile'} value={item.durationDays} max={3650} integer onChange={(durationDays) => update(item.id, { durationDays })} />
               <Text label={ru ? 'Условие приёмки' : 'Condiție de acceptare'} value={item.acceptance} onChange={(acceptance) => update(item.id, { acceptance })} />
             </div>
@@ -395,18 +525,14 @@ function ConstructionReview({ project, locale, result, onJump }: { project: Cons
 function GeometryTools({ locale, onAdd }: { locale: Locale; onAdd: (type: ConstructionPhaseType, items: ConstructionItem[]) => void }) {
   const ru = locale === 'ru';
   const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<'excavation' | 'concrete' | 'masonry'>('excavation');
+  const [kind, setKind] = useState<ConstructionGeometryKind>('excavation');
   const [a, setA] = useState(0);
   const [b, setB] = useState(0);
   const [c, setC] = useState(0);
   const [deduct, setDeduct] = useState(0);
   const [target, setTarget] = useState<ConstructionPhaseType>('foundations');
-  const volume = kind === 'masonry'
-    ? Math.max(0, a * b - deduct) * c / 100
-    : kind === 'concrete'
-      ? a * c / 100
-      : a * b;
-  const rounded = Math.round(volume * 10000) / 10000;
+  const rounded = constructionGeometryQuantity(kind, a, b, c, deduct);
+  const resultUnit = kind === 'rebar' ? 'kg' : 'm³';
   const apply = () => {
     if (rounded <= 0) return;
     if (kind === 'excavation') {
@@ -414,12 +540,18 @@ function GeometryTools({ locale, onAdd }: { locale: Locale; onAdd: (type: Constr
       item.quantity = rounded;
       item.quantitySource = 'takeoff';
       onAdd('excavation', [item]);
+    } else if (kind === 'rebar') {
+      const material = createConstructionItem('material', ru ? 'Арматура' : 'Armătură', 'kg');
+      material.quantity = rounded;
+      material.quantitySource = 'takeoff';
+      onAdd(target, [material]);
     } else {
-      const material = createConstructionItem('material', kind === 'concrete' ? (ru ? 'Бетон' : 'Beton') : (ru ? 'Кладочные материалы' : 'Materiale de zidărie'), 'm3');
-      const labor = createConstructionItem('labor', kind === 'concrete' ? (ru ? 'Укладка бетона' : 'Turnare beton') : (ru ? 'Кладочные работы' : 'Execuție zidărie'), 'm3');
+      const concreteKind = kind === 'concrete' || kind === 'strip_foundation';
+      const material = createConstructionItem('material', concreteKind ? (ru ? 'Бетон' : 'Beton') : (ru ? 'Кладочные материалы' : 'Materiale de zidărie'), 'm3');
+      const labor = createConstructionItem('labor', concreteKind ? (ru ? 'Укладка бетона' : 'Turnare beton') : (ru ? 'Кладочные работы' : 'Execuție zidărie'), 'm3');
       material.quantity = labor.quantity = rounded;
       material.quantitySource = labor.quantitySource = 'takeoff';
-      onAdd(kind === 'masonry' ? 'masonry' : target, [material, labor]);
+      onAdd(kind === 'masonry' ? 'masonry' : kind === 'strip_foundation' ? 'foundations' : target, [material, labor]);
     }
   };
   return (
@@ -431,13 +563,14 @@ function GeometryTools({ locale, onAdd }: { locale: Locale; onAdd: (type: Constr
       </button>
       {open && (
         <div className="construction-geometry-body facade-fields">
-          <Choice label={ru ? 'Расчёт' : 'Calcul'} value={kind} options={ru ? [['excavation', 'Выемка: площадь × глубина'], ['concrete', 'Бетон: площадь × толщина'], ['masonry', 'Кладка: (длина × высота − проёмы) × толщина']] : [['excavation', 'Excavație: suprafață × adâncime'], ['concrete', 'Beton: suprafață × grosime'], ['masonry', 'Zidărie: (lungime × înălțime − goluri) × grosime']]} onChange={(value) => setKind(value as typeof kind)} />
-          {kind === 'concrete' && <Choice label={ru ? 'Этап' : 'Etapă'} value={target} options={(['foundations', 'basement', 'ground_floor', 'concrete_frame', 'slabs', 'stairs', 'retaining_walls'] as ConstructionPhaseType[]).map((type) => [type, CONSTRUCTION_LABELS[locale].phases[type]] as const)} onChange={(value) => setTarget(value as ConstructionPhaseType)} />}
-          <Num label={kind === 'masonry' ? (ru ? 'Длина, м' : 'Lungime, m') : (ru ? 'Площадь, м²' : 'Suprafață, m²')} value={a} max={10_000_000} onChange={setA} />
-          {kind !== 'concrete' && <Num label={kind === 'masonry' ? (ru ? 'Высота, м' : 'Înălțime, m') : (ru ? 'Глубина, м' : 'Adâncime, m')} value={b} max={100_000} onChange={setB} />}
-          {kind !== 'excavation' && <Num label={ru ? 'Толщина, см' : 'Grosime, cm'} value={c} max={10_000} onChange={setC} />}
+          <Choice label={ru ? 'Расчёт' : 'Calcul'} value={kind} options={ru ? [['excavation', 'Выемка: площадь × глубина'], ['concrete', 'Бетон: площадь × толщина'], ['strip_foundation', 'Ленточный фундамент: длина × ширина × высота'], ['masonry', 'Кладка: (длина × высота − проёмы) × толщина'], ['rebar', 'Арматура: бетон × расход кг/м³']] : [['excavation', 'Excavație: suprafață × adâncime'], ['concrete', 'Beton: suprafață × grosime'], ['strip_foundation', 'Fundație continuă: lungime × lățime × înălțime'], ['masonry', 'Zidărie: (lungime × înălțime − goluri) × grosime'], ['rebar', 'Armătură: beton × consum kg/m³']]} onChange={(value) => setKind(value as ConstructionGeometryKind)} />
+          {(kind === 'concrete' || kind === 'rebar') && <Choice label={ru ? 'Этап' : 'Etapă'} value={target} options={(['foundations', 'basement', 'ground_floor', 'concrete_frame', 'slabs', 'stairs', 'retaining_walls'] as ConstructionPhaseType[]).map((type) => [type, CONSTRUCTION_LABELS[locale].phases[type]] as const)} onChange={(value) => setTarget(value as ConstructionPhaseType)} />}
+          <Num label={kind === 'masonry' || kind === 'strip_foundation' ? (ru ? 'Длина, м' : 'Lungime, m') : kind === 'rebar' ? (ru ? 'Объём бетона, м³' : 'Volum beton, m³') : (ru ? 'Площадь, м²' : 'Suprafață, m²')} value={a} max={10_000_000} onChange={setA} />
+          {kind !== 'concrete' && <Num label={kind === 'masonry' ? (ru ? 'Высота, м' : 'Înălțime, m') : kind === 'strip_foundation' ? (ru ? 'Ширина, м' : 'Lățime, m') : kind === 'rebar' ? (ru ? 'Расход, кг/м³' : 'Consum, kg/m³') : (ru ? 'Глубина, м' : 'Adâncime, m')} value={b} max={100_000} onChange={setB} />}
+          {(kind === 'concrete' || kind === 'masonry') && <Num label={ru ? 'Толщина, см' : 'Grosime, cm'} value={c} max={10_000} onChange={setC} />}
+          {kind === 'strip_foundation' && <Num label={ru ? 'Высота, м' : 'Înălțime, m'} value={c} max={1000} onChange={setC} />}
           {kind === 'masonry' && <Num label={ru ? 'Проёмы, м²' : 'Goluri, m²'} value={deduct} max={10_000_000} onChange={setDeduct} />}
-          <p className="hardware-sale">{ru ? 'Результат' : 'Rezultat'}: {money(rounded)} m³</p>
+          <p className="hardware-sale">{ru ? 'Результат' : 'Rezultat'}: {money(rounded)} {resultUnit}</p>
           <button type="button" className="construction-add-phase-btn" disabled={rounded <= 0} onClick={apply}><Plus size={14} />{ru ? 'Добавить в смету' : 'Adaugă în deviz'}</button>
         </div>
       )}
@@ -445,8 +578,112 @@ function GeometryTools({ locale, onAdd }: { locale: Locale; onAdd: (type: Constr
   );
 }
 
+function ConstructionSummaryPanel({
+  locale,
+  ru,
+  completeness,
+  totals,
+  lineCounts,
+  phaseCount,
+  onJumpIncomplete,
+}: {
+  locale: Locale;
+  ru: boolean;
+  completeness: ReturnType<typeof constructionCompleteness>;
+  totals: ReturnType<typeof constructionBarTotals>;
+  lineCounts: ReturnType<typeof constructionResourceLineCounts>;
+  phaseCount: number;
+  onJumpIncomplete?: () => void;
+}) {
+  const volumeAccent = completeness.withQuantity > 0 && completeness.withQuantity < totals.items;
+  const totalLabel = totals.source === 'estimate' ? (ru ? 'итог с НДС' : 'total cu TVA') : (ru ? 'итог' : 'total');
+  return (
+    <section className="construction-summary-panel" aria-label={ru ? 'Сводка состава' : 'Rezumat compoziție'}>
+      <ConstructionProgressStrip locale={locale} completeness={completeness} onJumpPrices={onJumpIncomplete} embedded />
+      <div className="construction-summary-block">
+        <h3 className="construction-summary-block-title">{ru ? 'Состав' : 'Componență'}</h3>
+        <div className="construction-summary-row construction-summary-row--5">
+          <SummaryMetric value={phaseCount} label={ru ? 'этапов' : 'etape'} />
+          <SummaryMetric value={totals.items} label={ru ? 'позиций' : 'poziții'} />
+          <SummaryMetric value={lineCounts.labor} label={ru ? 'работ' : 'manoperă'} />
+          <SummaryMetric value={lineCounts.material} label={ru ? 'материалов' : 'materiale'} />
+          <SummaryMetric value={completeness.withQuantity} label={ru ? 'с объёмом' : 'cu cant.'} accent={volumeAccent} warn={completeness.withQuantity === 0 && totals.items > 0} />
+        </div>
+      </div>
+      <div className="construction-summary-block">
+        <h3 className="construction-summary-block-title">{ru ? 'Суммы, MDL' : 'Sume, MDL'}</h3>
+        <div className="construction-summary-row construction-summary-row--3">
+          <SummaryMetric value={money(totals.labor)} label={ru ? 'работы' : 'manoperă'} />
+          <SummaryMetric value={money(totals.material)} label={ru ? 'материалы' : 'materiale'} />
+          <SummaryMetric value={money(totals.total)} label={totalLabel} accent money />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SummaryMetric({
+  value,
+  label,
+  accent,
+  warn,
+  money: moneyStyle,
+}: {
+  value: ReactNode;
+  label: string;
+  accent?: boolean;
+  warn?: boolean;
+  money?: boolean;
+}) {
+  return (
+    <div className={['construction-summary-metric', accent && 'accent', warn && 'warn', moneyStyle && 'money'].filter(Boolean).join(' ')}>
+      <b>{value}</b>
+      <small>{label}</small>
+    </div>
+  );
+}
+
+function ConstructionProgressStrip({
+  locale,
+  completeness,
+  onJumpPrices,
+  embedded,
+}: {
+  locale: Locale;
+  completeness: ReturnType<typeof constructionCompleteness>;
+  onJumpPrices?: () => void;
+  embedded?: boolean;
+}) {
+  const ru = locale === 'ru';
+  if (!completeness.itemsTotal) return null;
+  return (
+    <div className={['construction-progress-strip', embedded && 'embedded'].filter(Boolean).join(' ')} role="status">
+      <div className="construction-progress-labels">
+        <span>{ru ? 'Объёмы' : 'Cantități'} <b>{completeness.quantityReadyPct}%</b></span>
+        <span>{ru ? 'Цены' : 'Prețuri'} <b>{completeness.priceReadyPct}%</b></span>
+        <small>
+          {completeness.withQuantity}/{completeness.itemsTotal} {ru ? 'с объёмом' : 'cu cant.'}
+          {' · '}
+          {completeness.withPrice}/{completeness.withQuantity || completeness.itemsTotal} {ru ? 'с ценой' : 'cu preț'}
+        </small>
+      </div>
+      <div className="construction-progress-track">
+        <i className="qty" style={{ width: `${completeness.quantityReadyPct}%` }} />
+        <i className="price" style={{ width: `${completeness.priceReadyPct}%` }} />
+      </div>
+      {completeness.withQuantity > completeness.withPrice && onJumpPrices && (
+        <button type="button" className="construction-progress-jump" onClick={onJumpPrices}>
+          {ru ? 'Дозаполнить' : 'Completează'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ConstructionPricingEditor({ locale, diagnostic, onApplyDiagnostic }: Pick<Props, 'locale' | 'diagnostic' | 'onApplyDiagnostic'>) {
-  const project = getConstructionProject(diagnostic.constructionProject, locale);
+  const project = resolveConstructionProject(diagnostic, locale);
+  const completeness = constructionCompleteness(project);
+  const ru = locale === 'ru';
   const entries: EstimatorPriceEntry[] = [];
   const values: Record<string, number> = {};
   for (const phase of project.phases) {
@@ -455,6 +692,7 @@ export function ConstructionPricingEditor({ locale, diagnostic, onApplyDiagnosti
       const key = `item:${item.id}`;
       entries.push({
         key,
+        storageKey: `construction:${phase.type}:${item.resourceType}:${item.unit}:${item.name.trim().toLocaleLowerCase()}`,
         description: `${phase.name || CONSTRUCTION_LABELS[locale].phases[phase.type]} — ${item.name || CONSTRUCTION_LABELS[locale].resources[item.resourceType]}`,
         unit: constructionPriceUnit(item.unit),
         kind: item.resourceType === 'material' || item.resourceType === 'equipment' ? 'material' : 'labor',
@@ -473,14 +711,27 @@ export function ConstructionPricingEditor({ locale, diagnostic, onApplyDiagnosti
     },
     enabledWorkModules: [],
   });
-  return <EstimatorPriceList categorySlug="constructii" locale={locale} entries={entries} values={values} onChange={apply} groupByKind />;
+  return (
+    <>
+      {entries.length > 0 && (
+        <ConstructionProgressStrip locale={locale} completeness={completeness} />
+      )}
+      {completeness.withQuantity > completeness.withPrice && (
+        <p className="finishing-calc-note">{ru ? `Осталось указать цены: ${completeness.withQuantity - completeness.withPrice} поз.` : `Prețuri rămase: ${completeness.withQuantity - completeness.withPrice} poz.`}</p>
+      )}
+      <EstimatorPriceList categorySlug="constructii" locale={locale} entries={entries} values={values} onChange={apply} groupByKind />
+    </>
+  );
 }
 
-function Choice({ label, value, options, onChange }: { label: string; value: string; options: ReadonlyArray<readonly [string, string]> | Array<[string, string]>; onChange: (value: string) => void }) {
-  return <SelectField className="plumbing-toolkit-select" label={label} value={value} options={options.map(([v, l]) => ({ value: v, label: l }))} onChange={onChange} />;
+function Choice({ label, value, options, onChange, className }: { label: string; value: string; options: ReadonlyArray<readonly [string, string]> | Array<[string, string]>; onChange: (value: string) => void; className?: string }) {
+  return <SelectField className={['plumbing-toolkit-select', className].filter(Boolean).join(' ')} label={label} value={value} options={options.map(([v, l]) => ({ value: v, label: l }))} onChange={onChange} />;
 }
-function Text({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <label><span>{label}</span><input value={value} maxLength={240} onChange={(event) => onChange(event.target.value)} /></label>;
+function Text({ label, value, onChange, className }: { label: string; value: string; onChange: (value: string) => void; className?: string }) {
+  return <label className={className}><span>{label}</span><input value={value} maxLength={240} onChange={(event) => onChange(event.target.value)} /></label>;
+}
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <label><span>{label}</span><input type="date" value={value} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 function Num({ label, value, max, integer, step = 0.01, onChange }: { label: string; value: number; max: number; integer?: boolean; step?: number; onChange: (value: number) => void }) {
   return <label><span>{label}</span><input type="number" min="0" max={max} step={integer ? 1 : step} value={value || ''} placeholder="0" onChange={(event) => { const next = bounded(event.target.value, max); onChange(integer ? Math.round(next) : next); }} /></label>;
@@ -494,11 +745,4 @@ function money(value: number): string {
 }
 function constructionPriceUnit(unit: ConstructionUnit) {
   return ({ m2: 'm2', m3: 'm3', m: 'm', kg: 'kg', pcs: 'buc', hours: 'ore', days: 'zi', trip: 'cursa', set: 'set', lump: 'lot' } as const)[unit];
-}
-function move<T>(items: T[], from: number, to: number): T[] {
-  const next = [...items];
-  const [item] = next.splice(from, 1);
-  if (item === undefined) return items;
-  next.splice(to, 0, item);
-  return next;
 }

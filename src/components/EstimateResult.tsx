@@ -128,6 +128,24 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
               )}
             </div>
 
+            {result.projectSummary?.type === 'construction' && <section className="result-project-summary">
+              <div><small>{locale === 'ru' ? 'ОБЪЕКТ' : 'OBIECT'}</small><strong>{result.projectSummary.title || (locale === 'ru' ? 'Без названия' : 'Fără denumire')}</strong><span>{result.projectSummary.location || '—'}</span></div>
+              <dl>
+                <div><dt>{locale === 'ru' ? 'Работы' : 'Lucrări'}</dt><dd>{constructionWorkLabel(result.projectSummary.workType, locale)}</dd></div>
+                <div><dt>{locale === 'ru' ? 'Тип' : 'Tip'}</dt><dd>{constructionObjectLabel(result.projectSummary.objectType, locale)}</dd></div>
+                <div><dt>{locale === 'ru' ? 'Площадь' : 'Suprafață'}</dt><dd>{result.projectSummary.grossAreaM2 || '—'} m²</dd></div>
+                <div><dt>{locale === 'ru' ? 'Уровни' : 'Niveluri'}</dt><dd>{result.projectSummary.floors || '—'}</dd></div>
+                <div><dt>{locale === 'ru' ? 'Этапы' : 'Etape'}</dt><dd>{result.projectSummary.phaseCount}</dd></div>
+                <div><dt>{locale === 'ru' ? 'Предложение' : 'Oferta'}</dt><dd>{result.projectSummary.quoteValidDays} {locale === 'ru' ? 'дн.' : 'zile'}</dd></div>
+              </dl>
+              {result.projectSummary.milestones.length > 0 && <p>{locale === 'ru' ? 'Этапы оплаты' : 'Etape de plată'}: {result.projectSummary.milestones.map((item) => {
+                const mdl = result.totals.grandTotalWithVat > 0 && item.paymentPct > 0
+                  ? ` · ${money(result.totals.grandTotalWithVat * item.paymentPct / 100)} MDL`
+                  : '';
+                return `${item.name || '—'} ${item.paymentPct}%${mdl} / ${item.durationDays} ${locale === 'ru' ? 'дн.' : 'zile'}`;
+              }).join(' · ')}</p>}
+            </section>}
+
             {result.projectSummary?.type === 'roof' && <section className="result-project-summary">
               <div><small>{locale === 'ru' ? 'ОБЪЕКТ' : 'OBIECT'}</small><strong>{result.projectSummary.title || (locale === 'ru' ? 'Без названия' : 'Fără denumire')}</strong><span>{result.projectSummary.location || '—'}</span></div>
               <dl><div><dt>{locale === 'ru' ? 'Работы' : 'Lucrări'}</dt><dd>{roofWorkLabel(result.projectSummary.workType, locale)}</dd></div><div><dt>{locale === 'ru' ? 'Система' : 'Sistem'}</dt><dd>{roofSystemLabel(result.projectSummary.roofSystem, locale)}</dd></div><div><dt>{locale === 'ru' ? 'Зоны' : 'Zone'}</dt><dd>{result.projectSummary.zoneCount}</dd></div><div><dt>{locale === 'ru' ? 'Предложение' : 'Oferta'}</dt><dd>{result.projectSummary.quoteValidDays} {locale === 'ru' ? 'дн.' : 'zile'}</dd></div><div><dt>{locale === 'ru' ? 'Гарантия' : 'Garanție'}</dt><dd>{result.projectSummary.warrantyMonths || '—'}{result.projectSummary.warrantyMonths ? ` ${locale === 'ru' ? 'мес.' : 'luni'}` : ''}</dd></div></dl>
@@ -138,6 +156,16 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
               <div><small>{locale === 'ru' ? 'ОБЪЕКТ' : 'OBIECT'}</small><strong>{result.projectSummary.title || (locale === 'ru' ? 'Без названия' : 'Fără denumire')}</strong><span>{result.projectSummary.location || '—'}</span></div>
               <dl><div><dt>{locale === 'ru' ? 'Сценарий' : 'Scenariu'}</dt><dd>{joineryWorkLabel(result.projectSummary.workType, locale)}</dd></div><div><dt>{locale === 'ru' ? 'Изделия' : 'Produse'}</dt><dd>{result.projectSummary.productCount}</dd></div><div><dt>{locale === 'ru' ? 'Площадь' : 'Suprafață'}</dt><dd>{result.projectSummary.totalAreaM2} m²</dd></div><div><dt>{locale === 'ru' ? 'Предложение' : 'Oferta'}</dt><dd>{result.projectSummary.quoteValidDays} {locale === 'ru' ? 'дн.' : 'zile'}</dd></div><div><dt>{locale === 'ru' ? 'Гарантия' : 'Garanție'}</dt><dd>{result.projectSummary.warrantyMonths || '—'}{result.projectSummary.warrantyMonths ? ` ${locale === 'ru' ? 'мес.' : 'luni'}` : ''}</dd></div></dl>
               {result.projectSummary.products.length > 0 && <p>{result.projectSummary.products.slice(0, 5).map((item) => `${item.name || '—'} · ${item.quantity} × ${item.widthMm}×${item.heightMm} mm`).join(' · ')}{result.projectSummary.products.length > 5 ? ` · +${result.projectSummary.products.length - 5}` : ''}</p>}
+            </section>}
+
+            {result.projectSummary?.type === 'paving' && <section className="result-project-summary">
+              <div><small>{locale === 'ru' ? 'ОБЪЕКТ' : 'OBIECT'}</small><strong>{result.projectSummary.title || (locale === 'ru' ? 'Без названия' : 'Fără denumire')}</strong><span>{result.projectSummary.location || '—'}{result.projectSummary.outsideCityKm > 0 ? ` · ${result.projectSummary.outsideCityKm} km` : ''}</span></div>
+              <dl>
+                <div><dt>{locale === 'ru' ? 'Сценарий' : 'Scenariu'}</dt><dd>{pavingWorkLabel(result.projectSummary.workType, locale)}</dd></div>
+                <div><dt>{locale === 'ru' ? 'Зоны' : 'Zone'}</dt><dd>{result.projectSummary.zoneCount}</dd></div>
+                <div><dt>{locale === 'ru' ? 'Укладка' : 'Montaj'}</dt><dd>{result.projectSummary.pavementAreaM2} m²</dd></div>
+                <div><dt>{locale === 'ru' ? 'Приёмка' : 'Predare'}</dt><dd>{result.projectSummary.handoverIncluded ? (locale === 'ru' ? 'Да' : 'Da') : (locale === 'ru' ? 'Нет' : 'Nu')}</dd></div>
+              </dl>
             </section>}
 
             {result.projectSummary?.type === 'facade' && <section className="result-project-summary">
@@ -316,6 +344,13 @@ function LaunchPromoPanel({
   );
 }
 
+function pavingWorkLabel(value: 'new' | 'replacement' | 'repair' | 'relaying', locale: 'ru' | 'ro') {
+  const labels = {
+    ru: { new: 'Новое мощение', replacement: 'Полная замена', repair: 'Частичный ремонт', relaying: 'Переукладка' },
+    ro: { new: 'Pavaj nou', replacement: 'Înlocuire completă', repair: 'Reparație parțială', relaying: 'Remontare' },
+  };
+  return labels[locale][value];
+}
 function facadeWorkTypeLabel(value: 'new' | 'renovation' | 'repair' | 'painting', locale: 'ru' | 'ro') {
   const labels = {
     ru: { new: 'Полное утепление', renovation: 'Реконструкция', repair: 'Частичный ремонт', painting: 'Покраска' },
@@ -330,6 +365,8 @@ function facadeObjectTypeLabel(value: 'house' | 'apartment_block' | 'commercial'
   };
   return labels[locale][value];
 }
+function constructionWorkLabel(value:'new'|'extension'|'reconstruction'|'repair',locale:'ru'|'ro'){const labels={ru:{new:'Новое строительство',extension:'Пристройка / расширение',reconstruction:'Реконструкция',repair:'Ремонт'},ro:{new:'Construcție nouă',extension:'Extindere',reconstruction:'Reconstrucție',repair:'Reparație'}};return labels[locale][value]}
+function constructionObjectLabel(value:'house'|'multi_residential'|'commercial'|'industrial'|'civil_works'|'other',locale:'ru'|'ro'){const labels={ru:{house:'Частный дом',multi_residential:'Многоквартирный дом',commercial:'Коммерческое здание',industrial:'Промышленное здание',civil_works:'Инженерное сооружение',other:'Другое'},ro:{house:'Casă individuală',multi_residential:'Bloc locativ',commercial:'Clădire comercială',industrial:'Clădire industrială',civil_works:'Construcție inginerească',other:'Altul'}};return labels[locale][value]}
 function roofWorkLabel(value:'new'|'replacement'|'repair',locale:'ru'|'ro'){const labels={ru:{new:'Новая крыша',replacement:'Полная замена',repair:'Локальный ремонт'},ro:{new:'Acoperiș nou',replacement:'Înlocuire completă',repair:'Reparație locală'}};return labels[locale][value]}
 function roofSystemLabel(value:'pitched'|'flat'|'mixed',locale:'ru'|'ro'){const labels={ru:{pitched:'Скатная',flat:'Плоская',mixed:'Смешанная'},ro:{pitched:'Înclinat',flat:'Plat',mixed:'Mixt'}};return labels[locale][value]}
 function joineryWorkLabel(value:'new'|'replacement'|'repair',locale:'ru'|'ro'){const labels={ru:{new:'Новые изделия',replacement:'Замена',repair:'Ремонт'},ro:{new:'Produse noi',replacement:'Înlocuire',repair:'Reparație'}};return labels[locale][value]}

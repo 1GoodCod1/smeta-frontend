@@ -1,4 +1,4 @@
-﻿/* Structured categories — step «Цены» (toolkit-prices-sheet / legacy facade-prices-sheet) */
+/* Structured categories — step «Цены» (toolkit-prices-sheet / legacy facade-prices-sheet) */
 .app-page-estimate.app-step-2 .estimate-form.toolkit-prices-form,
 .app-page-estimate.app-step-2 .estimate-form.facade-prices-form {
   padding: 0;
@@ -307,6 +307,58 @@
   color: #3f3f46;
   font-size: 12px;
   font-weight: 650;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  background: #fafafa;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: #111;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-head svg {
+  flex: 0 0 auto;
+  color: #52525b;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-head strong {
+  flex: 1 1 auto;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-count {
+  flex: 0 0 auto;
+  min-width: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: center;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: grid;
+  gap: 6px;
+  color: #3f3f46;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-list .severity-warning {
+  color: #713f12;
+}
+.app-page-estimate.app-step-2 .fp-calc-warnings-list .severity-info {
+  color: #52525b;
 }
 .app-page-estimate.app-step-2 .fp-group {
   margin-top: 8px;
@@ -778,6 +830,29 @@
 .app-page-estimate .estimate-flow.app-step-3 .fields-grid.compact-fields {
   gap: 16px 20px;
 }
+.app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .roof-conditions-editor {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 28px;
+}
+.app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .roof-conditions-editor > .form-section,
+.app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .roof-conditions-editor > .roof-handover-block,
+.app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .options-main {
+  margin: 0;
+  padding: 22px 24px !important;
+  border: 1px solid #ececec !important;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(17,24,32,.04);
+}
+.app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .roof-handover-block > h3 {
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+.app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .options-main {
+  grid-column: 1 / -1;
+}
 @media (max-width: 900px) {
   .app-page-estimate .estimate-flow.app-step-3 .options-configurator {
     grid-template-columns: 1fr;
@@ -785,6 +860,9 @@
   .app-page-estimate .estimate-flow.app-step-3 .options-main,
   .app-page-estimate .estimate-flow.app-step-3 .options-extra {
     padding: 18px 16px;
+  }
+  .app-page-estimate .estimate-flow.app-step-3 .roof-estimate-form .roof-conditions-editor {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1476,6 +1554,17 @@
 }
 .facade-totals-bar:has(> span:nth-child(4)) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.facade-totals-bar:has(> span:nth-child(5)) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.facade-totals-bar:has(> span:nth-child(6)) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 720px) {
+  .facade-totals-bar.construction-totals-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .facade-totals-bar span {
   display: grid;
