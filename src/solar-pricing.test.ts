@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applySolarPreset, createSolarOptimizer, createSolarProject, solarBarTotals } from './solar-project';
 import { applySolarEstimatorPrices, buildSolarEstimatorEntries } from './solar-pricing';
+import type { EstimateResult } from './types';
 
 describe('solar pricing entries', () => {
   it('includes optimizer supply and install lines', () => {
@@ -30,7 +31,7 @@ describe('solar pricing entries', () => {
     const project = applySolarPreset(createSolarProject(), 'grid_prosumer', 'ru');
     const result = {
       totals: { laborTotal: 0, materialTotal: 0, grandTotal: 0, grandTotalWithVat: 0, vatAmount: 0 },
-    } as const;
+    } as EstimateResult;
     expect(solarBarTotals(project, result).source).toBe('composition');
   });
 });

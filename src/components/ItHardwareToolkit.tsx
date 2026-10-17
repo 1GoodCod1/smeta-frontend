@@ -417,7 +417,7 @@ function ServiceCard({ service, locale, onChange, onDelete }: { service: ItServi
           const nextType = type as ItServiceType;
           onChange({
             type: nextType,
-            unit: nextType === 'onsite' ? 'ore' : (service.unit === 'ore' && nextType !== 'onsite' ? 'buc' : service.unit),
+            unit: nextType === 'onsite' ? 'ore' : (service.unit === 'ore' ? 'buc' : service.unit),
             unitPriceMdl: service.unitPriceMdl > 0 ? service.unitPriceMdl : IT_SERVICE_GUIDE_MDL[nextType],
           });
         }} />
