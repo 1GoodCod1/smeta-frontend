@@ -1,0 +1,290 @@
+/**
+ * Composition sheets — phones & tablets (all categories / wizard steps).
+ * Loaded last in award theme to override desktop-first sheet rules.
+ */
+
+.app-page-estimate .toolkit-sheet,
+.app-page-estimate .estimate-flow .wizard-main-panel,
+.app-page-estimate .estimate-flow .wizard-main-panel > .wizard-stage-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
+  .app-page-estimate .workspace.estimate-flow,
+  .app-page-estimate .workspace.wizard-workspace {
+    width: calc(100% - 24px);
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .app-page-estimate .estimate-flow .wizard-main-panel > .wizard-stage-shell,
+  .app-page-estimate .estimate-flow .wizard-main-panel > .category-step {
+    padding: 20px 16px;
+  }
+
+  .app-page-estimate.app-step-1 .wizard-main-panel > .wizard-stage-shell {
+    padding: 18px 14px 22px;
+  }
+
+  /* Sidebar + editor: desktop rule .facade-sheet .facade-master wins without this */
+  .app-page-estimate .toolkit-sheet .facade-master {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  .construction-sheet .construction-positions-layout,
+  .solar-sheet .construction-positions-layout,
+  .solar-sheet .solar-zones-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .app-page-estimate .facade-card {
+    padding: 18px 14px;
+  }
+
+  .app-page-estimate :is(.facade-doc-head, .estimate-doc-head) {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 10px;
+    min-width: 0;
+  }
+
+  .app-page-estimate .facade-doc-head :is(.plumbing-mode, .solar-mode) {
+    margin-left: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .app-page-estimate :is(.facade-doc-head, .estimate-doc-head) strong {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
+  .facade-sheet .facade-measure-grid,
+  .facade-sheet .facade-fields,
+  .facade-sheet .facade-dowels {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+
+  .facade-sheet .facade-metrics,
+  .facade-sheet .facade-metrics-money {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facade-sheet :is(
+    .facade-line,
+    .facade-line.professional,
+    .facade-line.finishing-line,
+    .facade-opening,
+    .facade-add-work
+  ) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px;
+    padding-inline: 0;
+    align-items: stretch;
+  }
+
+  .facade-sheet .facade-line.finishing-line .facade-line-source,
+  .facade-sheet .facade-line.finishing-line .facade-icon-button {
+    margin-bottom: 0;
+    align-self: start;
+  }
+
+  .facade-sheet .facade-review .facade-line:has(.facade-line-title) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facade-sheet .plumbing-add-zone {
+    grid-template-columns: 1fr;
+  }
+
+  .app-page-estimate .toolkit-sheet :is(.electrical-section-title, .construction-phase-toolbar) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .app-page-estimate .toolkit-sheet .electrical-section-title {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app-page-estimate .toolkit-sheet .electrical-section-title button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .construction-sheet .construction-position-card__head {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .construction-sheet .construction-position-card__tools {
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+
+  .construction-sheet .construction-position-card__body.is-material {
+    grid-template-columns: 1fr;
+  }
+
+  .construction-summary-row--5,
+  .construction-summary-row--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facade-totals-bar,
+  .facade-totals-bar:has(> span:nth-child(4)),
+  .facade-totals-bar:has(> span:nth-child(5)),
+  .facade-totals-bar:has(> span:nth-child(6)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .facade-totals-bar span {
+    min-width: 0;
+  }
+
+  .facade-totals-bar b {
+    font-size: clamp(15px, 4.2vw, 17px);
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-estimate .facade-pills button {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-page-estimate .workspace.estimate-flow,
+  .app-page-estimate .workspace.wizard-workspace {
+    width: calc(100% - 16px);
+  }
+
+  .app-page-estimate .estimate-flow .wizard-main-panel > .wizard-stage-shell,
+  .app-page-estimate .estimate-flow .wizard-main-panel > .category-step {
+    padding: 14px 10px 18px;
+    border-radius: 14px;
+  }
+
+  .app-page-estimate.app-step-1 .wizard-main-panel > .wizard-stage-shell {
+    padding: 14px 10px 18px;
+  }
+
+  .app-page-estimate .facade-card {
+    padding: 16px 12px;
+    border-radius: 14px;
+  }
+
+  .facade-sheet .facade-measure-grid,
+  .facade-sheet .facade-fields,
+  .facade-sheet .facade-dowels,
+  .facade-sheet .facade-metrics,
+  .facade-sheet .facade-metrics-money,
+  .paving-sheet .facade-fields.paving-qty-grid,
+  .paving-sheet .facade-measure-grid.paving-zone-grid,
+  .solar-sheet .facade-measure-grid.solar-zone-grid,
+  .roof-sheet .facade-measure-grid.roof-zone-grid,
+  .roof-sheet .roof-metrics,
+  .roof-sheet .roof-zone-technical,
+  .construction-sheet .facade-fields.construction-item-qty-grid,
+  .construction-sheet .facade-fields.construction-item-qty-grid.has-reserve {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .construction-summary-row--5,
+  .construction-summary-row--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facade-totals-bar,
+  .facade-totals-bar:has(> span:nth-child(n)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .facade-totals-bar span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    text-align: left;
+    padding: 8px 10px;
+    border: 1px solid #ebebeb;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .app-page-estimate.app-step-1 :is(.plumbing-stats, .construction-stats, .it-stats, .web-stats, .solar-summary) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .app-page-estimate.app-step-1 :is(.plumbing-stats, .construction-stats, .it-stats, .web-stats) > span,
+  .app-page-estimate.app-step-1 .solar-summary > div {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .app-page-estimate .facade-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-page-estimate .facade-pills button {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+
+  .app-page-estimate .facade-pills button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .facade-sheet .facade-zone-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .facade-sheet .facade-zone-row span {
+    justify-content: flex-end;
+  }
+
+  .app-page-estimate .estimate-flow.app-step-3 .options-main,
+  .app-page-estimate .estimate-flow.app-step-3 .options-extra {
+    padding: 16px 12px !important;
+  }
+
+  .app-page-estimate .estimate-flow.app-step-3 .fields-grid.compact-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .app-page-estimate .estimate-flow .wizard-main-panel .wizard-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .app-page-estimate .estimate-flow .wizard-main-panel .wizard-next {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .app-page-estimate .estimate-flow .wizard-main-panel .wizard-back {
+    flex: 0 0 auto;
+  }
+}
