@@ -8,6 +8,11 @@
 .app-page-estimate .estimate-flow .wizard-main-panel > .wizard-stage-shell {
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-page-estimate .estimate-flow .wizard-main-panel {
+  width: 100%;
 }
 
 @media (max-width: 900px) {
@@ -156,6 +161,150 @@
   .app-page-estimate .facade-pills button {
     min-height: 40px;
   }
+
+  /* Wizard footer (Назад · подсказка · Далее) — not a left-aligned stack */
+  .app-page-estimate .estimate-flow .facade-footer.estimate-stage-footer {
+    position: sticky;
+    z-index: 60;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "hint hint"
+      "back next";
+    gap: 10px 12px;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    margin: 10px 0 0;
+    padding: 12px 0 max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid #ececec;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    box-sizing: border-box;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-footer small {
+    grid-area: hint;
+    justify-self: center;
+    text-align: center;
+    line-height: 1.35;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-footer .back {
+    grid-area: back;
+    justify-self: stretch;
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-footer .next {
+    grid-area: next;
+    justify-self: stretch;
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-stage-footer.estimate-stage-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "back hint next";
+    align-items: center;
+    gap: 8px 10px;
+    width: auto;
+    max-width: none;
+    margin: 20px -16px 0;
+    padding: 12px 16px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid #ececec;
+    background: #fafafa;
+    box-sizing: border-box;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-stage-footer small {
+    grid-area: hint;
+    justify-self: center;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-stage-footer .back {
+    grid-area: back;
+    min-height: 44px;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-stage-footer .next {
+    grid-area: next;
+    min-height: 44px;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-pills button {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .plumbing-sheet .facade-line.plumbing-fixture {
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: stretch;
+  }
+
+  .plumbing-sheet .facade-line.plumbing-fixture .electrical-point-check,
+  .plumbing-sheet .facade-line.plumbing-fixture .plumbing-fixture-gap {
+    grid-column: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .finishing-room-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .finishing-room-head > span {
+    justify-self: start;
+  }
+
+  .finishing-room-head > button {
+    justify-self: end;
+  }
+
+  .electrical-circuit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .electrical-circuit-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  .forma-info-modal {
+    width: min(560px, calc(100vw - 24px));
+    max-height: min(90vh, 720px);
+    overflow: auto;
+    margin: 12px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -234,23 +383,41 @@
     min-height: 44px;
   }
 
-  .app-page-estimate .facade-pills {
+  /* Composition section tabs only (not main wizard steps) */
+  .app-page-estimate .toolkit-sheet > .facade-pills,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
-  .app-page-estimate .facade-pills button {
+  .app-page-estimate .toolkit-sheet > .facade-pills button,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) button {
     width: 100%;
     justify-content: center;
     padding-inline: 10px;
     font-size: 12px;
   }
 
-  .app-page-estimate .facade-pills button span {
+  .app-page-estimate .toolkit-sheet > .facade-pills button span,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) button span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .electrical-circuit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-page-estimate .topbar-inner {
+    width: calc(100% - 16px);
+    gap: 10px;
+  }
+
+  .app-page-estimate .header-create {
+    padding-inline: 12px;
+    font-size: 12px;
   }
 
   .facade-sheet .facade-zone-row {
@@ -272,19 +439,15 @@
   }
 }
 
-@media (max-width: 900px) {
-  .app-page-estimate .estimate-flow .wizard-main-panel .wizard-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+@media (min-width: 901px) {
+  .app-page-estimate .estimate-flow .facade-footer.estimate-stage-footer {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    padding-top: 12px;
   }
 
-  .app-page-estimate .estimate-flow .wizard-main-panel .wizard-next {
-    flex: 1 1 140px;
-    min-width: 0;
-  }
-
-  .app-page-estimate .estimate-flow .wizard-main-panel .wizard-back {
-    flex: 0 0 auto;
+  .app-page-estimate .estimate-flow .estimate-stage-footer small {
+    justify-self: center;
+    text-align: center;
   }
 }

@@ -1637,8 +1637,10 @@
 .facade-review summary { cursor: pointer; font-weight: 750; }
 @media (max-width: 860px) {
   .facade-fields, .facade-card .plumbing-setting-grid, .facade-master, .facade-opening, .facade-line, .facade-add-work, .facade-dowels { grid-template-columns: 1fr; }
-  .facade-footer { grid-template-columns: 1fr; gap: 10px; }
-  .facade-footer small, .facade-footer .next { justify-self: start; }
+  /* Keep wizard footers horizontal; only in-sheet footers stack */
+  .facade-footer:not(.estimate-stage-footer) { grid-template-columns: 1fr; gap: 10px; }
+  .facade-footer:not(.estimate-stage-footer) small,
+  .facade-footer:not(.estimate-stage-footer) .next { justify-self: start; }
   .facade-sheet .facade-line.professional { grid-template-columns: 1fr; }
 }
 
