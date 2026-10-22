@@ -232,20 +232,22 @@ function ZoneFixtures({ zone, locale, onChange }: { zone: PlumbingZone; locale: 
                     <button type="button" onClick={() => update(fixture.id, { count: Math.min(100, fixture.count + 1) })}>+</button>
                   </span>
                 </label>
-                <label className="electrical-point-check">
-                  <input type="checkbox" checked={fixture.includeInstallation} onChange={(event) => update(fixture.id, { includeInstallation: event.target.checked })} />
-                  <span>{ru ? 'Монтаж' : 'Montaj'}</span>
-                </label>
-                <label className="electrical-point-check">
-                  <input type="checkbox" checked={fixture.includeConnections} onChange={(event) => update(fixture.id, { includeConnections: event.target.checked })} />
-                  <span>{ru ? 'Точки' : 'Puncte'}</span>
-                </label>
-                {connections.mixer || fixture.includeMixer ? (
+                <div className="plumbing-fixture-options">
                   <label className="electrical-point-check">
-                    <input type="checkbox" checked={fixture.includeMixer} onChange={(event) => update(fixture.id, { includeMixer: event.target.checked })} />
-                    <span>{ru ? 'Смеситель' : 'Baterie'}</span>
+                    <input type="checkbox" checked={fixture.includeInstallation} onChange={(event) => update(fixture.id, { includeInstallation: event.target.checked })} />
+                    <span>{ru ? 'Монтаж' : 'Montaj'}</span>
                   </label>
-                ) : <span className="plumbing-fixture-gap" aria-hidden="true" />}
+                  <label className="electrical-point-check">
+                    <input type="checkbox" checked={fixture.includeConnections} onChange={(event) => update(fixture.id, { includeConnections: event.target.checked })} />
+                    <span>{ru ? 'Точки' : 'Puncte'}</span>
+                  </label>
+                  {(connections.mixer || fixture.includeMixer) && (
+                    <label className="electrical-point-check">
+                      <input type="checkbox" checked={fixture.includeMixer} onChange={(event) => update(fixture.id, { includeMixer: event.target.checked })} />
+                      <span>{ru ? 'Смеситель' : 'Baterie'}</span>
+                    </label>
+                  )}
+                </div>
                 <button type="button" className="facade-icon-button" aria-label={ru ? 'Удалить' : 'Șterge'} onClick={() => onChange({ ...zone, fixtures: zone.fixtures.filter((item) => item.id !== fixture.id) })}><Trash2 size={14} /></button>
               </div>
             );
@@ -395,8 +397,9 @@ function PlumbingReview({ locale, project, result, onJump }: { locale: Locale; p
         </div>
       </section>
       <section>
-        <h3>{ru ? 'Проверка' : 'Verificare'}</h3>
-        {!issues.length && <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>}
+        <h3>{ru ? 'Результат проверки' : 'Rezultatul verificării'}</h3>
+        <p className="review-privacy-note">{ru ? 'Показан только итог. Внутренние правила расчёта и технические детали скрыты.' : 'Este afișat doar rezultatul. Regulile interne de calcul și detaliile tehnice sunt ascunse.'}</p>
+        {!issues.some((issue) => issue.level !== 'info') && <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>}
         {issues.map((issue, index) => (
           <div key={`${issue.step}-${issue.text}-${index}`} className={`facade-issue ${issue.level}`}>
             <b>{issue.level === 'critical' ? (ru ? 'Критично' : 'Critic') : issue.level === 'warning' ? (ru ? 'Внимание' : 'Atenție') : (ru ? 'Информация' : 'Informare')}</b>

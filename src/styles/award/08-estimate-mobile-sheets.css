@@ -94,6 +94,24 @@
     align-items: stretch;
   }
 
+  /* Editable rows keep related controls side by side on tablets and phones. */
+  .facade-sheet :is(.facade-line.finishing-line, .facade-opening, .facade-add-work) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .facade-sheet .facade-line.finishing-line > .facade-line-title {
+    grid-column: 1 / -1;
+  }
+
+  .facade-sheet .facade-add-work > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    align-self: end;
+    justify-content: center;
+    white-space: normal;
+  }
+
   .facade-sheet .facade-line.finishing-line .facade-line-source,
   .facade-sheet .facade-line.finishing-line .facade-icon-button {
     margin-bottom: 0;
@@ -105,7 +123,7 @@
   }
 
   .facade-sheet .plumbing-add-zone {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .app-page-estimate .toolkit-sheet :is(.electrical-section-title, .construction-phase-toolbar) {
@@ -114,12 +132,13 @@
   }
 
   .app-page-estimate .toolkit-sheet .electrical-section-title {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .app-page-estimate .toolkit-sheet .electrical-section-title button {
-    width: 100%;
+    width: auto;
     justify-content: center;
   }
 
@@ -265,9 +284,20 @@
     max-width: none;
   }
 
-  .plumbing-sheet .facade-line.plumbing-fixture {
-    grid-template-columns: minmax(0, 1fr) !important;
+  :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
     align-items: stretch;
+  }
+
+  :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > .facade-line-title {
+    grid-column: 1 / -1;
   }
 
   .plumbing-sheet .facade-line.plumbing-fixture .electrical-point-check,
@@ -307,6 +337,256 @@
   }
 }
 
+/* Summary values stay in one balanced strip; no orphan card on the next row. */
+.app-page-estimate .estimate-flow .facade-totals-bar,
+.app-page-estimate .estimate-flow .facade-totals-bar:has(> span:nth-child(n)) {
+  display: flex !important;
+  grid-template-columns: none !important;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 10px 0 0;
+  padding: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fafafa;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+
+.app-page-estimate .estimate-flow .facade-totals-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.app-page-estimate .estimate-flow .facade-totals-bar > span {
+  position: relative;
+  min-width: 82px;
+  min-height: 56px;
+  flex: 1 0 82px;
+  display: grid !important;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 7px 9px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #737373;
+  background: transparent !important;
+  text-align: center !important;
+  scroll-snap-align: start;
+}
+
+.app-page-estimate .estimate-flow .facade-totals-bar > span + span {
+  border-left: 1px solid #e5e5e5 !important;
+}
+
+.app-page-estimate .estimate-flow .facade-totals-bar > span > b,
+.app-page-estimate .estimate-flow .facade-totals-bar > span.accent > b {
+  color: #171717;
+  font-size: clamp(16px, 2vw, 19px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.app-page-estimate .estimate-flow .facade-totals-bar > span > small {
+  max-width: 100%;
+  color: #737373;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .app-page-estimate .estimate-flow .facade-totals-bar > span {
+    min-width: 78px;
+    flex-basis: 78px;
+    padding-inline: 7px !important;
+  }
+}
+
+/* Every destructive confirmation is immediately visible, regardless of scroll position. */
+body:has(.app-page-estimate .facade-confirm) {
+  overflow: hidden;
+}
+
+.app-page-estimate .facade-confirm {
+  position: fixed !important;
+  z-index: 2200;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(80dvh, 520px);
+  margin: 0 !important;
+  padding: 18px !important;
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  border: 1px solid #d4d4d4 !important;
+  border-radius: 16px !important;
+  color: #171717;
+  background: #fff !important;
+  box-shadow: 0 0 0 100vmax rgba(17, 17, 17, 0.42), 0 24px 80px rgba(0, 0, 0, 0.24) !important;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  animation: estimate-confirm-in 0.16s ease-out;
+}
+
+.app-page-estimate .facade-confirm > strong {
+  display: block;
+  padding-right: 6px;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.app-page-estimate .facade-confirm > p {
+  margin: 0;
+  color: #737373;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.app-page-estimate .facade-confirm > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.app-page-estimate .facade-confirm > span > button {
+  width: auto;
+  min-width: 96px;
+  min-height: 42px;
+  height: auto;
+  padding: 9px 14px;
+  justify-content: center;
+  border: 1px solid #d4d4d4;
+  border-radius: 9px;
+  color: #404040;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.app-page-estimate .facade-confirm > span > button:first-child {
+  border-color: #171717;
+  color: #fff;
+  background: #171717;
+}
+
+.app-page-estimate .facade-confirm > span > button:first-child:hover {
+  border-color: #2f2f2f;
+  background: #2f2f2f;
+}
+
+.app-page-estimate .facade-confirm > span > button:not(:first-child):hover {
+  border-color: #a3a3a3;
+  color: #171717;
+  background: #fafafa;
+}
+
+@keyframes estimate-confirm-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 10px)) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .app-page-estimate .facade-confirm {
+    width: calc(100vw - 16px);
+    padding: 16px !important;
+    border-radius: 14px !important;
+  }
+
+  .app-page-estimate .facade-confirm > span {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-page-estimate .facade-confirm > span > button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-page-estimate .facade-confirm {
+    animation: none;
+  }
+}
+
+/* Verification is a verdict, not a public copy of internal calculation logic. */
+.app-page-estimate .estimate-flow .facade-review:not(.facade-review-compact) > section:not(:last-child) {
+  display: none;
+}
+
+.app-page-estimate .estimate-flow .facade-review > section:last-child,
+.app-page-estimate .estimate-flow .facade-review > .review-verdict {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.app-page-estimate .estimate-flow .facade-review :is(section:last-child, .review-verdict) > h3 {
+  margin: 0 0 8px;
+  color: #171717;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.app-page-estimate .estimate-flow .review-privacy-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  color: #737373;
+  background: #fafafa;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.app-page-estimate .estimate-flow .facade-review .facade-issue.info {
+  display: none;
+}
+
+.app-page-estimate .estimate-flow .facade-review:not(.facade-review-compact) > section:last-child > .facade-issue:nth-of-type(n + 4) {
+  display: none;
+}
+
+.app-page-estimate .estimate-flow .review-more-issues {
+  margin: 10px 0 0;
+  color: #737373;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: right;
+}
+
+@media print {
+  .app-page-estimate .estimate-flow .facade-review {
+    display: none !important;
+  }
+}
+
 @media (max-width: 560px) {
   .app-page-estimate .workspace.estimate-flow,
   .app-page-estimate .workspace.wizard-workspace {
@@ -341,12 +621,12 @@
   .roof-sheet .roof-zone-technical,
   .construction-sheet .facade-fields.construction-item-qty-grid,
   .construction-sheet .facade-fields.construction-item-qty-grid.has-reserve {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
   .construction-summary-row--5,
   .construction-summary-row--3 {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .facade-totals-bar,
@@ -401,13 +681,15 @@
 
   .app-page-estimate .toolkit-sheet > .facade-pills button span,
   .app-page-estimate .facade-pills:not(.estimate-stage-pills) button span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.25;
   }
 
   .electrical-circuit {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .app-page-estimate .topbar-inner {
@@ -421,7 +703,7 @@
   }
 
   .facade-sheet .facade-zone-row {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -429,13 +711,458 @@
     justify-content: flex-end;
   }
 
-  .app-page-estimate .estimate-flow.app-step-3 .options-main,
-  .app-page-estimate .estimate-flow.app-step-3 .options-extra {
+  .app-page-estimate.app-step-3 .estimate-flow .options-main,
+  .app-page-estimate.app-step-3 .estimate-flow .options-extra {
     padding: 16px 12px !important;
   }
 
-  .app-page-estimate .estimate-flow.app-step-3 .fields-grid.compact-fields {
+  .app-page-estimate.app-step-3 .estimate-flow .fields-grid.compact-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Final responsive guardrails shared by every estimate category and step. */
+.app-page-estimate .estimate-flow :is(
+  .estimate-form,
+  .options-configurator,
+  .form-section,
+  .fields-grid,
+  .facade-card,
+  .facade-table,
+  .facade-line,
+  .electrical-line,
+  .app-select,
+  .input-field,
+  .toggle-field
+) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-page-estimate .estimate-flow :is(input, textarea, select, .app-select-trigger) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.app-page-estimate .estimate-flow .app-select-trigger > span,
+.app-page-estimate .estimate-flow .app-select-menu li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Menus must stay above neighbouring cards at every viewport size. */
+.app-page-estimate .estimate-flow .app-select.open {
+  position: relative;
+  z-index: 1001;
+}
+
+.app-page-estimate .estimate-flow .app-select-menu {
+  z-index: 1002;
+}
+
+.app-page-estimate .estimate-flow .app-select.open-up .app-select-menu {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+
+.app-page-estimate .estimate-flow :is(
+  .toolkit-sheet,
+  .facade-card,
+  .facade-master,
+  .facade-zone-editor,
+  .plumbing-zone-card,
+  .plumbing-zone-block,
+  .facade-table,
+  .facade-line,
+  .electrical-line,
+  .facade-add-work,
+  .fields-grid,
+  .form-section,
+  .fp-row,
+  .fp-custom-row,
+  .joinery-item,
+  .joinery-details
+):has(.app-select.open) {
+  position: relative;
+  z-index: 1000;
+  overflow: visible !important;
+}
+
+@media (max-width: 900px) {
+  .app-page-estimate .estimate-flow .app-select-trigger {
+    min-height: 48px;
+    padding-inline: 14px;
+    font-size: 16px;
+  }
+
+  .app-page-estimate .estimate-flow .app-select-trigger > span {
+    font-size: 16px;
+  }
+
+  .app-page-estimate .estimate-flow .app-select-menu {
+    right: 0;
+    max-width: min(100%, calc(100vw - 32px));
+    max-height: min(42vh, 320px);
+  }
+
+  .app-page-estimate .estimate-flow .app-select-menu li {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .facade-template-actions,
+    .construction-add-items,
+    .construction-quick-actions,
+    .paving-preset-actions,
+    .facade-system-actions,
+    .fp-actions,
+    .custom-actions
+  ) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .facade-template-actions,
+    .construction-add-items,
+    .construction-quick-actions,
+    .paving-preset-actions,
+    .facade-system-actions,
+    .fp-actions,
+    .custom-actions
+  ) > button {
+    flex: 1 1 180px;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    justify-content: center;
+    padding: 10px 14px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .app-page-estimate .estimate-flow :is(.facade-mode-switch, .web-kind-switch, .solar-position-tabs) {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .app-page-estimate .estimate-flow :is(.facade-mode-switch, .web-kind-switch, .solar-position-tabs) button {
+    flex: 1 1 140px;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 9px 12px;
+    justify-content: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .app-page-estimate.app-step-3 .estimate-flow .options-configurator {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .app-page-estimate.app-step-3 .estimate-flow .fields-grid.compact-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  /* The first choice screen remains compact instead of stretching every card full-width. */
+  .app-page-estimate.app-step-0 .estimate-flow .category-step .category-screen .category-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    overflow: visible;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-step .category-screen .category-item,
+  .app-page-estimate.app-step-0 .estimate-flow .wizard-main-panel .category-screen .category-item {
+    grid-column: span 1 !important;
+    grid-template-columns: 28px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    min-width: 0;
+    min-height: 70px;
+    padding: 10px !important;
+    align-content: center;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-mark {
+    grid-column: 1;
+    width: 28px;
+    height: 28px;
+    padding: 6px;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-copy {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-copy strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .app-page-estimate.app-step-0 .estimate-flow .category-screen :is(.category-selected, .category-arrow) {
+    display: none !important;
+  }
+
+  .app-page-estimate .estimate-doc-head {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 10px;
+    width: 100%;
+  }
+
+  .app-page-estimate .estimate-doc-head > div {
+    min-width: 0;
+  }
+
+  .app-page-estimate .estimate-doc-head strong,
+  .app-page-estimate .estimate-doc-head small {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-pills {
+    scroll-snap-type: x proximity;
+    padding: 4px 2px 8px;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-pills button {
+    min-height: 44px;
+    padding-inline: 13px;
+    scroll-snap-align: start;
+  }
+
+  .app-page-estimate .toolkit-sheet > .facade-pills,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-page-estimate .toolkit-sheet > .facade-pills button,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) button {
+    min-height: 46px;
+    height: auto;
+    justify-content: center;
+    padding: 9px 10px;
+    text-align: center;
+  }
+
+  .app-page-estimate .toolkit-sheet .plumbing-add-zone {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .app-page-estimate .toolkit-sheet .plumbing-add-zone > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    height: auto;
+    justify-content: center;
+    padding: 8px 10px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px 8px;
+    align-items: stretch;
+    padding: 12px 0;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > .facade-line-title {
+    grid-column: 1 / -1;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > :is(.finishing-line-field, .electrical-point-check) {
+    grid-column: auto !important;
+    min-width: 0;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > .electrical-point-check {
+    min-height: 42px;
+    padding: 8px;
+    border: 1px solid #ececec;
+    border-radius: 8px;
+    background: #fafafa;
+    white-space: normal;
+  }
+
+  .app-page-estimate .plumbing-sheet .facade-line.plumbing-fixture > .plumbing-fixture-gap {
+    display: none;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > .facade-icon-button {
+    grid-column: 2;
+    justify-self: end;
+    align-self: end;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  /* Keep short choices compact instead of turning every option into a full-width row. */
+  .app-page-estimate .estimate-flow :is(
+    .facade-systems,
+    .solar-quick-grid,
+    .solar-quick-grid.two,
+    .plumbing-setting-grid,
+    .plumbing-tests,
+    .climate-equipment-grid,
+    .climate-service-grid,
+    .climate-check-grid,
+    .finishing-measure-grid,
+    .finishing-surface-grid,
+    .facade-insulation-grid
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .app-page-estimate .estimate-flow .facade-systems button {
+    min-width: 0;
+    min-height: 64px;
+    padding: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .app-page-estimate.app-step-1 :is(
+    .plumbing-stats,
+    .construction-stats,
+    .it-stats,
+    .web-stats,
+    .solar-summary
+  ) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .app-page-estimate.app-step-1 :is(
+    .plumbing-stats,
+    .construction-stats,
+    .it-stats,
+    .web-stats
+  ) > span,
+  .app-page-estimate.app-step-1 .solar-summary > div {
+    width: auto;
+    min-width: 0;
+    border-right: 0;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .facade-fields,
+    .facade-measure-grid,
+    .facade-dowels,
+    .facade-metrics,
+    .facade-metrics-money,
+    .paving-qty-grid,
+    .paving-zone-grid,
+    .solar-zone-grid,
+    .roof-zone-grid,
+    .roof-metrics,
+    .roof-zone-technical,
+    .construction-item-qty-grid,
+    .construction-summary-row--5,
+    .construction-summary-row--3
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .app-page-estimate .estimate-flow :is(.facade-span, textarea, .facade-section-blocked) {
+    grid-column: 1 / -1;
+  }
+
+  .app-page-estimate .facade-totals-bar,
+  .app-page-estimate .facade-totals-bar:has(> span:nth-child(n)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .app-page-estimate .facade-totals-bar span {
+    display: grid;
+    align-content: center;
+    justify-content: stretch;
+    text-align: center;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .facade-template-actions,
+    .construction-add-items,
+    .construction-quick-actions,
+    .paving-preset-actions,
+    .facade-system-actions,
+    .fp-actions,
+    .custom-actions
+  ) > button {
+    flex: 1 1 calc(50% - 4px);
+    width: auto;
+  }
+
+  .app-page-estimate .estimate-flow :is(.facade-mode-switch, .web-kind-switch, .solar-position-tabs) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .app-page-estimate .estimate-flow :is(.facade-mode-switch, .web-kind-switch, .solar-position-tabs) button {
+    width: 100%;
+  }
+
+  .app-page-estimate .toolkit-sheet .electrical-section-title button {
+    width: auto;
+    align-self: flex-start;
+    padding-inline: 14px;
+  }
+
+  .app-page-estimate.app-step-3 .estimate-flow .fields-grid.compact-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-page-estimate .estimate-flow .toggle-field,
+  .app-page-estimate .estimate-flow .facade-handover {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .app-page-estimate .estimate-flow .toggle-field .switch,
+  .app-page-estimate .estimate-flow .facade-handover .switch {
+    flex: 0 0 auto;
+  }
+
+  .app-page-estimate .estimate-flow .estimate-stage-footer small {
+    padding-inline: 4px;
   }
 }
 
@@ -449,5 +1176,437 @@
   .app-page-estimate .estimate-flow .estimate-stage-footer small {
     justify-self: center;
     text-align: center;
+  }
+}
+
+/* Refined editable item cards: a consistent hierarchy for plumbing and electrical rows. */
+.app-page-estimate .estimate-flow :is(
+  .plumbing-sheet .facade-line.plumbing-fixture,
+  .electrical-sheet .facade-line.electrical-point
+) {
+  position: relative;
+  margin: 0;
+  padding: 15px 58px 15px 16px;
+  border: 1px solid #e5e5e5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(17, 17, 17, 0.02);
+}
+
+.app-page-estimate .estimate-flow .plumbing-sheet .facade-line.plumbing-fixture {
+  grid-template-columns: minmax(160px, 1fr) 112px minmax(250px, 0.9fr) !important;
+  gap: 12px;
+}
+
+.app-page-estimate .estimate-flow .electrical-sheet .facade-line.electrical-point {
+  grid-template-columns: minmax(160px, 1fr) 112px minmax(190px, 0.8fr) 112px !important;
+  gap: 12px;
+}
+
+.app-page-estimate .estimate-flow :is(
+  .plumbing-sheet .facade-line.plumbing-fixture,
+  .electrical-sheet .facade-line.electrical-point
+) > .facade-line-title {
+  grid-column: auto;
+  align-self: center;
+  gap: 4px;
+}
+
+.app-page-estimate .estimate-flow :is(
+  .plumbing-sheet .facade-line.plumbing-fixture,
+  .electrical-sheet .facade-line.electrical-point
+) > .facade-line-title strong {
+  color: #171717;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.app-page-estimate .estimate-flow :is(
+  .plumbing-sheet .facade-line.plumbing-fixture,
+  .electrical-sheet .facade-line.electrical-point
+) > .facade-line-title small {
+  color: #737373;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.app-page-estimate .estimate-flow :is(.plumbing-fixture-options, .electrical-point-options) {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-self: end;
+}
+
+.app-page-estimate .estimate-flow .electrical-point-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-page-estimate .estimate-flow :is(.plumbing-fixture-options, .electrical-point-options) .electrical-point-check {
+  min-width: 0;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  color: #404040;
+  background: #fafafa;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: normal;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.app-page-estimate .estimate-flow :is(.plumbing-fixture-options, .electrical-point-options) .electrical-point-check:has(input:checked) {
+  border-color: #171717;
+  color: #171717;
+  background: #f4f4f5;
+}
+
+.app-page-estimate .estimate-flow :is(.plumbing-fixture-options, .electrical-point-options) input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 0;
+  accent-color: #171717;
+}
+
+.app-page-estimate .estimate-flow :is(
+  .plumbing-sheet .facade-line.plumbing-fixture,
+  .electrical-sheet .facade-line.electrical-point
+) > .facade-icon-button {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #a3a3a3;
+  background: transparent;
+  transform: translateY(-50%);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.app-page-estimate .estimate-flow :is(
+  .plumbing-sheet .facade-line.plumbing-fixture,
+  .electrical-sheet .facade-line.electrical-point
+) > .facade-icon-button:hover {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+/* Project controls use the same monochrome, compact visual language as the wizard. */
+.app-page-estimate .estimate-flow .project-compact {
+  position: relative;
+  isolation: isolate;
+  height: 48px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  background: #fafafa;
+  box-shadow: 0 1px 0 rgba(17, 17, 17, 0.03);
+}
+
+.app-page-estimate .estimate-flow .category-screen-toolbar:has(.project-switcher[open]),
+.app-page-estimate .estimate-flow .project-compact:has(.project-switcher[open]) {
+  position: relative;
+  z-index: 1300;
+  overflow: visible;
+}
+
+.app-page-estimate .estimate-flow .project-compact-title {
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  color: #737373;
+  background: #fff;
+}
+
+.app-page-estimate .estimate-flow .project-compact-title:focus-within {
+  border-color: #171717;
+  box-shadow: 0 0 0 2px rgba(23, 23, 23, 0.08);
+}
+
+.app-page-estimate .estimate-flow .project-compact-title > i {
+  width: 6px;
+  height: 6px;
+  flex-basis: 6px;
+  background: #737373;
+  box-shadow: none;
+}
+
+.app-page-estimate .estimate-flow .project-switcher {
+  position: static;
+}
+
+.app-page-estimate .estimate-flow .project-switcher > summary {
+  min-width: 118px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.app-page-estimate .estimate-flow .project-switcher[open] > summary {
+  border-color: #dedede;
+  background: #fff;
+}
+
+.app-page-estimate .estimate-flow .project-switcher > summary b {
+  min-width: 20px;
+  height: 20px;
+  color: #fff;
+  background: #171717;
+}
+
+.app-page-estimate .estimate-flow .project-compact-new {
+  width: 40px;
+  flex-basis: 40px;
+  border-radius: 8px;
+  background: #171717;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-menu {
+  z-index: 1200;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max(100%, 430px);
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  border: 1px solid #dedede;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.14);
+}
+
+.app-page-estimate .estimate-flow .project-switcher-menu > header {
+  min-height: 48px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-menu > header strong {
+  color: #171717;
+  font-size: 13px;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-menu > header small {
+  color: #737373;
+  font-size: 10px;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-menu > header button {
+  min-height: 34px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #171717;
+  font-size: 11px;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-list {
+  gap: 7px;
+  max-height: min(330px, 48vh);
+  padding: 10px 1px 1px;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-list article {
+  min-height: 54px;
+  gap: 10px;
+  padding: 8px 9px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-list article:hover {
+  border-color: #bdbdbd;
+  background: #fafafa;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-list article.active {
+  border-color: #171717;
+  background: #fafafa;
+  box-shadow: inset 3px 0 0 #171717;
+}
+
+.app-page-estimate .estimate-flow .project-open {
+  gap: 9px;
+}
+
+.app-page-estimate .estimate-flow .project-open > svg {
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border-radius: 8px;
+  color: #525252;
+  background: #f3f3f3;
+}
+
+.app-page-estimate .estimate-flow .project-open b {
+  color: #171717;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-page-estimate .estimate-flow .project-open small {
+  margin-top: 2px;
+  color: #737373;
+  font-size: 10px;
+}
+
+.app-page-estimate .estimate-flow .project-item-actions {
+  gap: 4px;
+}
+
+.app-page-estimate .estimate-flow .project-item-actions button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #737373;
+}
+
+.app-page-estimate .estimate-flow .project-item-actions button:hover {
+  border-color: #dedede;
+  color: #171717;
+  background: #fff;
+}
+
+.app-page-estimate .estimate-flow .project-switcher-menu > .project-trash {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-color: #eeeeee;
+  color: #737373;
+}
+
+@media (max-width: 1100px) {
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+    padding: 14px 14px 14px 14px;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > .facade-line-title {
+    grid-column: 1 / -1;
+    padding-right: 42px;
+  }
+
+  .app-page-estimate .estimate-flow .plumbing-fixture-options {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-page-estimate .estimate-flow .electrical-point-options {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-page-estimate .estimate-flow .electrical-sheet .facade-line.electrical-point > .finishing-line-field:first-of-type {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .app-page-estimate .estimate-flow .electrical-sheet .facade-line.electrical-point > .finishing-line-field:last-of-type {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .app-page-estimate .estimate-flow :is(
+    .plumbing-sheet .facade-line.plumbing-fixture,
+    .electrical-sheet .facade-line.electrical-point
+  ) > .facade-icon-button {
+    top: 10px;
+    right: 10px;
+    transform: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .app-page-estimate .estimate-flow .plumbing-fixture-options {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .app-page-estimate .estimate-flow .project-switcher > summary {
+    min-width: 40px;
+  }
+
+  .app-page-estimate .estimate-flow .project-switcher-menu {
+    position: fixed;
+    z-index: 1500;
+    top: auto;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 8px;
+    width: auto;
+    max-width: none;
+    max-height: min(72dvh, 620px);
+    overflow: auto;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+  }
+
+  .app-page-estimate .estimate-flow .project-switcher-list {
+    max-height: min(46dvh, 360px);
+  }
+}
+
+/* Composition navigation mirrors the main wizard tabs: one scrollable row. */
+@media (max-width: 900px) {
+  .app-page-estimate .toolkit-sheet > .facade-pills,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) {
+    display: flex !important;
+    grid-template-columns: none !important;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    padding: 2px 1px 7px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .app-page-estimate .toolkit-sheet > .facade-pills::-webkit-scrollbar,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills)::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-page-estimate .toolkit-sheet > .facade-pills button,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) button {
+    width: auto !important;
+    min-width: max-content;
+    min-height: 44px;
+    flex: 0 0 auto;
+    padding: 9px 15px;
+    justify-content: center;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+
+  .app-page-estimate .toolkit-sheet > .facade-pills button span,
+  .app-page-estimate .facade-pills:not(.estimate-stage-pills) button span {
+    white-space: nowrap;
   }
 }

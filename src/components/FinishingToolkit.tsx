@@ -678,8 +678,9 @@ function FinishingReview({ locale, project, stats, issues, result, diagnostic, o
       </section>
 
       <section>
-        <h3>{ru ? 'Проверка' : 'Verificare'}</h3>
-        {!allIssues.length && (
+        <h3>{ru ? 'Результат проверки' : 'Rezultatul verificării'}</h3>
+        <p className="review-privacy-note">{ru ? 'Показан только итог. Внутренние правила расчёта и технические детали скрыты.' : 'Este afișat doar rezultatul. Regulile interne de calcul și detaliile tehnice sunt ascunse.'}</p>
+        {!allIssues.some((issue) => issue.level !== 'info') && (
           <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>
         )}
         {allIssues.map((issue, index) => (

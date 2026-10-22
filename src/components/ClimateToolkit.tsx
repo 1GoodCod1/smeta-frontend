@@ -348,8 +348,9 @@ function ClimateReview({ locale, project, diagnostic, result, onJump }: { locale
         </div>
       </section>
       <section>
-        <h3>{ru ? 'Проверка' : 'Verificare'}</h3>
-        {!issues.length && <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>}
+        <h3>{ru ? 'Результат проверки' : 'Rezultatul verificării'}</h3>
+        <p className="review-privacy-note">{ru ? 'Показан только итог. Внутренние правила расчёта и технические детали скрыты.' : 'Este afișat doar rezultatul. Regulile interne de calcul și detaliile tehnice sunt ascunse.'}</p>
+        {!issues.some((issue) => issue.level !== 'info') && <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>}
         {issues.map((issue, index) => (
           <div key={`${issue.step}-${issue.text}-${index}`} className={`facade-issue ${issue.level}`}>
             <b>{issue.level === 'critical' ? (ru ? 'Критично' : 'Critic') : issue.level === 'warning' ? (ru ? 'Внимание' : 'Atenție') : (ru ? 'Информация' : 'Informare')}</b>

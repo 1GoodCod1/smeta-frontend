@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 export type SelectOption = {
   value: string;
@@ -41,6 +41,7 @@ export function SelectField({
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const selectedIndex = options.findIndex((option) => option.value === value);
   const [activeIndex, setActiveIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
@@ -48,6 +49,20 @@ export function SelectField({
     () => options.map((option, index) => ({ option, index })).filter(({ option }) => !option.disabled),
     [options],
   );
+
+  const updateMenuDirection = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const rect = root.getBoundingClientRect();
+    const estimatedHeight = Math.min(320, Math.max(56, options.length * 46 + 12));
+    const roomBelow = window.innerHeight - rect.bottom;
+    setOpenUp(roomBelow < estimatedHeight + 12 && rect.top > roomBelow);
+  }, [options.length]);
+
+  const openMenu = () => {
+    updateMenuDirection();
+    setOpen(true);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +72,18 @@ export function SelectField({
     window.addEventListener('pointerdown', onPointerDown);
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    updateMenuDirection();
+    const refreshPosition = () => updateMenuDirection();
+    window.addEventListener('resize', refreshPosition);
+    window.addEventListener('scroll', refreshPosition, true);
+    return () => {
+      window.removeEventListener('resize', refreshPosition);
+      window.removeEventListener('scroll', refreshPosition, true);
+    };
+  }, [open, updateMenuDirection]);
 
   useEffect(() => {
     if (!open) return;
@@ -78,7 +105,7 @@ export function SelectField({
       event.preventDefault();
       const direction = event.key === 'ArrowDown' ? 1 : -1;
       if (!open) {
-        setOpen(true);
+        openMenu();
         return;
       }
       setActiveIndex((current) => nextEnabledIndex(options, current, direction));
@@ -101,7 +128,7 @@ export function SelectField({
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      setOpen(true);
+      openMenu();
       return;
     }
     if (event.key === 'Escape' && open) {
@@ -113,7 +140,7 @@ export function SelectField({
   return (
     <div className={className} ref={rootRef}>
       <span id={`${id}-label`}>{label}</span>
-      <div className={`app-select ${open ? 'open' : ''} ${disabled ? 'disabled' : ''}`}>
+      <div className={`app-select ${open ? `open ${openUp ? 'open-up' : 'open-down'}` : ''} ${disabled ? 'disabled' : ''}`}>
         <button
           ref={buttonRef}
           type="button"
@@ -125,7 +152,10 @@ export function SelectField({
           aria-labelledby={`${id}-label ${id}-value`}
           aria-activedescendant={open && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined}
           disabled={disabled}
-          onClick={() => setOpen((current) => !current)}
+          onClick={() => {
+            if (open) setOpen(false);
+            else openMenu();
+          }}
           onKeyDown={handleKeyDown}
           onBlur={(event) => {
             if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);

@@ -22,14 +22,13 @@ type Props = {
   onBlocked: (message: string) => void;
 };
 
-export function ToolkitTabs({ locale, tabs, step, issues, blockMessage, reachBlock, onSelect, onBlocked }: Props) {
+export function ToolkitTabs({ locale, tabs, step, blockMessage, reachBlock, onSelect, onBlocked }: Props) {
   const ru = locale === 'ru';
   return (
     <>
       <nav className="facade-pills" role="tablist">
         {tabs.map((item) => {
           const Icon = item.icon;
-          const count = issues.filter((issue) => issue.step === item.id && issue.level !== 'info').length;
           const tabTitle = item.id > step ? reachBlock(item.id) : undefined;
           const forwardBlocked = tabTitle !== undefined;
           return (
@@ -51,7 +50,6 @@ export function ToolkitTabs({ locale, tabs, step, issues, blockMessage, reachBlo
             >
               <Icon size={15} />
               <span>{ru ? item.ru : item.ro}</span>
-              {count > 0 && <em>{count}</em>}
             </button>
           );
         })}

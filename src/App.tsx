@@ -605,28 +605,22 @@ export function App() {
           </a>
           {page === 'home' && (
             <nav className="home-nav" aria-label={locale === 'ru' ? 'Основная навигация' : 'Navigare principală'}>
-              <div className="nav-dropdown">
-                <button type="button" className="nav-dropdown-trigger" aria-haspopup="menu">{locale === 'ru' ? 'Категории' : 'Categorii'}<ChevronDown size={15} /></button>
-                <div className="nav-dropdown-menu" role="menu">
-                  {categories.map((category) => <button type="button" key={category.slug} onClick={() => selectCategory(category.slug)}><span>{category.name}</span></button>)}
-                </div>
-              </div>
-              <a href="#pricing">{locale === 'ru' ? 'Цены' : 'Prețuri'}</a>
+              <a href="#categories">{locale === 'ru' ? 'Категории' : 'Categorii'}</a>
               <a href="#process">{locale === 'ru' ? 'Как работает' : 'Cum funcționează'}</a>
+              <a href="#pricing">{locale === 'ru' ? 'Цена' : 'Preț'}</a>
               <button type="button" className="home-nav-help" onClick={() => setActiveModal('faq')}>
                 {locale === 'ru' ? 'Помощь' : 'Ajutor'}
               </button>
             </nav>
           )}
           <div className="header-actions">
-            {page === 'home' && <button type="button" className="header-create" onClick={openEstimate}>{locale === 'ru' ? 'Создать смету' : 'Creează devizul'}</button>}
             <div className="locale-switch" aria-label="Language"><button className={locale === 'ru' ? 'active' : ''} onClick={() => setLocale('ru')}>RU</button><button className={locale === 'ro' ? 'active' : ''} onClick={() => setLocale('ro')}>RO</button></div>
           </div>
         </div>
       </header>
 
       {page === 'home' ? (
-        <HomePage categories={categories} locale={locale} onStart={openEstimate} onCategory={selectCategory} pdfOffer={pdfOffer} launchPromotion={launchPromotion} />
+        <HomePage categories={categories} locale={locale} onStart={openEstimate} pdfOffer={pdfOffer} launchPromotion={launchPromotion} />
       ) : <div className="workspace wizard-workspace estimate-flow" id="top">
         <section className="wizard-main-panel">
           <header className="estimate-doc-head">

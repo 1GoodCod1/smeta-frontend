@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import type { CompositionSection } from '../../composition';
 import type { EstimateResult, Locale } from '../../types';
 
@@ -26,7 +26,8 @@ export function mergeReviewIssues(
 }
 
 export function ToolkitReviewShell({ children }: { children: ReactNode }) {
-  return <div className="facade-review">{children}</div>;
+  const sections = Children.toArray(children);
+  return <div className="facade-review facade-review-compact">{sections.at(-1)}</div>;
 }
 
 export function ToolkitReviewSection({ title, children }: { title: string; children: ReactNode }) {
@@ -86,10 +87,17 @@ export function ToolkitReviewIssues({
 }) {
   const ru = locale === 'ru';
   const fallback = ru ? 'Критических ошибок геометрии нет.' : 'Nu sunt erori critice de geometrie.';
+  const actionableIssues = issues.filter((issue) => issue.level !== 'info');
   return (
-    <ToolkitReviewSection title={ru ? 'Проверка' : 'Verificare'}>
-      {!issues.length && <p className="finishing-calc-note">{emptyMessage ?? fallback}</p>}
-      {issues.map((issue, index) => (
+    <section className="review-verdict">
+      <h3>{ru ? 'Результат проверки' : 'Rezultatul verificării'}</h3>
+      <p className="review-privacy-note">
+        {ru
+          ? 'Показан только итог. Внутренние правила расчёта и технические детали скрыты.'
+          : 'Este afișat doar rezultatul. Regulile interne de calcul și detaliile tehnice sunt ascunse.'}
+      </p>
+      {!actionableIssues.length && <p className="finishing-calc-note">{emptyMessage ?? fallback}</p>}
+      {actionableIssues.slice(0, 3).map((issue, index) => (
         <div key={`${issue.step}-${issue.text}-${index}`} className={`facade-issue ${issue.level}`}>
           <b>
             {issue.level === 'critical'
@@ -106,6 +114,11 @@ export function ToolkitReviewIssues({
           )}
         </div>
       ))}
-    </ToolkitReviewSection>
+      {actionableIssues.length > 3 && (
+        <p className="review-more-issues">
+          {ru ? `Ещё замечаний: ${actionableIssues.length - 3}` : `Alte observații: ${actionableIssues.length - 3}`}
+        </p>
+      )}
+    </section>
   );
 }

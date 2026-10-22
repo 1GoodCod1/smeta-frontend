@@ -241,14 +241,16 @@ function RoomDevices({ room, locale, onChange }: { room: ElectricalRoom; locale:
                   <button type="button" onClick={() => update(device.id, { count: Math.min(500, device.count + 1) })}>+</button>
                 </span>
               </label>
-              <label className="electrical-point-check">
-                <input type="checkbox" checked={device.includeInstallation} onChange={(event) => update(device.id, { includeInstallation: event.target.checked })} />
-                <span>{ru ? 'Монтаж' : 'Montaj'}</span>
-              </label>
-              <label className="electrical-point-check">
-                <input type="checkbox" checked={device.dedicatedLine} onChange={(event) => update(device.id, { dedicatedLine: event.target.checked })} />
-                <span>{ru ? 'Отдельная линия' : 'Linie dedicată'}</span>
-              </label>
+              <div className="electrical-point-options">
+                <label className="electrical-point-check">
+                  <input type="checkbox" checked={device.includeInstallation} onChange={(event) => update(device.id, { includeInstallation: event.target.checked })} />
+                  <span>{ru ? 'Монтаж' : 'Montaj'}</span>
+                </label>
+                <label className="electrical-point-check">
+                  <input type="checkbox" checked={device.dedicatedLine} onChange={(event) => update(device.id, { dedicatedLine: event.target.checked })} />
+                  <span>{ru ? 'Отдельная линия' : 'Linie dedicată'}</span>
+                </label>
+              </div>
               <label className="finishing-line-field">
                 <span className="finishing-line-label">{ru ? 'Мощность, кВт' : 'Putere, kW'}</span>
                 <span className="facade-qty">
@@ -386,8 +388,9 @@ function ElectricalReview({ locale, project, result, onJump }: { locale: Locale;
         </div>
       </section>
       <section>
-        <h3>{ru ? 'Проверка' : 'Verificare'}</h3>
-        {!issues.length && <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>}
+        <h3>{ru ? 'Результат проверки' : 'Rezultatul verificării'}</h3>
+        <p className="review-privacy-note">{ru ? 'Показан только итог. Внутренние правила расчёта и технические детали скрыты.' : 'Este afișat doar rezultatul. Regulile interne de calcul și detaliile tehnice sunt ascunse.'}</p>
+        {!issues.some((issue) => issue.level !== 'info') && <p className="finishing-calc-note">{ru ? 'Критических замечаний нет — можно переходить к ценам.' : 'Nu sunt observații critice — puteți trece la prețuri.'}</p>}
         {issues.map((issue, index) => (
           <div key={`${issue.step}-${issue.text}-${index}`} className={`facade-issue ${issue.level}`}>
             <b>{issue.level === 'critical' ? (ru ? 'Критично' : 'Critic') : issue.level === 'warning' ? (ru ? 'Внимание' : 'Atenție') : (ru ? 'Информация' : 'Informare')}</b>

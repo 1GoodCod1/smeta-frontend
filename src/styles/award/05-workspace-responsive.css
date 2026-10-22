@@ -1586,7 +1586,6 @@
 .facade-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .facade-pills button { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid #e6e6e6; border-radius: 999px; background: #fff; color: #3f3f46; font: 650 13px/1 inherit; cursor: pointer; }
 .facade-pills button.active { border-color: #111; background: #111; color: #fff; }
-.facade-pills button em { position: absolute; top: -7px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: #e11d2e; color: #fff; font-style: normal; font-size: 11px; font-weight: 750; }
 .facade-card { padding: 28px; border: 1px solid #ececec; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(17, 24, 32, .04); }
 .facade-card > header { margin-bottom: 22px; }
 .facade-card > header h2 { margin: 0; font-size: 16px; font-weight: 750; }
