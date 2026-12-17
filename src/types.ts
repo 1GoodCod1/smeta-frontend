@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 export type Locale = 'ru' | 'ro';
 
 export type Category = {
@@ -329,4 +331,16 @@ export type ConfirmedPdfCheckout = {
   paymentToken: string;
   pricing: CheckoutPricing;
   expiresAt: number;
+};
+
+export type Scene3DPart = {
+  style: CSSProperties;
+  faces: CSSProperties[];
+};
+
+export type SummaryStatus = 'done' | 'current' | 'todo';
+
+export type SummarySection = {
+  label: string;
+  status: SummaryStatus;
 };

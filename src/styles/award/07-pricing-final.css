@@ -1576,7 +1576,7 @@
 }
 .facade-totals-bar b { font-size: 17px; font-weight: 800; color: #111; }
 .facade-totals-bar small { font-size: 11px; font-weight: 650; color: #737373; }
-.facade-totals-bar span.accent b { color: #0f766e; }
+.facade-totals-bar span.accent b { color: #1a34b0; }
 
 .facade-section-blocked {
   display: flex;
@@ -1642,17 +1642,17 @@
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f0fdf4;
-  color: #14532d;
+  background: #eef1fd;
+  color: #1a34b0;
   font-size: 13px;
 }
 .facade-system-recommend button {
   min-height: 30px;
   padding: 0 10px;
-  border: 1px solid #86efac;
+  border: 1px solid #c9d2f7;
   border-radius: 8px;
   background: #fff;
-  color: #166534;
+  color: #1a34b0;
   font: inherit;
   font-size: 12px;
   font-weight: 700;

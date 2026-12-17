@@ -9,6 +9,8 @@ import {
 } from '../plumbing';
 import type { CustomEstimateItem, EstimateResult, Locale } from '../types';
 import { CustomEstimateItems } from './CustomEstimateItems';
+import { FixtureIcon } from './plumbing/FixtureIcon';
+import { PlumbingRoom3D } from './plumbing/PlumbingRoom3D';
 import { SelectField } from './SelectField';
 import { ToolkitCheckOption, ToolkitExtrasBlock, ToolkitSheet, ToolkitTotal, ToolkitTotalsBar } from './toolkit/ToolkitLayout';
 import { ToolkitTabs } from './toolkit/ToolkitTabs';
@@ -210,9 +212,10 @@ function ZoneFixtures({ zone, locale, onChange }: { zone: PlumbingZone; locale: 
         <span>{labels.zones[zone.type]}</span>
       </header>
       <div className="plumbing-zone-block">
+        <PlumbingRoom3D zone={zone} locale={locale} />
         <ToolkitSelect label={ru ? 'Тип помещения' : 'Tip încăpere'} value={zone.type} options={(Object.keys(labels.zones) as PlumbingZoneType[]).map((type) => [type, labels.zones[type]] as const)} onChange={(type) => onChange({ ...zone, type: type as PlumbingZoneType })} />
         <div className="facade-add-work plumbing-add-fixture">
-          <SelectField className="plumbing-toolkit-select" label={ru ? 'Что добавить' : 'Ce adăugăm'} value={fixtureType} options={(Object.keys(labels.fixtures) as PlumbingFixtureType[]).map((type) => ({ value: type, label: labels.fixtures[type] }))} onChange={(value) => setFixtureType(value as PlumbingFixtureType)} />
+          <SelectField className="plumbing-toolkit-select" label={ru ? 'Что добавить' : 'Ce adăugăm'} value={fixtureType} options={(Object.keys(labels.fixtures) as PlumbingFixtureType[]).map((type) => ({ value: type, label: labels.fixtures[type], icon: <FixtureIcon type={type} size={34} /> }))} onChange={(value) => setFixtureType(value as PlumbingFixtureType)} />
           <button type="button" onClick={() => onChange({ ...zone, fixtures: [...zone.fixtures, createFixture(fixtureType)] })}><Plus size={14} />{ru ? 'Добавить' : 'Adaugă'}</button>
         </div>
         <div className="facade-table plumbing-fixtures">
@@ -220,7 +223,8 @@ function ZoneFixtures({ zone, locale, onChange }: { zone: PlumbingZone; locale: 
             const connections = FIXTURE_CONNECTIONS[fixture.type];
             return (
               <div className="facade-line plumbing-fixture" key={fixture.id}>
-                <div className="facade-line-title">
+                <div className="facade-line-title plumbing-fixture-title">
+                  <span className="plumbing-fixture-icon" aria-hidden="true"><FixtureIcon type={fixture.type} size={40} /></span>
                   <strong>{labels.fixtures[fixture.type]}</strong>
                   <small>{fixture.includeConnections ? `${ru ? 'Предлагается' : 'Propus'}: ${connections.water} × ${ru ? 'вода' : 'apă'}, ${connections.drain} × ${ru ? 'слив' : 'scurgere'}` : (ru ? 'Без подготовки точек' : 'Fără pregătirea punctelor')}</small>
                 </div>

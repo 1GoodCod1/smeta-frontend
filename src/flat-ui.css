@@ -13,8 +13,8 @@
   --flat-accent: #ff6363;
   --flat-accent-dark: #e95050;
   --flat-accent-soft: #fff0ef;
-  --flat-success: #2f8b71;
-  --flat-success-soft: #edf7f3;
+  --flat-success: #1a34b0;
+  --flat-success-soft: #eef1fd;
 }
 
 html { background: var(--flat-bg); }

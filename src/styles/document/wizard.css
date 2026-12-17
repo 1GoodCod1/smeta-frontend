@@ -1,0 +1,481 @@
+#root .app-page-estimate .scene-background {
+  display: none;
+}
+
+#root .app-page-estimate .wizard-workspace {
+  background: transparent;
+}
+
+#root .app-page-estimate .wizard-main-panel {
+  position: relative;
+  width: min(1180px, calc(100% - 32px));
+  max-width: none;
+  margin: 20px auto 8px;
+  padding: 44px 56px 36px;
+  box-sizing: border-box;
+  overflow: visible;
+  border: 0;
+  border-radius: 2px;
+  background: var(--doc-paper);
+  box-shadow: var(--doc-shadow);
+}
+
+#root .app-page-estimate .wizard-main-panel > .category-step,
+#root .app-page-estimate .wizard-main-panel > .wizard-stage-shell {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .app-page-estimate .estimate-doc-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 28px;
+  padding: 0;
+}
+
+#root .app-page-estimate .estimate-doc-head strong {
+  color: var(--doc-ink);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+#root .app-page-estimate .estimate-doc-head small {
+  color: var(--doc-faint);
+  font-family: var(--doc-mono) !important;
+  font-size: 12px;
+}
+
+#root .app-page-estimate .estimate-doc-head small i {
+  background: var(--doc-pen);
+}
+
+#root .app-page-estimate .facade-doc-back {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--doc-rule);
+  border-radius: 10px;
+  background: var(--doc-paper);
+  color: var(--doc-ink);
+}
+
+#root .app-page-estimate .facade-doc-back:hover {
+  border-color: var(--doc-ink);
+}
+
+#root .app-page-estimate .estimate-stage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin: 0 0 32px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--doc-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  counter-reset: doc-stage;
+}
+
+#root .app-page-estimate .estimate-stage-pills > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0 0 -1.5px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--doc-faint);
+  font-size: 15px;
+  font-weight: 500;
+  counter-increment: doc-stage;
+}
+
+#root .app-page-estimate .estimate-stage-pills > button > svg {
+  display: none;
+}
+
+#root .app-page-estimate .estimate-stage-pills > button::before {
+  content: counter(doc-stage) '.';
+  font-family: var(--doc-mono) !important;
+  font-size: 13px;
+  color: inherit;
+}
+
+#root .app-page-estimate .estimate-stage-pills > button:hover:not(:disabled) {
+  color: var(--doc-ink);
+}
+
+#root .app-page-estimate .estimate-stage-pills > button.active {
+  border-bottom-color: var(--doc-pen);
+  background: transparent;
+  color: var(--doc-ink);
+  font-weight: 600;
+}
+
+#root .app-page-estimate .estimate-stage-pills > button:disabled {
+  color: #9aa0a8;
+  opacity: 1;
+}
+
+#root .app-page-estimate .facade-sheet > .facade-pills,
+#root .app-page-estimate .toolkit-sheet > .facade-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  counter-reset: doc-sub;
+}
+
+#root .app-page-estimate .facade-sheet > .facade-pills > button,
+#root .app-page-estimate .toolkit-sheet > .facade-pills > button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--doc-rule);
+  border-radius: 8px;
+  background: var(--doc-paper);
+  box-shadow: none;
+  color: var(--doc-muted);
+  font-size: 14px;
+  font-weight: 500;
+  counter-increment: doc-sub;
+}
+
+#root .app-page-estimate.app-step-1 .facade-sheet > .facade-pills > button::before,
+#root .app-page-estimate.app-step-1 .toolkit-sheet > .facade-pills > button::before {
+  content: '2.' counter(doc-sub);
+  margin-right: 2px;
+  color: var(--doc-faint);
+  font-family: var(--doc-mono) !important;
+  font-size: 12px;
+}
+
+#root .app-page-estimate .facade-sheet > .facade-pills > button > svg,
+#root .app-page-estimate .toolkit-sheet > .facade-pills > button > svg {
+  display: none;
+}
+
+#root .app-page-estimate .facade-sheet > .facade-pills > button.active,
+#root .app-page-estimate .toolkit-sheet > .facade-pills > button.active {
+  border-color: var(--doc-ink);
+  background: var(--doc-ink);
+  color: #fff;
+}
+
+#root .app-page-estimate .facade-sheet > .facade-pills > button.active::before,
+#root .app-page-estimate .toolkit-sheet > .facade-pills > button.active::before {
+  color: #c3c8d0;
+}
+
+#root .app-page-estimate .facade-sheet > .facade-pills > button:disabled,
+#root .app-page-estimate .toolkit-sheet > .facade-pills > button:disabled {
+  color: #9aa0a8;
+  opacity: 1;
+}
+
+#root .app-page-estimate .facade-card,
+#root .app-page-estimate .fp-custom,
+#root .app-page-estimate .fp-hero {
+  border: 1px solid var(--doc-rule);
+  border-radius: 8px;
+  background: var(--doc-paper);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#root .app-page-estimate .facade-card-head h2,
+#root .app-page-estimate .fp-hero h1,
+#root .app-page-estimate .fp-hero h2 {
+  color: var(--doc-ink);
+  font-weight: 600;
+}
+
+#root .app-page-estimate .facade-totals-bar {
+  border: 0;
+  border-top: 1px solid var(--doc-rule);
+  border-bottom: 1px solid var(--doc-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .app-page-estimate .facade-totals-bar b {
+  color: var(--doc-ink);
+  font-family: var(--doc-mono) !important;
+  font-weight: 600;
+}
+
+#root .app-page-estimate .facade-totals-bar small {
+  color: var(--doc-faint);
+}
+
+#root .app-page-estimate .fp-stat {
+  border: 0;
+  border-radius: 8px;
+  background: var(--doc-ink);
+}
+
+#root .app-page-estimate .fp-lump-tile,
+#root .app-page-estimate .fp-table,
+#root .app-page-estimate .preview-lock,
+#root .app-page-estimate .er-branding,
+#root .app-page-estimate .checkout-breakdown {
+  border-color: var(--doc-rule);
+  border-radius: 8px;
+  background: var(--doc-field);
+  box-shadow: none;
+}
+
+#root .app-page-estimate .fp-table {
+  background: var(--doc-paper);
+}
+
+#root .app-page-estimate .fp-progress i,
+#root .app-page-estimate .fp-progress span > i {
+  background: var(--doc-pen);
+}
+
+#root .app-page-estimate .estimate-custom-add,
+#root .app-page-estimate .print-button {
+  border-radius: 10px;
+}
+
+#root .app-page-estimate .category-screen {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .app-page-estimate .category-screen .rail-heading {
+  display: none;
+}
+
+#root .app-page-estimate .category-screen-title strong {
+  color: var(--doc-ink);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+#root .app-page-estimate .category-screen .category-list {
+  gap: 0 32px;
+  counter-reset: doc-cat;
+}
+
+#root .app-page-estimate .category-screen .category-item {
+  min-height: 60px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--doc-rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  counter-increment: doc-cat;
+}
+
+#root .app-page-estimate .category-screen .category-item::before {
+  content: '1.' counter(doc-cat);
+  min-width: 34px;
+  color: var(--doc-faint);
+  font-family: var(--doc-mono) !important;
+  font-size: 13px;
+}
+
+#root .app-page-estimate .category-screen .category-item .category-mark {
+  color: var(--doc-faint);
+  background: transparent;
+}
+
+#root .app-page-estimate .category-screen .category-item strong {
+  color: var(--doc-text);
+  font-weight: 500;
+}
+
+#root .app-page-estimate .category-screen .category-item:hover {
+  background: var(--doc-field);
+  transform: none;
+}
+
+#root .app-page-estimate .category-screen .category-item.active {
+  border-bottom-color: var(--doc-pen);
+  background: var(--doc-pen-soft);
+}
+
+#root .app-page-estimate .category-screen .category-item.active strong,
+#root .app-page-estimate .category-screen .category-item.active .category-mark {
+  color: var(--doc-pen-dark);
+}
+
+#root .app-page-estimate .category-screen .category-selected {
+  border: 0;
+  background: transparent;
+  color: var(--doc-pen);
+  font-family: var(--doc-hand) !important;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#root .app-page-estimate .project-compact {
+  border-color: var(--doc-rule);
+  border-radius: 10px;
+  background: var(--doc-field);
+  box-shadow: none;
+}
+
+#root .app-page-estimate .facade-footer.estimate-stage-footer {
+  margin: 32px 0 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1.5px solid var(--doc-rule-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .app-page-estimate .estimate-stage-footer small {
+  color: var(--doc-faint);
+  font-family: var(--doc-mono) !important;
+  font-size: 12px;
+}
+
+#root .app-page-estimate .estimate-stage-footer .back {
+  border: 1px solid var(--doc-rule);
+  border-radius: 10px;
+  background: var(--doc-paper);
+  color: var(--doc-ink);
+}
+
+#root .app-page-estimate .estimate-stage-footer .back:hover {
+  border-color: var(--doc-ink);
+}
+
+#root .app-page-estimate .estimate-stage-footer .next {
+  border: 0;
+  border-radius: 10px;
+  background: var(--doc-ink);
+  color: #fff;
+}
+
+#root .app-page-estimate .estimate-stage-footer .next:hover:not(:disabled) {
+  background: #2c3038;
+}
+
+#root .app-page-estimate .estimate-stage-footer .next:disabled {
+  background: #e3e6ea;
+  color: #8a9099;
+}
+
+#root .app-page-estimate .er-total-card {
+  position: relative;
+  border: 1px solid var(--doc-rule);
+  border-radius: 8px;
+  background: var(--doc-paper);
+  box-shadow: none;
+}
+
+
+#root .app-page-estimate .er-promo-overview,
+#root .app-page-estimate .er-review,
+#root .app-page-estimate .er-checkout {
+  border-color: var(--doc-rule);
+  border-radius: 8px;
+  background: var(--doc-paper);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#root .app-page-estimate .calculation-preview .preview-heading {
+  background: var(--doc-field);
+}
+
+@media (max-width: 900px) {
+  #root .app-page-estimate .wizard-main-panel {
+    width: calc(100% - 20px);
+    margin-top: 12px;
+    padding: 28px 22px 24px;
+  }
+  #root .app-page-estimate .estimate-stage-pills {
+    flex-wrap: nowrap;
+    gap: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #root .app-page-estimate .estimate-stage-pills > button { flex: none; }
+}
+
+@media (max-width: 560px) {
+  #root .app-page-estimate .wizard-main-panel {
+    width: 100%;
+    margin-top: 0;
+    padding: 20px 14px 18px;
+    box-shadow: none;
+  }
+  #root .app-page-estimate .estimate-doc-head strong { font-size: 20px; }
+}
+
+#root .app-shell.app-page-estimate .workspace.wizard-workspace {
+  width: min(1180px, calc(100% - 32px)) !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  padding: 20px 0 40px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel {
+  width: 100% !important;
+  margin: 0 !important;
+  max-width: none !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: var(--doc-paper) !important;
+  box-shadow: var(--doc-shadow) !important;
+}
+
+#root .app-page-estimate .wizard-main-panel :where(button, select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])):not(.estimate-stage-pills > button, .category-item) {
+  border-radius: var(--r-control) !important;
+}
+
+#root .app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item {
+  min-height: 60px !important;
+  padding: 0 12px 0 4px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--doc-rule) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+#root .app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:hover {
+  background: var(--doc-field) !important;
+}
+
+#root .app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.active {
+  border-bottom-color: var(--doc-pen) !important;
+  background: var(--doc-pen-soft) !important;
+}
+
+#root .app-page-estimate .estimate-view-options :is(h1, h2) {
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.02em !important;
+}
+

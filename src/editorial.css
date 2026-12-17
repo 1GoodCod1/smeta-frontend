@@ -9,8 +9,8 @@
   --blue: #ff6363;
   --blue-dark: #e95050;
   --blue-soft: #fff0ef;
-  --green: #2f8b71;
-  --green-soft: #ebf6f2;
+  --green: #1a34b0;
+  --green-soft: #eef1fd;
   --orange: #ff6363;
   --orange-soft: #fff0ef;
   --shadow-sm: 0 2px 12px rgba(30,30,30,.045);
@@ -282,7 +282,7 @@ button:disabled { cursor: not-allowed !important; opacity: .48; box-shadow: none
 .calc-helper-link:hover { color: #bd3e3e; }
 .load-card:hover, .pattern-btn:hover { border-color: rgba(255,99,99,.4); background: #fff9f8; }
 .load-card.active, .pattern-btn.active { border-color: var(--blue); color: #a63838; background: var(--blue-soft); box-shadow: 0 0 0 2px rgba(255,99,99,.12); }
-.toolkit-feedback-toast { border-color: rgba(47,139,113,.22); color: #246f5b; background: var(--green-soft); }
+.toolkit-feedback-toast { border-color: rgba(26, 52, 176, 0.22); color: #1a34b0; background: var(--green-soft); }
 .paving-toolkit-container { border-color: #e4e4e0; background: #f7f7f5; }
 .paving-toolkit-container:focus-within { border-color: rgba(255,99,99,.28); }
 .toolkit-header { border-color: #e6e6e2; background: #f1f1ef; }
@@ -532,7 +532,7 @@ body, .app-shell { background: #fafaf8; }
 .document-purchase .checkout-card .toggle-field strong { color: var(--ink); }
 .document-purchase .checkout-heading small { color: var(--muted); }
 .document-purchase .checkout-heading > span { color: var(--blue-dark); background: var(--blue-soft); }
-.document-purchase .checkout-heading > strong { color: #26725f; background: var(--green-soft); }
+.document-purchase .checkout-heading > strong { color: #1a34b0; background: var(--green-soft); }
 .document-purchase .checkout-card .section-title > span { color: var(--blue-dark); background: var(--blue-soft); }
 .document-purchase .checkout-card .section-title small.payment-badge { color: var(--muted); background: #eeeeeb; }
 .document-purchase .logo-preview { border-color: #e2e2de; color: var(--muted); background: white; }
@@ -543,11 +543,11 @@ body, .app-shell { background: #fafaf8; }
 .document-purchase .promo-control input::placeholder { color: var(--muted-2); }
 .document-purchase .launch-promo { border-color: #e5e5e1; }
 .document-purchase .launch-promo-heading > span { color: var(--blue-dark); }
-.document-purchase .launch-promo-heading > strong { color: #26725f; }
+.document-purchase .launch-promo-heading > strong { color: #1a34b0; }
 .document-purchase .checkout-breakdown > div { color: var(--muted); }
 .document-purchase .checkout-breakdown strong { color: var(--ink); }
 .document-purchase .checkout-breakdown .discount,
-.document-purchase .checkout-breakdown .discount strong { color: #26725f; }
+.document-purchase .checkout-breakdown .discount strong { color: #1a34b0; }
 .document-purchase .checkout-breakdown .checkout-total { border-color: #e5e5e1; color: var(--ink); }
 
 @media (max-width: 900px) {
@@ -893,8 +893,8 @@ body, .app-shell { background: #fafaf8; }
   min-width: 88px;
   padding: 6px 10px;
   text-align: center;
-  color: #32725f;
-  background: #edf7f3;
+  color: #1a34b0;
+  background: #eef1fd;
 }
 .wizard-result .estimate-review .preview-stage {
   min-height: 62px;
@@ -1158,9 +1158,9 @@ body, .app-shell { background: #fafaf8; }
 .paving-toolkit-container .toolkit-body { padding: 24px 0 8px; }
 .paving-toolkit-container .toolkit-feedback-toast {
   margin-inline: 0;
-  border-color: rgba(47, 139, 113, .2);
-  color: #246f5b;
-  background: #edf7f3;
+  border-color: rgba(26, 52, 176, 0.2);
+  color: #1a34b0;
+  background: #eef1fd;
 }
 .paving-toolkit-container .toolkit-input-label input,
 .paving-toolkit-container .toolkit-input-label select {

@@ -1,0 +1,90 @@
+:root {
+  --doc-desk: #d5dae0;
+  --doc-desk-deep: #c9cfd6;
+  --doc-paper: #ffffff;
+  --doc-ink: #16181c;
+  --doc-text: #2f343b;
+  --doc-muted: #4a5059;
+  --doc-faint: #5b616b;
+  --doc-rule: #e6e8eb;
+  --doc-rule-strong: #16181c;
+  --doc-field: #f6f7f9;
+  --doc-pen: #2545d6;
+  --doc-pen-dark: #1a34b0;
+  --doc-pen-soft: #eef1fd;
+  --doc-pen-pale: #c9d2f7;
+  --doc-marker: #ffe15a;
+  --doc-marker-soft: #fff4b8;
+  --doc-coral: #ef5a2f;
+  --doc-coral-dark: #c8401a;
+  --doc-coral-soft: #ffece5;
+  --r-sheet: 8px;
+  --r-card: 12px;
+  --r-control: 10px;
+  --r-btn: 10px;
+  --r-chip: 8px;
+  --r-pill: 999px;
+  --doc-shadow: 0 1px 2px rgba(22, 24, 28, .06), 0 30px 60px rgba(22, 24, 28, .14);
+  --doc-shadow-soft: 0 1px 2px rgba(22, 24, 28, .05), 0 10px 24px rgba(22, 24, 28, .08);
+  --doc-sans: 'Forma Doc', 'IBM Plex Sans', system-ui, sans-serif;
+  --doc-mono: 'Forma Doc Mono', 'IBM Plex Mono', ui-monospace, monospace;
+  --doc-hand: 'Forma Pen', 'Caveat', cursive;
+
+  --forma-coral: var(--doc-pen);
+  --forma-coral-dark: var(--doc-pen-dark);
+  --forma-coral-soft: var(--doc-pen-soft);
+  --forma-coral-pale: var(--doc-pen-pale);
+  --forma-milk: var(--doc-desk);
+  --forma-ink: var(--doc-ink);
+  --forma-muted: var(--doc-faint);
+  --forma-line: rgba(22, 24, 28, .14);
+  --forma-line-soft: rgba(22, 24, 28, .08);
+}
+
+html,
+body {
+  background: var(--doc-desk);
+}
+
+.app-shell,
+.app-shell *:not(svg):not(svg *) {
+  font-family: var(--doc-sans) !important;
+}
+
+.app-shell .doc-mono,
+.app-shell .doc-mono *:not(svg):not(svg *),
+.app-shell code,
+.app-shell kbd {
+  font-family: var(--doc-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .doc-pen,
+.app-shell .doc-pen *:not(svg):not(svg *) {
+  font-family: var(--doc-hand) !important;
+  color: var(--doc-pen);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4 {
+  letter-spacing: -.025em;
+}
+
+.app-shell button:focus-visible,
+.app-shell input:focus-visible,
+.app-shell select:focus-visible,
+.app-shell textarea:focus-visible,
+.app-shell summary:focus-visible,
+.app-shell a:focus-visible {
+  outline: 2px solid var(--doc-pen);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--doc-pen-pale);
+  color: var(--doc-ink);
+}

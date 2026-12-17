@@ -731,7 +731,7 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   vertical-align: middle;
   background: #d4d4d8;
 }
-.construction-phase-dot.ready { background: #16a34a; }
+.construction-phase-dot.ready { background: #1a34b0; }
 .construction-phase-dot.draft { background: #f59e0b; }
 .construction-phase-dot.empty { background: #d4d4d8; }
 
@@ -1098,7 +1098,7 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   color: #737373;
 }
 .construction-summary-metric.accent b {
-  color: #0f766e;
+  color: #1a34b0;
 }
 .construction-summary-metric.warn b {
   color: #b45309;
@@ -1114,9 +1114,9 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
 .app-page-estimate.app-step-0 .scene-background {
   background:
     radial-gradient(circle at 8% 12%, rgba(159, 190, 166, .34), transparent 26%),
-    radial-gradient(circle at 92% 82%, rgba(23, 63, 53, .14), transparent 31%),
-    linear-gradient(rgba(23, 63, 53, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23, 63, 53, .045) 1px, transparent 1px),
+    radial-gradient(circle at 92% 82%, rgba(26, 52, 176, 0.14), transparent 31%),
+    linear-gradient(rgba(26, 52, 176, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26, 52, 176, 0.045) 1px, transparent 1px),
     #edf2ed;
   background-size: auto, auto, 36px 36px, 36px 36px, auto;
 }
@@ -1126,11 +1126,11 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   right: -150px;
   width: 470px;
   height: 470px;
-  border: 1px solid rgba(23, 63, 53, .13);
+  border: 1px solid rgba(26, 52, 176, 0.13);
   border-radius: 50%;
   box-shadow:
-    0 0 0 42px rgba(23, 63, 53, .035),
-    0 0 0 96px rgba(23, 63, 53, .025);
+    0 0 0 42px rgba(26, 52, 176, 0.035),
+    0 0 0 96px rgba(26, 52, 176, 0.025);
   content: '';
 }
 .app-page-estimate.app-step-0 .scene-background::after {
@@ -1139,9 +1139,9 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   left: -92px;
   width: 350px;
   height: 210px;
-  border: 1px solid rgba(23, 63, 53, .12);
+  border: 1px solid rgba(26, 52, 176, 0.12);
   background:
-    linear-gradient(135deg, transparent 48.8%, rgba(23,63,53,.08) 49%, rgba(23,63,53,.08) 51%, transparent 51.2%),
+    linear-gradient(135deg, transparent 48.8%, rgba(26, 52, 176, 0.08) 49%, rgba(26, 52, 176, 0.08) 51%, transparent 51.2%),
     rgba(255,255,255,.18);
   content: '';
   transform: rotate(-11deg);
@@ -1158,32 +1158,32 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   padding: 0 4px;
 }
 .app-page-estimate.app-step-0 .estimate-stage-pills button.active {
-  border-color: #173f35;
-  background: #173f35;
-  box-shadow: 0 8px 20px rgba(23,63,53,.15);
+  border-color: #1a34b0;
+  background: #1a34b0;
+  box-shadow: 0 8px 20px rgba(26, 52, 176, 0.15);
 }
 .app-page-estimate.app-step-0 .estimate-stage-pills button:not(.active):not(:disabled) {
-  border-color: rgba(23,63,53,.14);
+  border-color: rgba(26, 52, 176, 0.14);
   background: rgba(255,255,255,.72);
 }
 .app-page-estimate.app-step-0 .estimate-flow .wizard-main-panel > .category-step {
   position: relative;
   overflow: hidden;
-  border-color: rgba(23,63,53,.12);
+  border-color: rgba(26, 52, 176, 0.12);
   background: rgba(255,255,252,.94);
   box-shadow:
     0 2px 4px rgba(17,35,29,.04),
-    0 24px 70px rgba(23,63,53,.11);
+    0 24px 70px rgba(26, 52, 176, 0.11);
 }
 .app-page-estimate.app-step-0 .estimate-flow .wizard-main-panel > .category-step::before {
   position: absolute;
   inset: 0 0 auto;
   height: 4px;
-  background: linear-gradient(90deg, #173f35 0 31%, #92b39a 31% 54%, #d6f6a8 54% 69%, transparent 69%);
+  background: linear-gradient(90deg, #1a34b0 0 31%, #92b39a 31% 54%, #c9d2f7 54% 69%, transparent 69%);
   content: '';
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-screen-title strong {
-  color: #173f35;
+  color: #1a34b0;
   font-size: 24px;
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-step .category-screen .category-item,
@@ -1198,38 +1198,38 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   height: 32px;
   padding: 7px;
   border-radius: 9px;
-  color: #315f50;
-  background: #edf4ef;
+  color: #1a34b0;
+  background: #eef1fd;
   transition: color .18s ease, background .18s ease, transform .18s ease;
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-step .category-screen .category-item:hover,
 .app-page-estimate.app-step-0 .estimate-flow .wizard-main-panel .category-screen .category-item:hover {
   border-color: #9eb7a6 !important;
   background: #f5f8f5 !important;
-  box-shadow: 0 8px 20px rgba(23,63,53,.07) !important;
+  box-shadow: 0 8px 20px rgba(26, 52, 176, 0.07) !important;
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-item:hover .category-mark {
-  color: #173f35;
-  background: #dfece2;
+  color: #1a34b0;
+  background: #dee4fb;
   transform: translateY(-1px);
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-step .category-screen .category-item.active,
 .app-page-estimate.app-step-0 .estimate-flow .wizard-main-panel .category-screen .category-item.active {
-  border-color: #173f35 !important;
-  background: #173f35 !important;
-  box-shadow: 0 10px 24px rgba(23,63,53,.17) !important;
+  border-color: #1a34b0 !important;
+  background: #1a34b0 !important;
+  box-shadow: 0 10px 24px rgba(26, 52, 176, 0.17) !important;
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-item.active .category-mark {
-  color: #173f35;
-  background: #d6f6a8;
+  color: #1a34b0;
+  background: #c9d2f7;
 }
 .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-item.active .category-copy strong,
 .app-page-estimate.app-step-0 .estimate-flow .category-screen .category-item.active .category-arrow {
   color: #fff !important;
 }
 .app-page-estimate.app-step-0 .estimate-stage-footer .next {
-  background: #173f35;
-  box-shadow: 0 10px 22px rgba(23,63,53,.16);
+  background: #1a34b0;
+  box-shadow: 0 10px 22px rgba(26, 52, 176, 0.16);
 }
 
 @media (max-width: 700px) {
@@ -1244,7 +1244,7 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   }
   .app-page-estimate.app-step-0 .scene-background::after { display: none; }
   .app-page-estimate.app-step-0 .estimate-flow .wizard-main-panel > .category-step {
-    box-shadow: 0 16px 42px rgba(23,63,53,.09);
+    box-shadow: 0 16px 42px rgba(26, 52, 176, 0.09);
   }
 }
 @media (max-width: 820px) {
@@ -1428,12 +1428,12 @@ body .estimate-flow .plumbing-unit-input:focus-within > b {
   box-shadow: none;
 }
 .app-page-estimate.app-step-0 .estimate-doc-head small i {
-  background: #16a34a;
+  background: #1a34b0;
   box-shadow: none;
 }
 .app-page-estimate.app-step-0 .project-compact-title > i {
-  background: #28a879;
-  box-shadow: 0 0 0 3px rgba(40,168,121,.12);
+  background: #1a34b0;
+  box-shadow: 0 0 0 3px rgba(26, 52, 176, 0.12);
 }
 
 /* Restore the original wizard canvas; the stage components remain untouched. */

@@ -27,6 +27,14 @@ type Props = {
   onBranding: (branding: CompanyBranding) => void;
 };
 
+function ruPlural(count: number, [one, few, many]: [string, string, string]) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
 export function EstimateResult({ result, loading, error, locale, t, onRetry, onPay, onDownload, onApplyPromo, onResetCheckout, pdfOffer, launchPromotion, checkout, paid, branding, customItemCount, onEditCustomItems, onBranding }: Props) {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -191,7 +199,7 @@ export function EstimateResult({ result, loading, error, locale, t, onRetry, onP
 
             <div className="result-section-heading er-section-head">
               <span><ReceiptText size={19} /></span>
-              <div><h2>{locale === 'ru' ? 'Состав сметы' : 'Conținutul devizului'}</h2><p>{result.stages.length} {locale === 'ru' ? 'разделов расчёта' : 'secțiuni de calcul'}</p></div>
+              <div><h2>{locale === 'ru' ? 'Состав сметы' : 'Conținutul devizului'}</h2><p>{result.stages.length} {locale === 'ru' ? ruPlural(result.stages.length, ['раздел', 'раздела', 'разделов']) : (result.stages.length === 1 ? 'secțiune' : 'secțiuni')}</p></div>
             </div>
 
             {customItemCount > 0 && (

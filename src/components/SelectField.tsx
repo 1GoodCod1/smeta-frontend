@@ -1,10 +1,11 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
 export type SelectOption = {
   value: string;
   label: string;
   disabled?: boolean;
+  icon?: ReactNode;
 };
 
 type Props = {
@@ -45,6 +46,7 @@ export function SelectField({
   const selectedIndex = options.findIndex((option) => option.value === value);
   const [activeIndex, setActiveIndex] = useState(selectedIndex >= 0 ? selectedIndex : 0);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined;
+  const hasIcons = options.some((option) => option.icon);
   const enabledIndexes = useMemo(
     () => options.map((option, index) => ({ option, index })).filter(({ option }) => !option.disabled),
     [options],
@@ -54,10 +56,10 @@ export function SelectField({
     const root = rootRef.current;
     if (!root) return;
     const rect = root.getBoundingClientRect();
-    const estimatedHeight = Math.min(320, Math.max(56, options.length * 46 + 12));
+    const estimatedHeight = Math.min(320, Math.max(56, options.length * (hasIcons ? 56 : 46) + 12));
     const roomBelow = window.innerHeight - rect.bottom;
     setOpenUp(roomBelow < estimatedHeight + 12 && rect.top > roomBelow);
-  }, [options.length]);
+  }, [hasIcons, options.length]);
 
   const openMenu = () => {
     updateMenuDirection();
@@ -161,12 +163,13 @@ export function SelectField({
             if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
           }}
         >
+          {selected?.icon && <span className="app-select-icon" aria-hidden="true">{selected.icon}</span>}
           <span id={`${id}-value`} className={!selected ? 'placeholder' : ''} title={selected?.label}>{selected?.label ?? placeholder}</span>
           <ChevronDown size={17} aria-hidden="true" />
         </button>
 
         {open && (
-          <ul id={`${id}-listbox`} className="app-select-menu" role="listbox" aria-labelledby={`${id}-label`}>
+          <ul id={`${id}-listbox`} className={`app-select-menu${hasIcons ? ' with-icons' : ''}`} role="listbox" aria-labelledby={`${id}-label`}>
             {options.map((option, index) => (
               <li
                 id={`${id}-option-${index}`}
@@ -179,6 +182,7 @@ export function SelectField({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => selectIndex(index)}
               >
+                {option.icon && <span className="app-select-icon" aria-hidden="true">{option.icon}</span>}
                 <span>{option.label}</span>
                 {option.value === value && <Check size={16} aria-hidden="true" />}
               </li>

@@ -53,17 +53,17 @@
 }
 
 :root {
-  --forma-coral: #18b8df;
-  --forma-coral-dark: #078eaf;
-  --forma-coral-soft: #dff7fc;
-  --forma-coral-pale: #a9e9f6;
+  --forma-coral: #2545d6;
+  --forma-coral-dark: #1a34b0;
+  --forma-coral-soft: #eef1fd;
+  --forma-coral-pale: #c9d2f7;
   --forma-milk: #fff;
   --forma-white: #fff;
   --forma-ink: #11151b;
   --forma-muted: #697585;
   --forma-line: rgba(17, 21, 27, .14);
   --forma-line-soft: rgba(17, 21, 27, .08);
-  --forma-success: #087f91;
+  --forma-success: #1a34b0;
   --forma-ease: cubic-bezier(.22, 1, .36, 1);
   --forma-pointer-x: 0px;
   --forma-pointer-y: 0px;
@@ -113,7 +113,7 @@ body::after {
 button, input, select, textarea { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, [role='button']:focus-visible {
-  outline: 3px solid rgba(24, 184, 223, .26);
+  outline: 3px solid rgba(37, 69, 214, 0.26);
   outline-offset: 4px;
 }
 

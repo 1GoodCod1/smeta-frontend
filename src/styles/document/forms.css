@@ -1,0 +1,473 @@
+#root .app-page-estimate .wizard-stage-shell :is(label, div[class*='select'], .facade-span) > span:first-child:not([class]) {
+  color: var(--doc-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(input[type='text'], input[type='number'], input[type='email'], input[type='tel'], input[type='url'], input:not([type]), textarea, select),
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger {
+  border-color: #d5d9df !important;
+  color: var(--doc-ink) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger,
+#root .app-page-estimate .wizard-stage-shell .facade-fields > label > input,
+#root .app-page-estimate .wizard-stage-shell .facade-measure-grid input,
+#root .app-page-estimate .wizard-stage-shell .finishing-measure-grid input {
+  min-height: 46px;
+  border-radius: var(--r-control) !important;
+  background-color: var(--doc-paper) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(input, textarea, select)::placeholder {
+  color: #9aa0a8 !important;
+  font-weight: 400 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):hover:not(:focus):not(:disabled),
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger:hover {
+  border-color: #aeb4bd !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus,
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger:focus-visible,
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger[aria-expanded='true'] {
+  border-color: var(--doc-pen) !important;
+  box-shadow: 0 0 0 3px var(--doc-pen-soft) !important;
+  outline: 0 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.facade-qty, .fp-lump-tile-input, .input-with-unit) :is(input, select):focus {
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.facade-qty, .fp-lump-tile-input, .input-with-unit):focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: 0 0 0 3px var(--doc-pen-soft) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger > span {
+  font-weight: 500 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .app-select-trigger svg {
+  color: var(--doc-faint) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell input[type='checkbox'],
+#root .app-page-estimate .wizard-stage-shell input[type='radio'],
+#root .app-page-estimate .wizard-stage-shell input[type='range'] {
+  accent-color: var(--doc-pen);
+}
+
+#root .app-page-estimate .wizard-stage-shell i.req {
+  color: var(--doc-coral) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-card {
+  border: 1px solid #eceef1 !important;
+  border-radius: 14px !important;
+  background: #fafbfc !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-card .facade-card {
+  background: var(--doc-paper) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.electrical-section-title, .plumbing-block-title, .facade-card-head h2) {
+  color: var(--doc-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.01em !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-system-extras-title {
+  color: var(--doc-faint) !important;
+  font-family: var(--doc-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: .02em !important;
+  text-transform: uppercase;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-mode-switch {
+  padding: 3px !important;
+  border: 1px solid #e3e6ea !important;
+  border-radius: var(--r-control) !important;
+  background: #f1f3f5 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-mode-switch > button {
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--doc-muted) !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-mode-switch > button:hover:not(.active) {
+  color: var(--doc-ink) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-mode-switch > button.active {
+  background: var(--doc-paper) !important;
+  color: var(--doc-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(22, 24, 28, .1), 0 1px 6px rgba(22, 24, 28, .06) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-system-extras {
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: #f4f6f8 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-extra-option {
+  border: 1px solid #e3e6ea !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-paper) !important;
+  color: var(--doc-text) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-extra-option:hover {
+  border-color: #aeb4bd !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-extra-option:has(input:checked) {
+  border-color: var(--doc-pen) !important;
+  background: var(--doc-pen-soft) !important;
+  color: var(--doc-pen-dark) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-zone-row {
+  border-color: #e3e6ea !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-paper) !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-zone-row:hover {
+  border-color: #aeb4bd !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-zone-row.active {
+  border: 1.5px solid var(--doc-pen) !important;
+  background: var(--doc-pen-soft) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .plumbing-empty {
+  border: 1.5px dashed #c9d0d9 !important;
+  border-radius: 14px !important;
+  background: var(--doc-paper) !important;
+  color: var(--doc-muted) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .plumbing-empty svg {
+  color: var(--doc-pen) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.roof-zone-technical, .roof-formula) {
+  border-color: var(--doc-pen-pale) !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-pen-soft) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-onboarding {
+  border: 1px solid #f2e3a1 !important;
+  border-radius: 14px !important;
+  background: #fffaea !important;
+  color: var(--doc-text) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-onboarding strong {
+  color: var(--doc-ink) !important;
+  font-weight: 600 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-onboarding > button {
+  border: 1px solid var(--doc-ink) !important;
+  border-radius: var(--r-btn) !important;
+  background: transparent !important;
+  color: var(--doc-ink) !important;
+  font-weight: 600 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-onboarding > button:hover {
+  background: var(--doc-ink) !important;
+  color: #fff !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(button.seed, .plumbing-add-zone > button, .construction-add-items > button) {
+  border: 1px solid #d5d9df !important;
+  border-radius: var(--r-chip) !important;
+  background: var(--doc-paper) !important;
+  color: var(--doc-ink) !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(button.seed, .plumbing-add-zone > button, .construction-add-items > button):hover {
+  border-color: var(--doc-ink) !important;
+  background: var(--doc-field) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.construction-add-phase-btn, .estimate-custom-add, .facade-add-work > button, .facade-template-actions > button) {
+  border-radius: var(--r-btn) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-qty {
+  border-color: #d5d9df !important;
+  border-radius: var(--r-control) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.finishing-calc-note, p.plumbing-inline-empty) {
+  color: var(--doc-faint) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell :is(.solar-handover-block, .paving-handover-block, .roof-metrics, .finishing-surface-grid) {
+  border-color: var(--doc-rule) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-totals-bar b {
+  font-size: 20px !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-totals-bar small {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--doc-faint) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .app-page-estimate .wizard-stage-shell :is(input, textarea, select, .app-select-trigger, .facade-extra-option) { transition: none; }
+}
+
+#root .app-page-estimate .wizard-stage-shell p.plumbing-inline-empty.facade-span {
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--doc-faint) !important;
+  font-size: 13px !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-fields > .construction-add-phase-btn {
+  align-self: end;
+  min-height: 46px;
+  border: 1px solid #d5d9df !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-paper) !important;
+  color: var(--doc-pen) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .facade-fields > .construction-add-phase-btn:hover {
+  border-color: var(--doc-pen) !important;
+  background: var(--doc-pen-soft) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .input-field > span:first-child:not([class]) {
+  color: var(--doc-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+#root .app-page-estimate .estimate-view-options .section-title {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px !important;
+}
+
+#root .app-page-estimate .estimate-view-options .section-title h3 {
+  margin: 0 !important;
+  color: var(--doc-ink) !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.02em !important;
+}
+
+#root .app-page-estimate .estimate-view-options .section-title > span {
+  display: grid !important;
+  place-items: center;
+  width: 36px !important;
+  height: 36px !important;
+  flex: 0 0 36px;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-pen-soft) !important;
+  color: var(--doc-pen) !important;
+}
+
+#root .app-page-estimate .estimate-view-options .form-section {
+  padding: 28px !important;
+  border: 1px solid #eceef1 !important;
+  border-radius: 14px !important;
+  background: #fafbfc !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .input-with-unit {
+  min-height: 46px;
+  border: 1px solid #d5d9df !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-paper) !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .input-with-unit:hover:not(:focus-within) {
+  border-color: #aeb4bd !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .input-with-unit input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .input-with-unit b {
+  color: var(--doc-faint) !important;
+  font-family: var(--doc-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .toggle-field strong {
+  color: var(--doc-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell button.switch {
+  border: 0 !important;
+  border-radius: var(--r-pill) !important;
+  background: #d5d9df !important;
+  box-shadow: none !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell button.switch.on {
+  background: var(--doc-pen) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell button.switch > span {
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(22, 24, 28, .25) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell button.switch b {
+  color: #fff !important;
+  font-weight: 600 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell button.switch:not(.on) b {
+  color: var(--doc-ink) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-table :is(.fp-price-input, .toolkit-input-label, label) :is(input) {
+  font-family: var(--doc-mono) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-progress-track {
+  height: 6px !important;
+  border-radius: var(--r-pill) !important;
+  background: #e6e8eb !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-progress-fill {
+  border-radius: var(--r-pill) !important;
+  background: var(--doc-pen) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-progress > span {
+  color: var(--doc-muted) !important;
+  font-family: var(--doc-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-price-field {
+  border: 1px solid #d5d9df !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-paper) !important;
+  box-shadow: none !important;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-price-field:hover:not(:focus-within) {
+  border-color: #aeb4bd !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-price-field:focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: 0 0 0 3px var(--doc-pen-soft) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-price-field input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--doc-mono) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-price-field i {
+  color: var(--doc-faint) !important;
+  font-family: var(--doc-mono) !important;
+  font-style: normal !important;
+  font-size: 11px !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-price-field:has(input:placeholder-shown) {
+  border-color: var(--doc-marker) !important;
+  background: #fffcee !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-lump-tile-input {
+  border: 1px solid #d5d9df !important;
+  border-radius: var(--r-control) !important;
+  background: var(--doc-paper) !important;
+  overflow: hidden;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-lump-tile-input input {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--doc-mono) !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-lump-tile-input > :not(input) {
+  color: var(--doc-faint) !important;
+  font-family: var(--doc-mono) !important;
+  font-size: 11px !important;
+}
+
+#root .app-page-estimate .wizard-stage-shell .fp-lump-tile {
+  border-color: #eceef1 !important;
+  background: var(--doc-paper) !important;
+}
+
+@media (max-width: 560px) {
+  #root .app-page-estimate .wizard-stage-shell :is(.facade-fields, .fields-grid, .plumbing-setting-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #root .app-page-estimate .wizard-stage-shell .facade-card {
+    padding: 16px !important;
+  }
+}

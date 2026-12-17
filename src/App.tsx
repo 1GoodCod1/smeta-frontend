@@ -1,17 +1,20 @@
 import { ArrowLeft, ArrowRight, BadgeDollarSign, ChevronDown, ClipboardList, Copy, FileText, FolderOpen, Grid2X2, Plus, ReceiptText, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { calculateEstimate, checkoutPdf, confirmPdfCheckout, downloadEstimatePdf, getCategories, getCategory, getLaunchPromotion, getPdfExportOffer } from './api';
 import { CategoryRail } from './components/CategoryRail';
 import { SceneBackground } from './components/SceneBackground';
 import { EstimateForm } from './components/EstimateForm';
 import { EstimateResult } from './components/EstimateResult';
-import { HomePage } from './components/HomePage';
+import { HelpPage } from './components/HelpPage';
+import { HomePage, StartEstimateButton } from './components/HomePage';
 import { PrivacyModal } from './components/PrivacyModal';
 import { SupportModal } from './components/SupportModal';
+import { EstimateSummary } from './components/EstimateSummary';
+import { compositionSectionLabels } from './wizard-sections';
 import { compositionToolkitFor } from './composition-toolkits';
 import { parseCompositionSection, type CompositionSection } from './composition';
 import { getMessages } from './i18n';
-import type { CalculationSettings, Category, CategoryDetail, CompanyBranding, CustomEstimateItem, EstimateResult as Result, LaunchPromotion, Locale, PdfCheckout, PdfExportOffer, Room } from './types';
+import type { CalculationSettings, Category, CategoryDetail, CompanyBranding, CustomEstimateItem, EstimateResult as Result, LaunchPromotion, Locale, PdfCheckout, PdfExportOffer, Room, SummarySection } from './types';
 
 const DRAFT_KEY = 'forma-public-draft-v1';
 const LEGACY_DRAFT_KEY = 'smeta-public-draft-v7';
@@ -38,8 +41,14 @@ type Draft = {
 };
 type StoredProject = Draft & { id: string; createdAt: string; updatedAt: string; deletedAt?: string };
 type WizardStep = 0 | 1 | 2 | 3 | 4;
-type AppPage = 'home' | 'estimate';
-type InfoModal = 'faq' | 'contacts' | 'privacy';
+type AppPage = 'home' | 'estimate' | 'help';
+type InfoModal = 'contacts' | 'privacy';
+
+function pageFromPath(pathname: string): AppPage {
+  if (pathname.startsWith('/estimate')) return 'estimate';
+  if (pathname.startsWith('/help')) return 'help';
+  return 'home';
+}
 
 function loadDraft(): Partial<Draft> {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? localStorage.getItem(LEGACY_DRAFT_KEY) ?? '{}') as Partial<Draft>; }
@@ -81,7 +90,8 @@ export function App() {
   const initialWorkspace = useMemo(() => loadProjects(legacyDraft), [legacyDraft]);
   const initial = initialWorkspace.active;
   const routeCategory = useMemo(() => new URLSearchParams(window.location.search).get('category'), []);
-  const [page, setPage] = useState<AppPage>(() => window.location.pathname.startsWith('/estimate') ? 'estimate' : 'home');
+  const [page, setPage] = useState<AppPage>(() => pageFromPath(window.location.pathname));
+  const [compactHome, setCompactHome] = useState(() => window.matchMedia('(max-width: 700px)').matches);
   const [activeModal, setActiveModal] = useState<InfoModal | null>(null);
   const [locale, setLocale] = useState<Locale>('ru');
   const [categories, setCategories] = useState<Category[]>([]);
@@ -209,6 +219,18 @@ export function App() {
     return undefined;
   };
 
+  const summarySteps: SummarySection[] = wizard.steps.map((label, index) => {
+    const done = [Boolean(categorySlug && detail), compositionReady, pricesComplete, pricesComplete, Boolean(paymentToken)][index];
+    return { label, status: index === wizardStep ? 'current' : done ? 'done' : 'todo' };
+  });
+  const summarySections: SummarySection[] = compositionToolkit
+    ? compositionSectionLabels(categorySlug, locale).map((label, index) => {
+      const section = (index + 1) as CompositionSection;
+      const done = compositionReady || (section < compositionSection && !compositionToolkit.advanceBlock(diagnostic, section, locale));
+      return { label, status: wizardStep === 1 && compositionSection === section ? 'current' : done ? 'done' : 'todo' };
+    })
+    : [];
+
   const wizardNextLabel = wizardStep === 3
     ? wizard.result
     : wizardStep === 1 && isCompositionWizard && compositionSection === compositionSectionCount
@@ -217,7 +239,7 @@ export function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setPage(window.location.pathname.startsWith('/estimate') ? 'estimate' : 'home');
+      setPage(pageFromPath(window.location.pathname));
       const slug = new URLSearchParams(window.location.search).get('category');
       if (slug) {
         setCategorySlug(slug);
@@ -424,6 +446,23 @@ export function App() {
     setSectionsBySlug((current) => ({ ...current, [slug]: 1 }));
   };
 
+  useEffect(() => {
+    const closeLocaleMenu = (event: PointerEvent) => {
+      const menu = document.querySelector<HTMLDetailsElement>('.locale-menu[open]');
+      if (menu && !menu.contains(event.target as Node)) menu.removeAttribute('open');
+    };
+    document.addEventListener('pointerdown', closeLocaleMenu);
+    return () => document.removeEventListener('pointerdown', closeLocaleMenu);
+  }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 700px)');
+    const sync = () => setCompactHome(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
   const openEstimate = () => {
     if (!window.location.pathname.startsWith('/estimate')) window.history.pushState({}, '', '/estimate');
     setPage('estimate');
@@ -435,6 +474,19 @@ export function App() {
     if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
     setPage('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openHelp = () => {
+    if (!window.location.pathname.startsWith('/help')) window.history.pushState({}, '', '/help');
+    setPage('help');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openHomeSection = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (page === 'home') return;
+    event.preventDefault();
+    openHome();
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 60);
   };
 
   const loadProject = (project: StoredProject) => {
@@ -587,10 +639,23 @@ export function App() {
     setSectionsBySlug({});
   };
 
+  const localeMenu = (
+    <details className="locale-menu">
+      <summary aria-label={locale === 'ru' ? 'Язык: русский' : 'Limba: română'}>{locale.toUpperCase()}<ChevronDown size={14} aria-hidden="true" /></summary>
+      <div className="locale-menu-list" role="menu">
+        {([['ru', 'Русский'], ['ro', 'Română']] as const).map(([code, label]) => (
+          <button key={code} type="button" role="menuitemradio" aria-checked={locale === code} className={locale === code ? 'active' : ''} onClick={(event) => { setLocale(code); event.currentTarget.closest('details')?.removeAttribute('open'); }}>
+            <span>{label}</span><small className="doc-mono">{code.toUpperCase()}</small>
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+
   return (
     <div className={`app-shell app-page-${page} app-step-${wizardStep}`}>
       {page === 'estimate' && <SceneBackground step={wizardStep} slug={wizardStep === 0 ? (previewCategory ?? categorySlug) : categorySlug} />}
-      <header className="topbar">
+      {page !== 'estimate' && <header className="topbar doc-topbar">
         <div className="topbar-inner">
           <a className="brand" href="/" aria-label="Forma" onClick={(event) => { event.preventDefault(); openHome(); }}>
             <svg className="brand-word" viewBox="0 0 132 38" aria-hidden="true">
@@ -603,24 +668,25 @@ export function App() {
               </g>
             </svg>
           </a>
-          {page === 'home' && (
-            <nav className="home-nav" aria-label={locale === 'ru' ? 'Основная навигация' : 'Navigare principală'}>
-              <a href="#categories">{locale === 'ru' ? 'Категории' : 'Categorii'}</a>
-              <a href="#process">{locale === 'ru' ? 'Как работает' : 'Cum funcționează'}</a>
-              <a href="#pricing">{locale === 'ru' ? 'Цена' : 'Preț'}</a>
-              <button type="button" className="home-nav-help" onClick={() => setActiveModal('faq')}>
-                {locale === 'ru' ? 'Помощь' : 'Ajutor'}
-              </button>
-            </nav>
-          )}
+          <nav className="home-nav" aria-label={locale === 'ru' ? 'Основная навигация' : 'Navigare principală'}>
+            <a href="/#process" onClick={(event) => openHomeSection(event, 'process')}>{locale === 'ru' ? 'Как это работает' : 'Cum funcționează'}</a>
+            <a href="/#categories" onClick={(event) => openHomeSection(event, 'categories')}>{locale === 'ru' ? 'Направления' : 'Direcții'}</a>
+            <a href="/help" className={page === 'help' ? 'active' : undefined} aria-current={page === 'help' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); openHelp(); }}>
+              {locale === 'ru' ? 'Помощь' : 'Ajutor'}
+            </a>
+          </nav>
           <div className="header-actions">
-            <div className="locale-switch" aria-label="Language"><button className={locale === 'ru' ? 'active' : ''} onClick={() => setLocale('ru')}>RU</button><button className={locale === 'ro' ? 'active' : ''} onClick={() => setLocale('ro')}>RO</button></div>
+            {!compactHome && <StartEstimateButton locale={locale} onStart={openEstimate} />}
+            {localeMenu}
           </div>
         </div>
-      </header>
+      </header>}
+      {page === 'home' && compactHome && <StartEstimateButton locale={locale} onStart={openEstimate} />}
 
       {page === 'home' ? (
-        <HomePage categories={categories} locale={locale} onStart={openEstimate} pdfOffer={pdfOffer} launchPromotion={launchPromotion} />
+        <HomePage categories={categories} locale={locale} pdfOffer={pdfOffer} launchPromotion={launchPromotion} onStart={openEstimate} />
+      ) : page === 'help' ? (
+        <HelpPage locale={locale} t={t} onStart={openEstimate} onPrivacy={() => setActiveModal('privacy')} />
       ) : <div className="workspace wizard-workspace estimate-flow" id="top">
         <section className="wizard-main-panel">
           <header className="estimate-doc-head">
@@ -635,6 +701,7 @@ export function App() {
                   : (locale === 'ru' ? 'Черновик' : 'Ciornă');
               })()}</small>
             </div>
+            <div className="estimate-doc-tools">{localeMenu}</div>
           </header>
           <nav className="facade-pills estimate-stage-pills" aria-label={locale === 'ru' ? 'Этапы создания сметы' : 'Etapele devizului'}>
             {wizard.steps.map((label, index) => {
@@ -718,6 +785,21 @@ export function App() {
               onClick={wizardNext}
             >{wizardNextLabel}<ArrowRight size={16} /></button>}
           </div>}
+          <EstimateSummary
+            locale={locale}
+            projectTitle={projectTitle}
+            categorySlug={categorySlug}
+            categoryName={detail?.name ?? categories.find((item) => item.slug === categorySlug)?.name}
+            steps={summarySteps}
+            sections={summarySections}
+            result={result}
+            loading={loading}
+            settings={settings}
+            materialsIncluded={diagnostic.materialIncluded !== false}
+            customItemCount={customItems.length}
+            blocker={wizardNextDisabled && wizardStep > 0 ? wizardNextTitle : undefined}
+            ready={maxAllowedStep === 4}
+          />
         </section>
       </div>}
 
@@ -725,13 +807,12 @@ export function App() {
         <span>FORMA · Moldova · 2026</span>
         <p>{t.disclaimer}</p>
         <div className="footer-links">
-          <button type="button" onClick={() => setActiveModal('faq')}>{t.faq}</button>
+          <button type="button" onClick={openHelp}>{locale === 'ru' ? 'Помощь' : 'Ajutor'}</button>
           <button type="button" onClick={() => setActiveModal('contacts')}>{t.contacts}</button>
           <button type="button" onClick={() => setActiveModal('privacy')}>{t.privacy}</button>
         </div>
       </footer>
 
-      {activeModal === 'faq' && <SupportModal kind="faq" t={t} onClose={() => setActiveModal(null)} />}
       {activeModal === 'contacts' && <SupportModal kind="contacts" t={t} onClose={() => setActiveModal(null)} />}
       {activeModal === 'privacy' && <PrivacyModal t={t} onClose={() => setActiveModal(null)} />}
     </div>

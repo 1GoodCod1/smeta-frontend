@@ -1,0 +1,901 @@
+html:has(.app-page-estimate),
+html:has(.app-page-estimate) body,
+html:has(.app-page-estimate) #root,
+#root .app-shell.app-page-estimate {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
+#root .app-shell.app-page-estimate {
+  --cs-side: 248px;
+  --cs-head: 148px;
+  --cs-bar: 64px;
+  --cs-pad: 32px;
+  --cs-line: #e3e6ea;
+  --cs-canvas: #f6f7f9;
+  min-height: 100dvh;
+  background: var(--cs-canvas) !important;
+}
+
+#root .app-shell.app-page-estimate .workspace.wizard-workspace {
+  width: 100% !important;
+  padding: 0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel {
+  display: grid !important;
+  grid-template-columns: var(--cs-side) minmax(0, 1fr);
+  grid-template-rows: var(--cs-bar) calc(var(--cs-head) - var(--cs-bar)) 1fr;
+  gap: 0 !important;
+  min-height: 100dvh;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(90deg, #fff var(--cs-side), var(--cs-line) var(--cs-side) calc(var(--cs-side) + 1px), var(--cs-canvas) calc(var(--cs-side) + 1px)) !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .estimate-doc-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-areas: "back . tools" "title title title";
+  align-items: center;
+  gap: 18px 8px;
+  height: var(--cs-head);
+  margin: 0;
+  padding: 20px 16px 0;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+#root .app-shell.app-page-estimate .estimate-doc-head .facade-doc-back {
+  grid-area: back;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--cs-line);
+  background: #fff;
+}
+
+#root .app-shell.app-page-estimate .estimate-doc-head .estimate-doc-tools {
+  grid-area: tools;
+}
+
+#root .app-shell.app-page-estimate .estimate-doc-head > div:not(.estimate-doc-tools) {
+  grid-area: title;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+#root .app-shell.app-page-estimate .estimate-doc-head strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#root .app-shell.app-page-estimate .estimate-doc-head small {
+  font-size: 11px;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills {
+  position: sticky;
+  top: var(--cs-head);
+  z-index: 20;
+  grid-column: 1;
+  grid-row: 3;
+  align-self: start;
+  display: flex !important;
+  flex-direction: column;
+  flex-wrap: nowrap !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 12px 12px 20px !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-top: 1px solid #eef0f3 !important;
+  background: #fff !important;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent;
+  color: #3e444d;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button::before {
+  content: none !important;
+  display: none !important;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button > svg {
+  display: block !important;
+  flex: none;
+  color: #7a818b;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button:hover:not(:disabled) {
+  background: #f3f5f7;
+  color: var(--doc-ink);
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button.active {
+  background: #eef1fd !important;
+  color: #1a34b0;
+  font-weight: 600;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button.active > svg {
+  color: var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button:disabled {
+  background: transparent;
+  color: #a3a9b1;
+}
+
+#root .app-shell.app-page-estimate .estimate-stage-pills > button:disabled > svg {
+  color: #c3c8d0;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .category-step,
+#root .app-shell.app-page-estimate .wizard-main-panel > .wizard-stage-shell {
+  grid-column: 2;
+  min-width: 0;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .category-step {
+  grid-row: 1 / span 3;
+  display: flex;
+  flex-direction: column;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .wizard-stage-shell {
+  grid-row: 2 / span 2;
+  padding: 28px var(--cs-pad) 48px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .category-step > .category-screen {
+  display: block !important;
+  padding: 28px var(--cs-pad) 48px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .facade-footer.estimate-stage-footer {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--cs-bar);
+  margin: 0 !important;
+  padding: 0 var(--cs-pad) !important;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cs-line) !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .estimate-stage-footer {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .category-step > .category-stage-footer {
+  order: -1;
+  align-self: stretch;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer small {
+  display: block !important;
+  flex: 1;
+  order: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: #5b616b;
+  font-size: 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer .back {
+  order: 1;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d5d9df !important;
+  background: #fff !important;
+  color: var(--doc-ink);
+  font-size: 14px;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer .back:hover {
+  border-color: var(--doc-ink) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer .next {
+  order: 2;
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer .next:not(:disabled) {
+  box-shadow: 0 4px 12px rgba(37, 69, 214, .22);
+}
+
+#root .app-shell.app-page-estimate .category-screen-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin: 0 0 20px;
+}
+
+#root .app-shell.app-page-estimate .category-screen-title strong {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+}
+
+#root .app-shell.app-page-estimate .category-screen-tools {
+  margin: 0;
+}
+
+#root .app-shell.app-page-estimate .project-compact {
+  background: #fff;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr) auto 20px;
+  align-items: center !important;
+  gap: 0 8px;
+  min-height: 54px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #f0f1f3 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  text-align: left;
+  transform: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:last-child {
+  border-bottom: 0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:hover {
+  background: #fafbfc !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.active {
+  background: #f5f7fe !important;
+  box-shadow: inset 3px 0 0 var(--doc-pen) !important;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-mark {
+  grid-column: 1;
+  color: #5b616b;
+  background: transparent;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item.active .category-mark {
+  color: var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-copy {
+  grid-column: 2;
+  min-width: 0;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item strong {
+  color: var(--doc-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item.active strong {
+  color: #1a34b0;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-selected {
+  grid-column: 3;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--doc-pen);
+  color: #fff;
+  font-family: var(--doc-sans, inherit) !important;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-arrow {
+  grid-column: 4;
+  color: #a3a9b1;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item.active .category-arrow {
+  color: var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .toolkit-sheet,
+#root .app-shell.app-page-estimate .facade-sheet {
+  align-content: start;
+}
+
+#root .app-shell.app-page-estimate .toolkit-sheet > .facade-pills,
+#root .app-shell.app-page-estimate .facade-sheet > .facade-pills {
+  align-self: start;
+  justify-self: start;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: #eceff3;
+  scrollbar-width: none;
+}
+
+#root .app-shell.app-page-estimate .toolkit-sheet > .facade-pills > button,
+#root .app-shell.app-page-estimate .facade-sheet > .facade-pills > button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent;
+  color: #5b616b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#root .app-shell.app-page-estimate .toolkit-sheet > .facade-pills > button:hover:not(:disabled),
+#root .app-shell.app-page-estimate .facade-sheet > .facade-pills > button:hover:not(:disabled) {
+  color: var(--doc-ink);
+}
+
+#root .app-shell.app-page-estimate .toolkit-sheet > .facade-pills > button.active,
+#root .app-shell.app-page-estimate .facade-sheet > .facade-pills > button.active {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(22, 24, 28, .12);
+  color: var(--doc-ink);
+}
+
+#root .app-shell.app-page-estimate .toolkit-sheet > .facade-pills > button:disabled,
+#root .app-shell.app-page-estimate .facade-sheet > .facade-pills > button:disabled {
+  background: transparent;
+  color: #a3a9b1;
+}
+
+#root .app-shell.app-page-estimate .facade-totals-bar {
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+}
+
+#root .app-shell.app-page-estimate > footer {
+  border-top: 1px solid var(--cs-line);
+  background: transparent;
+}
+
+@media (max-width: 900px) {
+  #root .app-shell.app-page-estimate {
+    --cs-pad: 14px;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    background: var(--cs-canvas) !important;
+  }
+  #root .app-shell.app-page-estimate .estimate-doc-head {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas: "back title tools";
+    gap: 10px;
+    height: 60px;
+    padding: 0 14px;
+    border-bottom: 1px solid #eef0f3;
+  }
+  #root .app-shell.app-page-estimate .estimate-doc-head > div:not(.estimate-doc-tools) {
+    gap: 2px;
+  }
+  #root .app-shell.app-page-estimate .estimate-doc-head strong {
+    font-size: 15px;
+    -webkit-line-clamp: 1;
+  }
+  #root .app-shell.app-page-estimate .estimate-stage-pills {
+    position: static;
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: row;
+    gap: 4px !important;
+    padding: 8px 14px !important;
+    overflow-x: auto !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--cs-line) !important;
+    scrollbar-width: none;
+  }
+  #root .app-shell.app-page-estimate .estimate-stage-pills > button {
+    flex: none;
+    width: auto;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel > .category-step {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel > .wizard-stage-shell {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+    padding: 20px var(--cs-pad) 28px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel > .category-step > .category-screen {
+    padding: 20px var(--cs-pad) 28px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .facade-footer.estimate-stage-footer {
+    top: auto;
+    bottom: 0;
+    height: auto;
+    padding: 10px 14px max(10px, env(safe-area-inset-bottom)) !important;
+    border-top: 1px solid var(--cs-line) !important;
+    border-bottom: 0 !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel > .estimate-stage-footer {
+    grid-column: 1;
+    grid-row: 5;
+    align-self: end;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel > .category-step > .category-stage-footer {
+    order: 2;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer small {
+    display: none !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer .back {
+    order: 0;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .estimate-stage-footer .next {
+    flex: 1;
+    justify-content: center;
+  }
+  #root .app-shell.app-page-estimate .category-screen-title strong {
+    font-size: 22px;
+  }
+}
+
+#root .app-shell.app-page-estimate .estimate-summary {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #d5d9df;
+  border-radius: 10px !important;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(22, 24, 28, .12);
+  color: var(--doc-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-toggle b {
+  padding-left: 8px;
+  border-left: 1px solid #e3e6ea;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary.open .estimate-summary-toggle {
+  display: none;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-body {
+  display: none;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+  color: var(--doc-ink);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary.open .estimate-summary-body {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(340px, 100%);
+  padding: 22px 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--cs-line);
+  background: #fff;
+  box-shadow: -12px 0 32px rgba(22, 24, 28, .12);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-body header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-body header strong {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: #f3f5f7;
+  color: #5b616b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-badge.ready {
+  background: #eef1fd;
+  color: #1a34b0;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px !important;
+  background: #f3f5f7;
+  color: var(--doc-ink);
+  cursor: pointer;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-object {
+  display: grid;
+  gap: 3px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-object b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-object span {
+  color: #5b616b;
+  font-size: 13px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+  background: var(--cs-canvas);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total > span,
+#root .app-shell.app-page-estimate .estimate-summary-label {
+  color: #7a818b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total strong {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  transition: opacity .2s;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total strong.is-loading {
+  opacity: .45;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total strong small {
+  color: #7a818b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary dt {
+  color: #5b616b;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary dd {
+  margin: 0;
+  color: var(--doc-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total dl {
+  padding-top: 8px;
+  border-top: 1px solid var(--cs-line);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-total p {
+  margin: 2px 0 0;
+  color: #7a818b;
+  font-size: 12px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-blocker {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff7d1;
+  color: #3b3413;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-blocker span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps,
+#root .app-shell.app-page-estimate .estimate-summary-terms {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #eef0f3;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 10px;
+  min-height: 28px;
+  color: #7a818b;
+  font-size: 13px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li > i {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1.5px solid #c3c8d0;
+  border-radius: 50%;
+  color: #fff;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li.done {
+  color: var(--doc-ink);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li.done > i {
+  border-color: var(--doc-pen);
+  background: var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li.current {
+  color: #1a34b0;
+  font-weight: 600;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li.current > i {
+  border-color: var(--doc-pen);
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 8px var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li > ol,
+#root .app-shell.app-page-estimate .estimate-summary-meter {
+  grid-column: 2;
+  margin: 2px 0 6px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li > ol {
+  padding-left: 2px;
+  border-left: 1px solid #eef0f3;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li li {
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 0 8px;
+  min-height: 24px;
+  padding-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li li > i {
+  width: 12px;
+  height: 12px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-steps li li.current > i {
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 6px var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-meter em {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #eceff3;
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-meter em b {
+  display: block;
+  height: 100%;
+  background: var(--doc-pen);
+}
+
+#root .app-shell.app-page-estimate .estimate-summary-meter small {
+  color: #5b616b;
+  font-family: var(--doc-mono) !important;
+  font-size: 11px;
+}
+
+@media (min-width: 1280px) {
+  #root .app-shell.app-page-estimate {
+    --cs-help: 300px;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel {
+    grid-template-columns: var(--cs-side) minmax(0, 1fr) var(--cs-help);
+    background: linear-gradient(90deg, #fff var(--cs-side), var(--cs-line) var(--cs-side) calc(var(--cs-side) + 1px), var(--cs-canvas) calc(var(--cs-side) + 1px) calc(100% - var(--cs-help) - 1px), var(--cs-line) calc(100% - var(--cs-help) - 1px) calc(100% - var(--cs-help)), #fff calc(100% - var(--cs-help))) !important;
+  }
+  #root .app-shell.app-page-estimate .estimate-summary {
+    position: sticky;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    z-index: 20;
+    grid-column: 3;
+    grid-row: 1 / span 3;
+    align-self: start;
+    max-height: 100dvh;
+    overflow-y: auto;
+  }
+  #root .app-shell.app-page-estimate .estimate-summary-toggle,
+  #root .app-shell.app-page-estimate .estimate-summary-close {
+    display: none !important;
+  }
+  #root .app-shell.app-page-estimate .estimate-summary .estimate-summary-body,
+  #root .app-shell.app-page-estimate .estimate-summary.open .estimate-summary-body {
+    position: static;
+    display: flex;
+    width: auto;
+    padding: 18px 22px 32px;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 900px) {
+  #root .app-shell.app-page-estimate .estimate-summary {
+    right: 14px;
+    bottom: 80px;
+  }
+  #root .app-shell.app-page-estimate .estimate-summary-toggle {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  #root .app-shell.app-page-estimate .estimate-summary.open .estimate-summary-body {
+    top: auto;
+    width: 100%;
+    max-height: 80dvh;
+    border-left: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 32px rgba(22, 24, 28, .16);
+  }
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel > .wizard-stage-shell:has(.facade-confirm) {
+  position: relative;
+  z-index: 100;
+}
+
+html:has(.app-page-estimate .facade-confirm),
+html:has(.app-page-estimate .facade-confirm) body {
+  overflow: hidden !important;
+}

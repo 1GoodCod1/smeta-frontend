@@ -1,0 +1,1272 @@
+#root .app-shell.app-page-estimate {
+  --fx-border: #cfd4db;
+  --fx-border-hover: #9ea5af;
+  --fx-ring: 0 0 0 3px rgba(37, 69, 214, .16);
+  --fx-card-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.facade-card, .form-section, .fp-hero, .fp-custom, .fp-lump-card) {
+  padding: 24px !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: var(--fx-card-shadow) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-card .facade-card {
+  padding: 18px !important;
+  border-color: #eceef1 !important;
+  background: #fbfcfd !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields {
+  gap: 20px 24px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label, div[class*='select'], .facade-span) > span:first-child:not([class]),
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-field > span:first-child:not([class]),
+#root .app-shell.app-page-estimate .wizard-stage-shell .toolkit-input-label {
+  margin-bottom: 2px;
+  color: #2b3038 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input[type='text'], input[type='number'], input[type='email'], input[type='tel'], input[type='url'], input:not([type]), select),
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger {
+  min-height: 44px !important;
+  padding-inline: 14px !important;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: inset 0 1px 1px rgba(16, 24, 40, .03) !important;
+  color: var(--doc-ink) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell textarea {
+  padding: 12px 14px !important;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  font-size: 14px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input, textarea)::placeholder {
+  color: #9aa0a8 !important;
+  font-weight: 400 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):hover:not(:focus):not(:disabled),
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger:hover {
+  border-color: var(--fx-border-hover) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger:focus-visible,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger[aria-expanded='true'] {
+  border-color: var(--doc-pen) !important;
+  box-shadow: var(--fx-ring) !important;
+  outline: 0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input, textarea, select):disabled {
+  border-color: #e3e6ea !important;
+  background: #f6f7f9 !important;
+  color: #7a818b !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger > span {
+  font-weight: 500 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger svg {
+  color: #5b616b !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-with-unit {
+  min-height: 44px !important;
+  overflow: hidden;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-with-unit:hover:not(:focus-within) {
+  border-color: var(--fx-border-hover) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-with-unit:focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: var(--fx-ring) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-with-unit input {
+  min-height: 42px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-with-unit b {
+  padding: 0 14px 0 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #7a818b !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields > p.plumbing-inline-empty.facade-span {
+  position: relative;
+  margin: -6px 0 0 !important;
+  padding: 10px 14px 10px 40px !important;
+  border: 1px solid #dfe5fb !important;
+  border-radius: 8px !important;
+  background: #f5f7fe !important;
+  color: #2b3a7a !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  text-align: left !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields > p.plumbing-inline-empty.facade-span::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 14px;
+  width: 16px;
+  height: 16px;
+  background: var(--doc-pen);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields > .construction-add-phase-btn {
+  align-self: end;
+  justify-content: center;
+  min-height: 44px !important;
+  border: 1px dashed #b9c3f0 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: var(--doc-pen) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields > .construction-add-phase-btn:hover {
+  border-style: solid !important;
+  background: #f5f7fe !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: var(--fx-card-shadow) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar > * {
+  display: flex !important;
+  flex-direction: column-reverse;
+  align-items: flex-start !important;
+  justify-content: center;
+  gap: 4px;
+  min-height: 72px;
+  margin: 0 !important;
+  padding: 14px 20px !important;
+  border: 0 !important;
+  border-left: 1px solid #eef0f3 !important;
+  text-align: left !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar > *:first-child {
+  border-left: 0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar b {
+  color: var(--doc-ink) !important;
+  font-family: inherit !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar small {
+  color: #7a818b !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list {
+  box-shadow: var(--fx-card-shadow);
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item {
+  grid-template-columns: 40px minmax(0, 1fr) auto 20px !important;
+  gap: 0 12px !important;
+  min-height: 60px !important;
+  padding: 0 18px !important;
+  transition: background .15s;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-mark {
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: #f3f5f7 !important;
+  color: #3e444d !important;
+  transition: background .15s, color .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:hover .category-mark {
+  background: #eef1fd !important;
+  color: var(--doc-pen) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.active {
+  box-shadow: inset 3px 0 0 var(--doc-pen) !important;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item.active .category-mark {
+  background: var(--doc-pen) !important;
+  color: #fff !important;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item strong {
+  font-size: 15px !important;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-selected {
+  gap: 6px;
+  height: 26px !important;
+  padding: 0 10px 0 8px !important;
+  border: 1px solid #c9d3f7 !important;
+  border-radius: 7px !important;
+  background: #eef1fd !important;
+  color: #1a34b0 !important;
+  font-size: 12px !important;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-selected::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#root .app-shell.app-page-estimate .category-screen .category-item .category-arrow {
+  transition: transform .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:hover .category-arrow {
+  color: var(--doc-ink);
+  transform: translateX(2px);
+}
+
+@media (max-width: 760px) {
+  #root .app-shell.app-page-estimate .wizard-stage-shell .facade-card {
+    padding: 16px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields {
+    gap: 16px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar > * {
+    min-height: 60px;
+    padding: 10px 12px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-stage-shell .facade-totals-bar b {
+    font-size: 18px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item {
+    min-height: 56px !important;
+    padding: 0 12px !important;
+  }
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.fp-lump-tile-input, .fp-price-field, .facade-qty, .input-with-unit) :is(input, select) {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-lump-tile-input {
+  min-height: 44px !important;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-lump-tile-input:focus-within,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-price-field:focus-within,
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-qty:focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: var(--fx-ring) !important;
+}
+
+@media (max-width: 760px) {
+  #root .app-shell.app-page-estimate .wizard-stage-shell :is(input[type='text'], input[type='number'], input[type='email'], input[type='tel'], input[type='url'], input:not([type]), select, textarea),
+  #root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger,
+  #root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger > span {
+    font-size: 16px !important;
+  }
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-card {
+  padding: 28px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 10px 28px rgba(16, 24, 40, .05) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-card .facade-card {
+  background: #fff !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-fields {
+  row-gap: 18px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label, div):has(> span:first-child:not([class]) + :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, .app-select, .input-with-unit)) {
+  position: relative !important;
+  display: grid !important;
+  gap: 0 !important;
+  margin-top: 8px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label, div):has(> span:first-child:not([class]) + :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, .app-select, .input-with-unit)) > span:first-child {
+  position: absolute !important;
+  top: -8px;
+  left: 11px;
+  z-index: 3;
+  max-width: calc(100% - 26px);
+  margin: 0 !important;
+  padding: 0 5px !important;
+  overflow: hidden;
+  background: #fff;
+  color: #5b616b !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: color .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label, div):has(> span:first-child:not([class]) + :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, .app-select, .input-with-unit)):focus-within > span:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell div[class*='select']:has(.app-select-trigger[aria-expanded='true']) > span:first-child {
+  color: var(--doc-pen) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input[type='text'], input[type='number'], input[type='email'], input[type='tel'], input[type='url'], input:not([type]), select),
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger,
+#root .app-shell.app-page-estimate .wizard-stage-shell .input-with-unit {
+  min-height: 52px !important;
+  border-radius: 10px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input[type='text'], input[type='number'], input[type='email'], input[type='tel'], input[type='url'], input:not([type]), select),
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger {
+  padding-inline: 16px !important;
+  font-size: 15px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell textarea {
+  padding: 16px !important;
+  border-radius: 10px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger:focus-visible,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger[aria-expanded='true'],
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.input-with-unit, .fp-lump-tile-input, .facade-qty):focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: 0 0 0 1px var(--doc-pen), 0 0 0 5px rgba(37, 69, 214, .12) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.fp-lump-tile-input, .fp-price-field, .facade-qty, .input-with-unit) :is(input, select) {
+  min-height: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-rows: auto 1fr !important;
+  align-items: start !important;
+  gap: 18px 10px !important;
+  min-height: 132px !important;
+  padding: 18px 18px 16px !important;
+  border: 1px solid var(--cs-line) !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05) !important;
+  transition: border-color .15s, box-shadow .15s, transform .15s !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:last-child {
+  border-bottom: 1px solid var(--cs-line) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:hover {
+  border-color: #c3c9d1 !important;
+  background: #fff !important;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .08) !important;
+  transform: translateY(-2px) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.active {
+  border-color: var(--doc-pen) !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 1px var(--doc-pen), 0 10px 28px rgba(37, 69, 214, .12) !important;
+  transform: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item .category-mark,
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item:hover .category-mark,
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.active .category-mark {
+  grid-column: 1;
+  grid-row: 1;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: #3e444d !important;
+  stroke-width: 1.6;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.active .category-mark {
+  color: var(--doc-pen) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item .category-copy {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: end;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item strong {
+  color: var(--doc-ink) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.01em;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item .category-arrow {
+  grid-column: 2;
+  grid-row: 1;
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--cs-line);
+  border-radius: 9px;
+  color: #7a818b !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.active .category-arrow {
+  display: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item .category-selected {
+  grid-column: 2;
+  grid-row: 1;
+  height: 28px !important;
+  background: var(--doc-pen) !important;
+  border-color: var(--doc-pen) !important;
+  color: #fff !important;
+}
+
+/* Custom 3D category artworks (all oriented inward/left) */
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art {
+  position: relative !important;
+  grid-template-columns: minmax(0, 1fr) 142px !important;
+  grid-template-rows: auto 1fr !important;
+  align-items: start !important;
+  gap: 12px 8px !important;
+  min-height: 152px !important;
+  padding: 16px 12px 17px 18px !important;
+  overflow: hidden !important;
+  border: 1px solid #e4e7ee !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, #ffffff 54%, #f7f9fd 100%) !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 12px rgba(16, 24, 40, .03) !important;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease, background .2s ease !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art:last-child {
+  border-bottom: 1px solid #e4e7ee !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art:hover {
+  border-color: #c5cde0 !important;
+  background: linear-gradient(135deg, #ffffff 48%, #f1f5fe 100%) !important;
+  box-shadow: 0 10px 26px rgba(16, 24, 40, .08) !important;
+  transform: translateY(-2px) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art.active {
+  border-color: var(--doc-pen) !important;
+  background: linear-gradient(135deg, #ffffff 42%, #eef2ff 100%) !important;
+  box-shadow: 0 0 0 1.5px var(--doc-pen), 0 12px 28px rgba(37, 69, 214, .13) !important;
+  transform: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-arrow {
+  display: block !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  justify-self: start;
+  width: 30px;
+  height: 30px;
+  padding: 7px;
+  border: 1px solid #e4e7ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #7a818b !important;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease, color .2s ease;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art:hover .category-arrow {
+  border-color: #c9d3f7;
+  background: #eef1fd;
+  color: var(--doc-pen) !important;
+  transform: translateX(2px);
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art.active .category-arrow {
+  display: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-selected {
+  display: inline-flex !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  justify-self: start;
+  width: auto !important;
+  height: 28px !important;
+  padding: 0 11px 0 9px !important;
+  font-size: 12px !important;
+  background: var(--doc-pen) !important;
+  border-color: var(--doc-pen) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(37, 69, 214, .22);
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-copy {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  align-self: end;
+  z-index: 2;
+  padding-right: 4px;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-copy strong {
+  display: block;
+  width: auto !important;
+  max-width: 100%;
+  white-space: normal !important;
+  transform: none !important;
+  color: var(--doc-ink) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.24 !important;
+  letter-spacing: -.015em;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-copy strong::after {
+  display: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art.active .category-copy strong {
+  color: #162da0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art {
+  --art-dir: 1;
+  grid-column: 2 !important;
+  grid-row: 1 / 3 !important;
+  align-self: center;
+  justify-self: end;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 122px;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art.is-flipped {
+  --art-dir: -1;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art::before {
+  content: '';
+  position: absolute;
+  inset: 6px 2px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(37, 69, 214, .06) 0%, rgba(37, 69, 214, 0) 72%);
+  transition: background .25s ease, transform .25s ease;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art:hover .category-card-art::before,
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art.active .category-card-art::before {
+  background: radial-gradient(circle, rgba(37, 69, 214, .14) 0%, rgba(37, 69, 214, 0) 72%);
+  transform: scale(1.08);
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art > img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: 136px;
+  max-height: 118px;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 8px 14px rgba(16, 24, 40, .10));
+  transform: translate3d(0, 0, 0) scaleX(var(--art-dir, 1)) scale(var(--art-scale, 1));
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), filter .3s ease;
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art:hover .category-card-art > img {
+  filter: drop-shadow(0 12px 18px rgba(16, 24, 40, .14));
+  transform: translate3d(-3px, -2px, 0) scaleX(var(--art-dir, 1)) scale(calc(var(--art-scale, 1) * 1.06));
+}
+
+#root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art.active .category-card-art > img {
+  filter: drop-shadow(0 10px 18px rgba(37, 69, 214, .16));
+  transform: translate3d(-2px, -1px, 0) scaleX(var(--art-dir, 1)) scale(calc(var(--art-scale, 1) * 1.04));
+}
+
+@media (max-width: 1100px) {
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  #root .app-shell.app-page-estimate .wizard-stage-shell .facade-card {
+    padding: 18px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list {
+    gap: 12px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item {
+    min-height: 112px !important;
+    padding: 14px !important;
+    gap: 12px 8px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item .category-mark {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item strong {
+    font-size: 14px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item:not(.has-custom-art) .category-selected {
+    width: 24px;
+    padding: 0 !important;
+    overflow: hidden;
+    justify-content: center;
+    font-size: 0 !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art {
+    grid-template-columns: minmax(0, 1fr) 114px !important;
+    min-height: 132px !important;
+    padding: 14px 10px 14px 15px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-copy strong {
+    font-size: 15px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art {
+    width: 112px;
+    height: 102px;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art > img {
+    max-width: 108px;
+    max-height: 98px;
+  }
+}
+
+@media (max-width: 580px) {
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-list > .category-item.has-custom-art {
+    grid-template-columns: minmax(0, 1fr) 116px !important;
+    min-height: 114px !important;
+    padding: 14px 12px 14px 16px !important;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art {
+    width: 114px;
+    height: 94px;
+  }
+  #root .app-shell.app-page-estimate .wizard-main-panel .category-screen .category-item.has-custom-art .category-card-art > img {
+    max-width: 110px;
+    max-height: 92px;
+  }
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell input[type='number']::-webkit-inner-spin-button,
+#root .app-shell.app-page-estimate .wizard-stage-shell input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty) {
+  display: inline-flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper {
+  width: min(250px, 100%) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .plumbing-count {
+  width: 128px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-qty {
+  min-width: 110px;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty):hover:not(:focus-within) {
+  border-color: var(--fx-border-hover) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty):focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: 0 0 0 1px var(--doc-pen), 0 0 0 5px rgba(37, 69, 214, .12) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown) {
+  border-color: #e3bf4f !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #5b616b !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:first-child {
+  border-right: 1px solid #eef0f3 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:last-child {
+  border-left: 1px solid #eef0f3 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:hover {
+  background: #f3f5f7 !important;
+  color: var(--doc-ink) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty) > input {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--doc-ink) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  text-align: center !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper > input {
+  padding-right: 4px !important;
+  text-align: right !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-qty > input {
+  padding-left: 14px !important;
+  text-align: left !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty) > input::placeholder {
+  color: #a3a9b1 !important;
+  font-weight: 500 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .facade-qty) > b {
+  align-self: center !important;
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0 12px 0 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #7a818b !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper > b {
+  padding: 0 10px 0 2px !important;
+}
+
+@media (max-width: 760px) {
+  #root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty) > input {
+    font-size: 16px !important;
+  }
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price {
+  display: inline-flex !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: min(250px, 100%) !important;
+  height: 44px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown) {
+  border-color: #e3bf4f !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:hover:not(:focus-within) {
+  border-color: var(--fx-border-hover) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: 0 0 0 1px var(--doc-pen), 0 0 0 5px rgba(37, 69, 214, .12) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #5b616b !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:first-child {
+  border-right: 1px solid #eef0f3 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:last-child {
+  border-left: 1px solid #eef0f3 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:hover {
+  background: #f3f5f7 !important;
+  color: var(--doc-ink) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field:has(input:placeholder-shown),
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field:focus-within {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field input {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 4px 0 8px !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--doc-ink) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field input::placeholder {
+  color: #a3a9b1 !important;
+  font-weight: 500 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field i {
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0 10px 0 2px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #7a818b !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell div:has(> .app-select.open) > span:first-child {
+  z-index: 60 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger:focus-visible,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger[aria-expanded='true'],
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.input-with-unit, .fp-lump-tile-input, .facade-qty, .price-stepper, .plumbing-count, .fp-row-price):focus-within {
+  border-color: var(--doc-ink) !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.input-with-unit, .fp-lump-tile-input, .facade-qty, .price-stepper, .plumbing-count, .fp-row-price) :is(input, select):focus {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label, div):has(> span:first-child:not([class]) + :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, .app-select, .input-with-unit)):focus-within > span:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell div:has(.app-select-trigger[aria-expanded='true']) > span:first-child {
+  color: var(--doc-ink) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .fp-row-price) {
+  align-items: center !important;
+  padding: 0 6px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button,
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:last-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:last-child {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  align-self: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #f1f3f5 !important;
+  color: #3e444d !important;
+  font-size: 16px !important;
+  transition: background .15s, color .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:hover,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:hover {
+  background: #e2e6ea !important;
+  color: var(--doc-ink) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button svg,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step svg {
+  width: 14px;
+  height: 14px;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown),
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown) {
+  border-color: #e9cf7a !important;
+  background: #fffcf2 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell div:has(> .app-select.open) > span:first-child {
+  z-index: 1003 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown):focus-within,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown):focus-within {
+  border-color: var(--doc-ink) !important;
+  background: #fff !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-line.electrical-point {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 12px 14px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-line.electrical-point > .facade-line-title {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-line.electrical-point > .finishing-line-field {
+  flex: none;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .facade-line.electrical-point .facade-qty {
+  width: 120px;
+  min-width: 0;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button,
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count) > button:last-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-step:last-child {
+  display: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .fp-row-price) {
+  padding: 0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .plumbing-count {
+  width: 96px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price {
+  width: min(200px, 100%) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.price-stepper, .plumbing-count, .facade-qty) > input,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price > .fp-price-field input {
+  padding: 0 8px 0 14px !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown),
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown),
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown):focus-within,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown):focus-within {
+  background: #fff !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown):not(:focus-within),
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown):not(:focus-within) {
+  border-color: var(--fx-border) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger:focus-visible,
+#root .app-shell.app-page-estimate .wizard-stage-shell .app-select-trigger[aria-expanded='true'],
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.input-with-unit, .fp-lump-tile-input, .facade-qty, .price-stepper, .plumbing-count, .fp-row-price):focus-within,
+#root .app-shell.app-page-estimate .wizard-stage-shell .price-stepper:has(input:placeholder-shown):focus-within,
+#root .app-shell.app-page-estimate .wizard-stage-shell .fp-row-price:has(input:placeholder-shown):focus-within {
+  border-color: var(--doc-pen) !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.input-with-unit, .fp-lump-tile-input, .facade-qty, .price-stepper, .plumbing-count, .fp-row-price) :is(input, select):focus {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label, div):has(> span:first-child:not([class]) + :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, .app-select, .input-with-unit)):focus-within > span:first-child,
+#root .app-shell.app-page-estimate .wizard-stage-shell div:has(.app-select-trigger[aria-expanded='true']) > span:first-child {
+  color: var(--doc-pen) !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(label[class*='check'], .facade-extra-option):has(input:checked) {
+  border-color: #b9c3f0 !important;
+  background: #f5f7fe !important;
+  box-shadow: none !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) .finishing-line-field {
+  display: grid !important;
+  gap: 5px !important;
+  align-content: center;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) .finishing-line-label {
+  margin: 0 !important;
+  color: #7a818b !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: .02em;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) .plumbing-count {
+  width: 64px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 8px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) .plumbing-count > input {
+  padding: 0 6px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .electrical-point .facade-qty {
+  width: 104px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 8px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .electrical-point .facade-qty > input {
+  padding-left: 10px !important;
+  font-size: 14px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) label.electrical-point-check {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 12px 0 10px !important;
+  border: 1px solid #e3e6ea !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #3e444d !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) label.electrical-point-check:hover {
+  border-color: #c3c9d1 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) label.electrical-point-check:has(input:checked) {
+  border-color: #c9d3f7 !important;
+  background: #f5f7fe !important;
+  color: #1a34b0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) label.electrical-point-check input {
+  width: 15px !important;
+  height: 15px !important;
+  margin: 0 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) label.electrical-point-check span {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .plumbing-fixture-options {
+  gap: 6px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell :is(.plumbing-fixture, .electrical-point) label.electrical-point-check {
+  flex: none !important;
+  width: auto !important;
+  min-width: max-content !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .plumbing-sheet .facade-line.plumbing-fixture {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 12px 16px !important;
+  padding: 14px 52px 14px 14px !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .plumbing-sheet .facade-line.plumbing-fixture > .plumbing-fixture-options {
+  grid-column: 1 / -1 !important;
+}
+
+#root .app-shell.app-page-estimate .wizard-stage-shell .plumbing-sheet .facade-line.plumbing-fixture > .facade-icon-button {
+  top: 14px !important;
+  transform: none !important;
+}
